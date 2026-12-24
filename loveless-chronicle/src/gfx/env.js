@@ -49,7 +49,9 @@ export const AIR = {
 const mixA = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export class Env {
-  constructor() { this.hour = 9; this.speed = 24 / 1500; this.frozen = false; this.air = { ...AIR.grass, tintL: L(AIR.grass.tint) }; this.rain = 0; this.saturation = 1; this.exposure = 1; this.indoor = null; }
+  constructor() { this.hour = 9; this.speed = 24 / 1500; this.frozen = false; this.air = { ...AIR.grass, tintL: L(AIR.grass.tint) }; this.rain = 0; this.saturation = 1; this.exposure = 1; this.indoor = null; this.rift = 1; }
+  // 空の裂け目(1=開いている 0=閉じた)。snap で、すぐその姿に
+  setRift(v, snap) { this.rift = v; if (snap) U.uRift.value = v; }
   // 重みつきで空気を混ぜる
   setAir(weights, snap, dt = .016) {
     let tot = 0; const t = { d: 0, hf: 0, max: 0, k: 0, sun: 0, cloud: 0, sat: 0, amb: 0 }, tint = [0, 0, 0];
@@ -59,7 +61,7 @@ export class Env {
   }
   update(dt, camPos) {
     if (!this.frozen) this.hour = (this.hour + dt * this.speed) % 24;
-    U.uTime.value += dt; U.uCam.value.copy(camPos);
+    U.uTime.value += dt; U.uCam.value.copy(camPos); const rf = U.uRift, dr = this.rift - rf.value; if (dr) rf.value += Math.sign(dr) * Math.min(Math.abs(dr), dt / 4.5);
     const h = this.hour; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++;
     const a = K[i], b = K[i + 1], t = sstep(0, 1, (h - a[0]) / (b[0] - a[0])), m = n => mixA(a[n], b[n], t), A = this.air;
     const day = h > 5.3 && h < 19.6, ph = day ? (h - 5.3) / 14.3 : ((h - 19.6 + 24) % 24) / 9.7;

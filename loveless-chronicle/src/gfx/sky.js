@@ -25,10 +25,10 @@ export function makeSky() {
         if(uRift>.01){ vec3 ax=normalize(vec3(640.,620.,-640.)-uCam); vec3 rt=normalize(cross(ax,vec3(0.,1.,0.))), u2=cross(rt,ax); float z=dot(d,ax); if(z>.45){ vec2 q=vec2(dot(d,rt),dot(d,u2))/z; float ang=.36; q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*q; float y=q.y+.05;
             float path=.055*sin(y*4.3+.6)+.020*sin(y*11.+1.9); float ragL=(texture(uNoise,vec2(y*1.9,.13)).r-.5)*.085+(texture(uNoise,vec2(y*7.,.41)).g-.5)*.022, ragR=(texture(uNoise,vec2(y*1.7,.67)).g-.5)*.095+(texture(uNoise,vec2(y*6.3,.83)).r-.5)*.022;
             float w=.062*smoothstep(.60,.02,abs(y))*uRift; float xl=q.x-path+w+ragL*uRift, xr=path+w+ragR*uRift-q.x; float dd=min(xl,xr); float tip=smoothstep(.66,.50,abs(y));
-            float curl=.020+.022*texture(uNoise,vec2(y*3.1,.3)).r; float fib=texture(uNoise,q*vec2(5.,2.)).r*.6+texture(uNoise,q*21.).g*.4;
-            float inn=smoothstep(.0,.0035,dd)*tip, lip=(smoothstep(-curl,-curl*.86,dd)*(1.-smoothstep(-.002,.002,dd)))*tip*step(.004,w); float day2=mix(.42,1.,sat(uSunDir.y*3.+lum(uSunCol)*.25));
+            float curl=(.020+.022*texture(uNoise,vec2(y*3.1,.3)).r)*mix(.2,1.,uRift); float fib=texture(uNoise,q*vec2(5.,2.)).r*.6+texture(uNoise,q*21.).g*.4;
+            float inn=smoothstep(.0,.0035,dd)*tip, lip=(smoothstep(-curl,-curl*.86,dd)*(1.-smoothstep(-.002,.002,dd)))*tip*smoothstep(.0008,.010,w); float day2=mix(.42,1.,sat(uSunDir.y*3.+lum(uSunCol)*.25));
             c+=vec3(1.,.95,.86)*exp(-max(-dd,0.)*17.)*.13*tip*uRift; c=mix(c,vec3(1.02,.985,.915)*(.86+.17*fib)*(.70+.30*day2)*(.93+.07*sin(uTime*.6+y*7.)),inn);
-            float sd=sat((dd+curl)/curl); c=mix(c,mix(skyBase(d)*.55+vec3(.30,.28,.27)*day2,vec3(.90,.86,.78)*(.55+.45*day2),smoothstep(.1,.9,sd))*(.90+.14*fib),lip*.92); c=mix(c,c*.55,smoothstep(.012,.0,abs(dd-.004))*tip*.5*step(.004,w)); } }
+            float sd=sat((dd+curl)/curl); c=mix(c,mix(skyBase(d)*.55+vec3(.30,.28,.27)*day2,vec3(.90,.86,.78)*(.55+.45*day2),smoothstep(.1,.9,sd))*(.90+.14*fib),lip*.92); c=mix(c,c*.55,smoothstep(.012,.0,abs(dd-.004))*tip*.5*smoothstep(.0008,.010,w)); } }
         c=mix(c,vec3(.88,.84,.76),uBlankAll*.9);
         gl_FragColor=vec4(c,1.); }`,
   });
