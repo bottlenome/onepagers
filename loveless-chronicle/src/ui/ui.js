@@ -22,7 +22,7 @@ export class UI {
   get st() { return this.g.state; } get portrait() { return this.W < this.H * .92; }
   // ---- 大きさと入力の種類 ----
   resize() { const W = this.W = innerWidth, H = this.H = innerHeight, touch = this.mode === 'touch', P = W < H; let em = P ? clamp(W / 32, 11.5, 19) : clamp(Math.min(W / 82, H / 42), touch ? 11.2 : 11.5, 24); em *= this.set.font || 1; this.em = em; document.documentElement.style.fontSize = em + 'px'; const c = this.root.classList; c.toggle('narrow', W / em < 58); c.toggle('port', P); c.toggle('short', H / em < 34); this.hud?.resize(W, H); this.onResize?.(W, H); for (const p of this.pages) p.sub?.resize?.(); if (this.pages.length || this.creating) this.reshoot?.(); }
-  setMode(m, first) { this.mode = m; for (const k of ['kb', 'pad', 'touch']) this.root.classList.toggle(k, k === m); for (const e of this.root.querySelectorAll('kbd.k')) label(e, m); if (!first) this.resize(); }
+  setMode(m, first) { this.mode = m; for (const k of ['kb', 'pad', 'touch']) this.root.classList.toggle(k, k === m); for (const e of this.root.querySelectorAll('kbd.k')) label(e, m); this.hud?.retip(); if (!first) this.resize(); }
   applySet(k, boot) { const S = this.set, g = this.g, A = this.audio; if (k === 'bgm' || k === 'se' || k === 'amb') A?.vol?.(k, S[k]); if (k === 'sens') g.input.sens = S.sens; if (k === 'invert') g.input.invert = S.invert; if (k === 'shake') g.cam.shakeK = S.shake ? 1 : 0; if (k === 'font' && !boot) this.resize(); if (k === 'quality' && !boot) this.onQuality?.(S.quality); if (!boot) ST.saveSettings(S); }
   sfx(id, v) { this.audio?.sfx?.(id, null, v); } arm() { this.armed = true; this.audio?.unlock?.(); }
   // ---- 入力の行き先 ----

@@ -54,7 +54,7 @@ export class Hud {
   slow(H) {
     const g = this.g, D = g.director, W = g.world; this.T = this.ui.worldTarget(); this.QM = this.ui.questMarks(); const FC = { inn: '#c98f5a', shop: '#7f9f6a', job: '#b79adf', guild: '#e2b65c', smith: '#c0603f' }; this.TH = []; for (const n of D.npc.values()) if (n.def?.fac) this.TH.push({ x: n.pos.x, z: n.pos.z, c: FC[n.def.fac] || '#9c8bb0', s: 3.6 }); for (const o of D.things) if (o.kind === 'gate' && o.when?.() !== false) this.TH.push({ x: o.x, z: o.z, k: 'gate', s: 4.4, c: '#f4ecdc' });
     const L = D.loc, nm = L?.name || (L?.area ? this.ui.areaName(L.area) : ''), hr = g.env.hour, tm = hr < 4.5 || hr >= 19.5 ? '夜' : hr < 7 ? '明け方' : hr < 16 ? '昼' : '夕方'; setText(this.mapb.querySelector('.mini-n'), W.inner ? nm : `${nm} ・ ${g.weather?.wet ? '雨' : tm}`); const Q = this.objS; if (Q) { const d = this.T ? Math.hypot(this.T.x - H.pos.x, this.T.z - H.pos.z) : 0; setText(this.obj.lastChild, Q.count ? `${Q.count[0]} / ${Q.count[1]}` : d > 8 ? `${Math.round(d / 5) * 5} m` : ''); }
-    const q = this.pcW; if (q && !g.inBattle && !D.S.on && (q[2] += .3) > 2.6) { this.pcW = null; if (q[0] === nm) this.place(q[0], q[1]); }
+    const q = this.pcW; if (q && !g.inBattle && !D.S.on && !this.crowd && (q[2] += .3) > 2.6) { this.pcW = null; if (q[0] === nm) this.place(q[0], q[1]); }
     this.BX = [this.obj, this.mapb, this.party, this.act].map(e => e.getBoundingClientRect()); this.bbB = this.boss_ ? this.bb.getBoundingClientRect().bottom : 0;
     // 頭の上のしるし
     const live = new Set(); if (!g.inBattle && !D.S.on) for (const n of D.npc.values()) { const w = n.gone ? null : D.wants(n); if (!w || H.dist(n) > 45) continue; live.add(n); let e = this.MK.get(n); if (!e) { e = h('div.mk'); this.MK.set(n, e); this.w.append(e); } e.className = 'mk ' + w; e.textContent = w === 'main' ? '◆' : w === 'new' ? '!' : '?'; } for (const [n, e] of this.MK) if (!live.has(n)) { e.remove(); this.MK.delete(n); }
@@ -88,11 +88,14 @@ export class Hud {
   auto(on) { setCls(this.au, 'on', on); this.pulse(this.au, 'fl'); }
   once(e, s) { e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(e._o); e._o = setTimeout(() => e.classList.remove('on'), s * 1000); }
   banner(t, c = '') { this.bn.className = 'banner ' + c; setText(this.bn.firstChild, t); this.once(this.bn, c === 'duel' ? 2.4 : 1.7); }
-  // 地名の帯。戦いのあいだは出さず、終わってから、まだその土地にいれば出す
-  place(n, s) { if (this.ui.busyCard) return; if (this.g.inBattle) { this.pcW = [n, s, 0]; return; } this.pcW = null; const [a, b] = this.pc.children; setText(a, n); setText(b, s || ''); this.once(this.pc, 3.4); }
+  // 地名の帯。戦いのあいだは出さず、終わってから、まだその土地にいれば出す。縦持ちでは、手に入れた物の札と同じ高さなので、札が消えるのも待つ
+  get crowd() { return this.ui.portrait && this.ts.children.length > 0; }
+  place(n, s) { if (this.ui.busyCard) return; if (this.g.inBattle || this.crowd) { this.pcW = [n, s, this.g.inBattle ? 0 : 2]; return; } this.pcW = null; const [a, b] = this.pc.children; setText(a, n); setText(b, s || ''); this.once(this.pc, 3.4); }
   bark(n, t, k) { const [a, b] = this.bk.children; setText(a, n); setText(b, t); this.bk.dataset.k = k || ''; this.once(this.bk, 2.4 + t.length * .09); }
   tip(t, b) { this.tips.push([t, b]); }
-  feed(dt) { if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0 || (this.tips.length && this.tipT < 5)) { this.tipT = 0; this.tp.classList.remove('on'); this.tipW = .5; } return; } if ((this.tipW = (this.tipW || 0) - dt) > 0 || !this.tips.length || !this.vis) return; const [t, b] = this.tips.shift(); refill(this.tp, h('b', t), h('p', ...this.keyText(b))); this.tp.classList.add('on'); this.tipT = 6 + b.length * .11; this.g.sfx('ui_open'); }
+  // 出ているあいだに操作のしかたが変わったら、文も書きなおす(キー ⇔ 指)
+  retip() { const q = this.tipB; if (q) refill(this.tp, h('b', q[0]), h('p', ...this.keyText(q[1]))); }
+  feed(dt) { if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0 || (this.tips.length && this.tipT < 5)) { this.tipT = 0; this.tp.classList.remove('on'); this.tipW = .5; } return; } if ((this.tipW = (this.tipW || 0) - dt) > 0 || !this.tips.length || !this.vis) return; const [t, b] = this.tipB = this.tips.shift(); this.retip(); this.tp.classList.add('on'); this.tipT = 6 + b.length * .11; this.g.sfx('ui_open'); }
   keyText(b) { return b.split(/(\{\w+\}[、。」)]?)/).filter(Boolean).map(s => { const m = /^\{(\w+)\}(.?)$/.exec(s); return m ? m[2] ? h('span.nb', kbd(this.ui, m[1]), m[2]) : kbd(this.ui, m[1]) : s; }); }
   result(b) { const D = Object.entries(b.drops || {}); if (!b.exp && !b.gold && !D.length) return; refill(this.rs, h('b', '勝利'), h('p', b.exp ? h('span', '経験 ', h('em', '+' + num(b.exp))) : null, b.gold ? h('span', ic('gold'), h('em', '+' + num(b.gold))) : null, b.perfect ? h('span', '見切り ', h('em', b.perfect)) : null, b.res ? h('span', '共鳴') : null), D.length ? h('p.dr', D.map(([id, n]) => h('span', frag(itemIcon(id, EQUIPS)), (EQUIPS[id] || ITEMS[id]).name + (n > 1 ? '×' + n : '')))) : null); this.once(this.rs, 3.6); if (!b.boss) this.g.audio?.jingle?.('j_victory', .55); }
   levelup({ lv, ups, learned }) { const G = {}, L = {}; for (const u of ups) for (const k in u.gain) { G[k] = (G[k] || 0) + u.gain[k]; if (u.lucky[k]) L[k] = 1; } refill(this.lu, h('b', h('small', 'Lv'), lv), h('p', Object.keys(G).filter(k => G[k]).map(k => h('span' + (L[k] ? '.lk_' : ''), STAT_NAME[k], h('em', '+' + G[k]))))); this.once(this.lu, 3.8); }
