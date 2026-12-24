@@ -218,7 +218,7 @@ def demon():
     """魔の森の奥。南東の道から入る。まん中が戦いの場、西に根の玉座、北に妃の木"""
     t = Loc('demon', -615, -640, 40); g = lambda n, x, z, x1, z1: t.spot(n, x, z, np.degrees(np.arctan2(x1-x, z1-z))); M = (-.6, -9.8); K = (-18.4, 5.0)
     th = t.put('dm_throne', *K, 84, r=6); t.at(th, 'throne', 0, 3.9, 0); g('entry', 12.4, 17.2, 0, 1); g('arena_mid', -.2, -.6, M[0]-1.2, M[1]+3.8)
-    my = t.put('dm_myrtle', *M, 0, r=2.6); t.at(my, 'myrtle', -.25, 1.15, -19.7); t.at(my, 'myrtle_c', -1.2, 3.8, 160.3); g('laurel_tree', M[0]-4.2, M[1]-1.0, *M)
+    my = t.put('dm_myrtle', *M, 0, r=2.6); t.at(my, 'myrtle', -.25, 1.15, -19.7); t.at(my, 'myrtle_c', -1.2, 3.8, 160.3); g('laurel_tree', M[0]-4.2, M[1]-1.0, *M); x, y, z, _ = t.s.spots['laurel_tree']; t.s.grow.append(dict(n='laurel', m='dm_laurel', p=[x, y, z], r=0))      # 王の木は、物語の中で育つ
     t.put('dm_gate', 16.6, 22.4, 40, r=3)
     S = [(24, 'b'), (52, 'a'), (74, 'd'), (97, 'c'), (118, 'a'), (140, 'b'), (160, 'd'), (180, 'a'), (199, 'b'), (218, 'c'), (238, 'a'), (258, 'd'), (311, 'b'), (330, 'a'), (347, 'd'), (4, 'c')]; tabs = iter((52, 118, 160, 199, 330))
     want = next(tabs)
@@ -430,7 +430,8 @@ def minegate():
 
 def build(names=None):
     mods = sorted({fn.__module__ for fn, _ in MESH.values()}); ns = [n for n in MESH if n not in AS.LOCAL]; force = set(os.environ.get('ARCH_FORCE', '').split(',')); bake_all(ns, force)
-    for k, f in SITE.items(): t = f(); t.s.settle(); bake_glow(t.s)
+    M = AS.Meadow()
+    for k, f in SITE.items(): t = f(); t.s.settle(); bake_glow(t.s); n = AS.dry(t.s, M); n and print(f'  {k}: 草よけを {n} か所塗り足し')
     write_sites(names or None)
 
 def test(names):

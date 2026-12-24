@@ -207,7 +207,7 @@ class Bst:
         c, d = A3(c), nz(d); u = nz(np.cross(up, d)); v = np.cross(d, u); P = np.zeros((m+1, n+1, 3)); s.meta.setdefault('axis', {})[bone] = [round(float(x), 4) for x in u]
         for j in range(m+1):
             e = np.radians(e0+(e1-e0)*(j/m)**1.2)
-            for i in range(n+1): a = np.pi*(.03+.94*i/n); q = np.sin(a)**.8; P[j, i] = c + r*k*(u*np.cos(a)*wide[0] + q*(v*np.sin(e)*wide[1] + d*np.cos(e)*max(flat, .75)))
+            for i in range(n+1): a = np.pi*(.03+.94*i/n); q = np.sin(a)**.8; P[j, i] = c + r*k*(u*np.cos(a)*wide[0] + q*(v*np.sin(e)*wide[1] + d*np.cos(e)*(1.0 if e1 > 200 and np.cos(e) < 0 else max(flat, .75))))    # うしろ側は閉じたとき上に来るので、目の高さまで
         s.sheet(P, [bone]*((m+1)*(n+1)), slot, surf=surf, tone=tone, tone2=.10, th=r*.030, gloss=gloss, rim=True, ao=1.0, tint=lambda a_, b_, V: np.where(b_ < .2, edge/tone, 1.0) if tint is None else (np.where(b_ < .2, edge/tone, 1.0)*np.asarray(tint(V)).T).T)
     def clone(s, src, names, R, c, d=(0, 0, 0)): s.CL.append((src, s.g, names, A3(R), A3(c), A3(d)))
     def glyph(s, on, c, u, v, size, i=0, slot='glow', em=.35, w=.085, col=None, tone=.5, lift=None, gloss=.2): s.GL.append(dict(on=on, c=A3(c), u=nz(u), v=nz(v), size=size, i=i, slot=slot, em=em, w=w, col=col, tone=tone, lift=lift or .0025*s.size, g=s.g, gloss=gloss, st=None))

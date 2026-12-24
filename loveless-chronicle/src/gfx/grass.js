@@ -37,7 +37,8 @@ export class Grass {
           float fade=smoothstep(uRange.y,uRange.y*.74,d); if(uRange.x>0.) fade*=smoothstep(uRange.x*.74,uRange.x,d);
           if(fade<=.01) return; float h=heightAt(xz); vec3 n=terrainN(xz); Gnd g=ground(xz,h,n); float rnd=h12(xz*7.13);
           float cl=smoothstep(.25,.62,texture(uNoise,xz*.034).g*.7+texture(uNoise,xz*.16).r*.3); float keep=g.grass*(.55+.6*cl); if(rnd>keep||fade<rnd*.6) return;
-          float b=blankAmt(vec3(xz.x,h,xz.y)); float ht=aRoot.z*mix(.62,1.22,cl)*mix(.6,1.,g.grass)*sat(fade*1.4)*(1.-b*.9); if(ht<.03) return;
+          float b=blankAmt(vec3(xz.x,h,xz.y)); float ht=aRoot.z*mix(.62,1.22,cl)*mix(.6,1.,g.grass)*sat(fade*1.4)*(1.-b*.9); ht*=mix(.16,1.,smoothstep(.5,2.,length(vec3(xz.x,h+.3,xz.y)-uCam)));   // カメラの鼻先の草は低くする
+          if(ht<.03) return;
           float fl=floor(aRoot.w*.5+.01); float hue=fract(aRoot.w); float t=position.y>1.5?1.:position.y; float a=position.z+aTile.x; vec2 dir=vec2(cos(a),sin(a));
           float gust=texture(uNoise,xz*.012-uWind.xy*uTime*.055).r; float sw=(.10+.55*smoothstep(.42,.72,gust))*uWind.z+sin(uTime*2.6+xz.x*.7+xz.y*.5+hue*6.)*.06;
           vec2 bend=uWind.xy*sw*ht*.62+dir*ht*.22*(hue-.35); float fold=1.;

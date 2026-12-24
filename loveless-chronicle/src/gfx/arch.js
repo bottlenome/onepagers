@@ -123,9 +123,9 @@ export function mirrorMaterial(y = 0, tint = '#8090b8') {
   const c = new THREE.Color(tint); m.uniforms.uMir.value.set(c.r, c.g, c.b, y); return m;
 }
 
-// ---------- 葉や花の貼り絵(アトラス 4×2) ----------  R:濃淡 G:花びらの部分
+// ---------- 葉や花の貼り絵(アトラス 4×3) ----------  R:濃淡 G:花びらの部分 B:銀の縁
 function leafAtlas() {
-  const C = 256, cv = document.createElement('canvas'); cv.width = C * 4; cv.height = C * 2; const g = cv.getContext('2d', { willReadFrequently: true });
+  const C = 256, cv = document.createElement('canvas'); cv.width = C * 4; cv.height = C * 3; const g = cv.getContext('2d', { willReadFrequently: true });
   const cell = (n, f) => { g.save(); g.translate((n % 4) * C, (n >> 2) * C); g.beginPath(); g.rect(3, 3, C - 6, C - 6); g.clip(); f(rng(90 + n)); g.restore(); };
   const leaf = (x, y, a, l, w, s) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `rgb(${s},0,0)`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, -l * .45, 0, -l); g.quadraticCurveTo(-w, -l * .45, 0, 0); g.fill(); g.strokeStyle = `rgb(${Math.max(0, s - 46)},0,0)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l * .85); g.stroke(); g.restore(); };
   cell(0, r => { for (let i = 0; i < 150; i++) { const t = i / 150, d = (1 - t * .85) * 92 * Math.sqrt(r() * .55 + .45 * (1 - t)), a = r() * TAU; leaf(C / 2 + Math.cos(a) * d, C / 2 + Math.sin(a) * d, a + Math.PI / 2 + (r() - .5) * 1.4, 40 * (.7 + r() * .6), 15 * (.7 + r() * .5), lerp(105, 250, t * .75 + r() * .25) | 0); } });
@@ -145,6 +145,10 @@ function leafAtlas() {
   cell(6, r => { for (let i = 0; i < 7; i++) { let a = i / 7 * TAU + r(), x = C / 2, y = C / 2; for (let k = 0; k < 8; k++) { x += Math.cos(a) * 12; y += Math.sin(a) * 12; a += (r() - .5) * .5; for (const q of [-1, 1]) leaf(x, y, a + Math.PI / 2 + q * .9, 22, 8, 120 + r() * 130 | 0); } } });
   // 紙片: 破れた頁
   cell(7, r => { for (let i = 0; i < 9; i++) { const x = C * (.18 + r() * .64), y = C * (.18 + r() * .64), a = r() * TAU, w = 30 + r() * 26, h = 38 + r() * 26; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `rgb(${205 + r() * 50 | 0},255,0)`; g.beginPath(); g.moveTo(-w / 2, -h / 2); for (let k = 0; k <= 5; k++) g.lineTo(-w / 2 + w * k / 5, -h / 2 + r() * 7); g.lineTo(w / 2, h / 2); for (let k = 5; k >= 0; k--) g.lineTo(-w / 2 + w * k / 5, h / 2 - r() * 9); g.fill(); g.strokeStyle = 'rgb(120,255,0)'; g.lineWidth = 1.6; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-w * .36, -h * .3 + k * h * .14); g.lineTo(w * (.1 + r() * .26), -h * .3 + k * h * .14); g.stroke(); } g.restore(); } });
+  // 月桂樹: 細長い葉が枝先へ向かってのび、縁が銀に光る。つけねに黄の粒が少し
+  cell(8, r => { const lf = (x, y, a, l, w, s) => { g.save(); g.translate(x, y); g.rotate(a); const sh = q => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w * q, -l * .20, w * q, -l * .66, 0, -l * (.86 + .14 * q)); g.bezierCurveTo(-w * q, -l * .66, -w * q, -l * .20, 0, 0); g.fill(); }; g.fillStyle = `rgb(${s},0,255)`; sh(1); g.fillStyle = `rgb(${s * .84 | 0},0,0)`; sh(.76); g.strokeStyle = `rgb(${s},0,130)`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l * .9); g.stroke(); g.restore(); };
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) { let a = i / 7 * TAU + k * .5 + r() * .5, x = C / 2, y = C / 2; const L = [58, 44, 22][k]; for (let j = 0; j < 4; j++) { const t = j / 3, X = x + Math.cos(a) * L * t, Y = y + Math.sin(a) * L * t; for (const q of j === 3 ? [0] : [-1, 1]) lf(X, Y, a + Math.PI / 2 + q * (.75 - .25 * t) + (r() - .5) * .25, 50 + r() * 16, 13 + r() * 4, lerp(110, 235, k * .3 + r() * .4) | 0); } }
+    for (let i = 0; i < 9; i++) { const a = r() * TAU, d = 18 + r() * 52, x = C / 2 + Math.cos(a) * d, y = C / 2 + Math.sin(a) * d; for (let k = 0; k < 3; k++) { g.fillStyle = 'rgb(240,120,0)'; g.beginPath(); g.arc(x + (r() - .5) * 9, y + (r() - .5) * 9, 2.6, 0, TAU); g.fill(); } } });
   const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 12) { d[i] = 170; d[i + 1] = 0; }
   const t = new THREE.DataTexture(new Uint8Array(d.buffer), cv.width, cv.height); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
@@ -158,7 +162,7 @@ void main(){
   float id=floor(aMat.x*255.+.5)-32.; float bb=step(15.5,id); float cell=id-bb*16.; vec4 wp=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*aNrm.xyz); vec2 uv=aUV/1024., q; float am=aMat.z*uWind.z; float ph=dot(floor(position*3.),vec3(1.3,2.1,1.7));
   if(bb>.5){ vec2 o=uv*8.; q=sign(o)*.5+.5; float a=h12(position.xz*3.7+position.y)*6.2832+sin(uTime*2.1+ph)*.10*am; float c=cos(a),s=sin(a); o=mat2(c,s,-s,c)*o; vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]); wp.xyz+=rt*o.x+up*o.y+fw*length(o)*.18; }
   else { q=uv; float t=(cell>4.5&&cell<5.5)?1.-q.y:(cell>2.5&&cell<3.5)?q.y:.5; float g=texture(uNoise,wp.xz*.012-uWind.xy*uTime*.045).r; wp.xz+=(uWind.xy*(.10+.5*g)+vec2(sin(uTime*1.9+ph),cos(uTime*1.5+ph))*.12)*am*t*t; }
-  vW=wp.xyz; vN=n; vC=aCol; vQ=vec2(cell,aMat.y); vT=(vec2(mod(cell,4.),floor(cell/4.))+vec2(q.x*.98+.01,.99-q.y*.98))/vec2(4.,2.);
+  vW=wp.xyz; vN=n; vC=aCol; vQ=vec2(cell,aMat.y); vT=(vec2(mod(cell,4.),floor(cell/4.))+vec2(q.x*.98+.01,.99-q.y*.98))/vec2(4.,3.);
   #ifdef INTERIOR
   vL=aLit.rgb*aLit.rgb*4.;
   #endif
@@ -170,8 +174,8 @@ varying vec3 vW,vN; varying vec4 vC; varying vec2 vT; flat varying vec2 vQ; unif
 varying vec3 vL;
 #endif
 void main(){
-  vec4 x=texture(uLeafA,vT); float md=max(fwidth(vT.x*4.),fwidth(vT.y*2.))*256.; float a=x.a*(1.+log2(max(md,1.))*.16); if(a<.46) discard; if(uPass>.5) return;
-  vec3 v=normalize(uCam-vW),n=normalize(vN); if(vQ.x<2.5&&dot(n,v)<-.35) n=-n; float ao=vC.a; vec3 b=vC.rgb; if(vQ.x>1.5&&vQ.x<2.5) b=mix(vec3(.30,.44,.20),b,step(.5,x.g)); b*=.60+.62*x.r; if(x.g>.3&&x.g<.6) b=vec3(.96,.78,.30); vec3 c=lin(b);
+  vec4 x=texture(uLeafA,vT); float md=max(fwidth(vT.x*4.),fwidth(vT.y*3.))*256.; float a=x.a*(1.+log2(max(md,1.))*.16); if(a<.46) discard; if(uPass>.5) return;
+  vec3 v=normalize(uCam-vW),n=normalize(vN); if(vQ.x<2.5&&dot(n,v)<-.35) n=-n; float ao=vC.a; vec3 b=vC.rgb; if(vQ.x>1.5&&vQ.x<2.5) b=mix(vec3(.30,.44,.20),b,step(.5,x.g)); b*=.60+.62*x.r; b=mix(b,vec3(.74,.84,.78)*(.66+.5*x.r),x.b*.9); if(x.g>.3&&x.g<.6) b=vec3(.96,.78,.30); vec3 c=lin(b);
   #ifdef INTERIOR
     vec3 l=vL*1.1+mix(uAirDn,uAirUp,n.y*.5+.5)*ao+pointLights(vW,n,.6)*uDyn;
   #else

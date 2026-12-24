@@ -91,6 +91,28 @@ def _(b):
         for i in range(70): q = 4.6*np.sqrt(g.uniform()); a = g.uniform(0, TAU); b.card((q*np.cos(a), .035+g.uniform(0, .02), q*np.sin(a)), (g.uniform(-.15, .15), 1, g.uniform(-.15, .15)), g.uniform(.16, .30), g.uniform(.16, .30), 2, '#fdf6f0', roll=g.uniform(0, 6), ao=.9, sway=0.)
         for i in range(6): a = i/6*TAU+.4; root(b, [(np.cos(a)*.15, .25, np.sin(a)*.15), (np.cos(a)*.6, .08, np.sin(a)*.6), (np.cos(a+.3)*1.3, -.08, np.sin(a+.3)*1.3)], .13, .04, 5, .03, 50+i, BK)
     b.post(0, 0, .42, -1, 2.2); b.light(0, 2.6, 1.6, '#efe9ff', .95, 8.5, 0, 0)
+
+@mesh('dm_laurel', lm=130, rays=36, aod=3., leaf_lo=True)
+def _(b):
+    """王の木(育ちきった形・7m)。細い幹が三本、妃の木(+x 4.2, +z 1)のほうへ少し傾き、枝の一本がその花に触れている"""
+    g = np.random.default_rng(12); BK = Paint(BAR, '#7d7468', var=.05, us=.5); lo = b.lo
+    TR = (([(0, -.3, 0), (-.02, 1.0, .02), (.22, 2.7, .02), (.70, 4.6, .16), (1.12, 6.5, .30)], .155, .035), ([(.10, -.3, -.12), (-.06, 1.0, -.30), (-.26, 2.4, -.58), (-.08, 3.9, -.78), (.30, 5.2, -.74)], .115, .03), ([(-.10, -.3, .10), (-.34, .9, .28), (-.46, 2.2, .66), (-.14, 3.5, .98), (.26, 4.7, 1.06)], .105, .03))
+    T = [root(b, p, r0, r1, 6 if not lo else 4, .05, i*3, BK, n=11 if not lo else 5) for i, (p, r0, r1) in enumerate(TR)]
+    C = [((.42, 3.55, .06), .86, 1.0), ((.66, 4.65, .16), 1.0, 1.15), ((.94, 5.75, .25), .80, 1.05), ((1.12, 6.65, .30), .48, .80), ((-.18, 3.35, -.76), .74, .85), ((.05, 4.40, -.80), .72, .90), ((.30, 5.35, -.74), .46, .72), ((-.34, 3.10, .86), .70, .80), ((-.02, 4.10, 1.04), .70, .85), ((.28, 4.95, 1.08), .44, .66)]
+    arm = [(.24, 2.75, .04), (.72, 3.16, .40), (1.34, 3.42, .84), (2.02, 3.62, 1.26), (2.46, 3.86, 1.52)]; P = root(b, arm, .062, .014, 5 if not lo else 3, .03, 40, BK, n=9 if not lo else 4); cen = A([.35, 4.3, .1])
+    if not lo:
+        for i, (q, d, L) in enumerate(((T[0][5], (.5, .7, -.6), 1.0), (T[0][6], (.9, .6, .3), .9), (T[1][5], (-.8, .6, -.4), .9), (T[2][5], (-.8, .6, .5), .9), (T[0][4], (-.7, .8, .2), .8))): d = unit(A(d)); root(b, [q, q+d*L*.5+[0, .05, 0], q+d*L+[0, .18, 0]], .04, .012, 4, .03, 60+i, BK)
+        for i in range(6): a = i/6*TAU+.2; root(b, [(np.cos(a)*.10, .22, np.sin(a)*.10), (np.cos(a)*.42, .06, np.sin(a)*.42), (np.cos(a+.3)*.95, -.10, np.sin(a+.3)*.95)], .085, .025, 5, .03, 50+i, BK)
+    LC = ['#456b4c', '#527a58', '#3a5c44']
+    def leaf(p, n, s, ao): b.card(p, unit(n+g.normal(0, .26, 3)), s, s, 8, hexc(LC[g.integers(3)]), roll=g.uniform(0, 6), ao=ao, sway=.18, em=.045)
+    for i, (c, R, H) in enumerate(C):
+        c = A(c); S = A([R, H, R])
+        if lo: b.ball(tuple(c), tuple(S*[.98, .92, .98]), Paint(GRS, '#64806e', var=.04, us=.4), sub=1); continue
+        b.ball(tuple(c+[0, -.06, 0]), tuple(S*[.62, .66, .62]), Paint(GRS, '#243a2c', var=.04, us=.6), sub=1, rough=.15); k = int(46*R*H)
+        for j in range(k): y = 1-(j+.5)/k*1.80; q = np.sqrt(max(0, 1-y*y)); a = j*2.39996+i; d = A([q*np.cos(a), y, q*np.sin(a)]); p = c+d*S*g.uniform(.84, 1.06); leaf(p, unit(d/S)+unit(p-cen)*.5+[0, .35, 0], g.uniform(.56, .80), float(np.clip(.60+.34*d[1]+.12*unit(p-cen)[1], .36, 1)))
+    for q, k in ((P[-1], 5), (P[-2], 4), (P[-3], 3)):              # 触れる枝の葉
+        for j in range(k if not lo else 1): d = unit(g.normal(0, 1, 3)+[.2, .5, .1]); leaf(q+d*.14, d, g.uniform(.40, .56), .92)
+    b.post(0, 0, .5, -1, 2.4)
 def slab_(b, w, h, seed, lean=.06, broke=None, glow=True):
     """名札のかたちの大きな石板。上の穴にひもの切れはし"""
     g = np.random.default_rng(seed); c = w*.26; T = .30

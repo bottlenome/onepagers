@@ -52,7 +52,7 @@ export class Solid {
   key(i, j) { return (i + 512) * 1024 + j + 512; }
   put(map, o, x, z, hx, hz, a) { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), ex = hx * c + hz * s, ez = hx * s + hz * c, k = this.c; o.st = 0; for (let i = Math.floor((x - ex - .6) / k); i <= Math.floor((x + ex + .6) / k); i++) for (let j = Math.floor((z - ez - .6) / k); j <= Math.floor((z + ez + .6) / k); j++) { const q = this.key(i, j); let l = map.get(q); if (!l) map.set(q, l = []); l.push(o); } }
   wall([x, z, hx, hz, a, y0, y1]) { this.put(this.W, { x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), y0, y1 }, x, z, hx, hz, a); }
-  post([x, z, r, y0, y1]) { this.put(this.P, { x, z, r, y0, y1 }, x, z, r, r, 0); }
+  post([x, z, r, y0, y1]) { const o = { x, z, r, y0, y1 }; this.put(this.P, o, x, z, r, r, 0); return o; }
   floorAt([x, z, hx, hz, a, y, y2]) { this.put(this.F, { x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), y, y2: y2 ?? y }, x, z, hx, hz, a); }
   at(map, x, z) { return map.get(this.key(Math.floor(x / this.c), Math.floor(z / this.c))) || []; }
   collide(p, r) {
@@ -95,12 +95,16 @@ const turn = (q, x, z) => { const S = q.s ?? 1, a = q.r || 0, c = Math.cos(a), s
 export class Sites {
   static async load(base = SITE_BASE) { const [j, far] = await Promise.all([fetch(base + 'sites.json').then(r => { if (!r.ok) throw new Error('sites.json ' + r.status); return r.json(); }), loadShapes(base + 'far.bin').catch(() => ({ meshes: {} }))]); const s = new Sites(j, base); await s.initFar(far); return s; }
   constructor(json, base = SITE_BASE) {
-    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 26; this.group = null; this.queue = []; this.time = 0; this.S = {};
+    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 26; this.group = null; this.queue = []; this.time = 0; this.S = {}; this.grown = {};
     for (const id in this.sites) {
       const s = this.sites[id]; if (s.flora) this.flora.push(...s.flora);
       for (const q of s.place) { const m = this.mesh[q.m]; if (!m) continue; const k = q.s ?? 1, a = q.r || 0, y = q.p[1]; if (!q.ghost) { for (const w of m.walls || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.wall([x, z, w[2] * k, w[3] * k, w[4] + a, y + w[5] * k, y + w[6] * k]); } for (const w of m.posts || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.post([x, z, w[2] * k, y + w[3] * k, y + w[4] * k]); } for (const f of m.floors || []) { const [x, z] = turn(q, f[0], f[1]); this.solid.floorAt([x, z, f[2] * k, f[3] * k, f[4] + a, y + f[5] * k, f[6] === undefined ? undefined : y + f[6] * k]); } } for (const l of m.lights || []) { const [x, z] = turn(q, l[0], l[2]); this.lamp.add([x, y + l[1] * k, z, l[3], l[4], l[5] * k, l[6], l[7]]); } }
+      for (const q of s.grow || []) { const k = q.s ?? 1; this.grown[id + '/' + q.n] = { m: q, id, k: 0, g: null, lo: [], near: null, grow: 1, r: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), q.r || 0), p: new THREE.Vector3(...q.p), hit: (this.mesh[q.m]?.posts || []).map(w => { const [x, z] = turn(q, w[0], w[1]); return { o: this.solid.post([x, z, w[2] * k, q.p[1] + w[3] * k, -1e9]), y1: q.p[1] + w[4] * k }; }) }; }
     }
   }
+  // ---- 物語の中で育つ物(json.grow) ---- k: 0=見えない 〜 1=育ちきり。いつ呼んでもよく、町を読みなおしても保つ。幹の当たりは k>.5 から
+  grow(id, name, k = 1) { const o = this.grown[id + '/' + name]; if (!o) return false; o.k = clamp(k, 0, 1); for (const w of o.hit) w.o.y1 = o.k > .5 ? w.y1 : -1e9; this.dress(o); return true; }
+  dress(o) { if (!o.g) return; o.g.visible = o.k > 0; o.g.matrix.compose(o.p, o.r, TS.setScalar((.05 + .95 * o.k) * (o.m.s ?? 1))); o.g.matrixWorldNeedsUpdate = true; }
   // ---- 問い合わせ ----
   spot(id, name) { const s = this.sites[id]?.spots?.[name]; return s ? { x: s[0], y: s[1], z: s[2], yaw: s[3] || 0 } : null; }
   collide(p, r) { return this.solid.collide(p, r); }
@@ -123,6 +127,7 @@ export class Sites {
       s.place.forEach((q, i) => { const mt = this.mesh[q.m] || {}, lm = mt.lm; const k = lm ? 'L' + i : Math.floor(q.p[0] / CELL) + ',' + Math.floor(q.p[2] / CELL); let c = st.chunks.get(k); if (!c) st.chunks.set(k, c = { items: [], near: null, mid: null, far: null, lv: -1, built: 0, box: new THREE.Box3(), lm: lm || 0, o: lm ? q.p.slice() : [(Math.floor(q.p[0] / CELL) + .5) * CELL, 0, (Math.floor(q.p[2] / CELL) + .5) * CELL] }); c.items.push(q); const e = (mt.rad || 4) * (q.s ?? 1); c.box.expandByPoint(new THREE.Vector3(q.p[0] - e, q.p[1] - 1, q.p[2] - e)); c.box.expandByPoint(new THREE.Vector3(q.p[0] + e, q.p[1] + (mt.top || 4) * (q.s ?? 1), q.p[2] + e)); });
       for (const c of st.chunks.values()) { for (const _ of this.build(c, far.meshes, '__far', 'far')); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
       for (const m of s.move || []) { const g = new THREE.Group(); g.matrixAutoUpdate = false; const o = { m, g, a: Math.random() * 6, lo: null, near: null, ax: new THREE.Vector3(...(m.axis || [0, 1, 0])).normalize(), r: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.r || 0), p: new THREE.Vector3(...m.p), s: new THREE.Vector3().setScalar(m.s ?? 1) }; o.lo = this.single(far.meshes, m, '__far', g); st.moves.push(o); this.group.add(g); }
+      for (const q of s.grow || []) { const o = this.grown[id + '/' + q.n]; o.g = new THREE.Group(); o.g.matrixAutoUpdate = false; o.lo = this.single(far.meshes, q, '__far', o.g); st.moves.push(o); this.group.add(o.g); this.dress(o); }
     }
     this.smoke = []; for (const id in this.sites) if (this.sites[id].smoke?.length) { const m = makeSmoke(this.sites[id].smoke); m.userData.c = this.sites[id].c; this.group.add(m); this.smoke.push(m); }
     this.group.updateMatrixWorld(true);
@@ -163,13 +168,13 @@ export class Sites {
         const d = c.box.distanceToPoint(cam), lim = c.lm > 1 ? c.lm : this.near * (st.s.near || 1), lv = c.near && d < lim + (c.lv === 2 ? 6 : 0) ? 2 : c.mid?.length ? 1 : 0;
         if (c.lv === lv) continue; c.lv = lv; for (const m of c.near || []) m.visible = lv === 2; for (const m of c.mid || []) m.visible = lv === 1; for (const m of c.far || []) m.visible = lv === 0;
       }
-      for (const m of st.moves) { const q = m.m; m.a += dt * (q.speed || 0); const a = q.sway ? Math.sin(m.a) * q.sway : m.a; TQ.setFromAxisAngle(m.ax, a); TR.copy(m.r).multiply(TQ); m.g.matrix.compose(m.p, TR, m.s); m.g.matrixWorldNeedsUpdate = true; }
+      for (const m of st.moves) { if (m.grow) continue; const q = m.m; m.a += dt * (q.speed || 0); const a = q.sway ? Math.sin(m.a) * q.sway : m.a; TQ.setFromAxisAngle(m.ax, a); TR.copy(m.r).multiply(TQ); m.g.matrix.compose(m.p, TR, m.s); m.g.matrixWorldNeedsUpdate = true; }
     }
     for (const m of this.smoke) m.visible = Math.hypot(cam.x - m.userData.c[0], cam.z - m.userData.c[1]) < 520;
   }
   dispose() { for (const id in this.S) if (this.S[id].state) this.drop(this.S[id]); this.group?.traverse(o => o.geometry?.dispose()); this.group?.removeFromParent(); }
 }
-const TQ = new THREE.Quaternion(), TR = new THREE.Quaternion();
+const TQ = new THREE.Quaternion(), TR = new THREE.Quaternion(), TS = new THREE.Vector3();
 
 // ---------- 内部 ----------
 export class Interior {

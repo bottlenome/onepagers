@@ -1,6 +1,7 @@
 """形の登録・焼き込み・配置・書き出し。towns.py が使う"""
 import os, sys, json, hashlib, pickle, time, inspect
 from arch import *
+from arch import WATER
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../assets/world/sites'); CACHE = os.environ.get('ARCH_CACHE') or os.path.join(HERE, '__pycache__', 'arch')
 MESH = {}                                  # 名前 → (関数, 設定)
 SITES = {}
@@ -50,7 +51,7 @@ def bake_all(names, force=(), procs=2, lods=(0, 1, 2)):
 
 STAND = lambda k: k in ('inn', 'smith', 'synth', 'enhance', 'bank', 'warehouse', 'library', 'tavern', 'guild', 'shadow', 'job', 'mina', 'toma', 'mayor') or k.startswith('shop_')
 class Site:
-    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; s.local = []; s.near = 1; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
+    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.grow = []; s.keep = []; s.smoke = []; s.local = []; s.near = 1; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
     def h(s, x, z): return G(x, z)
     def base(s, name, x, z, yaw, sc=1.):
         """建物の足もとの高さ。四隅の低いほうに寄せる"""
@@ -104,13 +105,47 @@ class Site:
     def json(s):
         o = dict(c=[s.c[0], s.c[1]], r=s.r, place=s.place, spots=s.spots, flora=s.flora, walk=[[[r2(a) for a in p] for p in l] for l in s.walk])
         if s.moves: o['move'] = s.moves
+        if s.grow: o['grow'] = s.grow                    # 物語の中で育つ物(Sites.grow で大きさを変える)
         if s.paint: o['paint'] = s.paint
         if s.smoke: o['smoke'] = s.smoke
         if s.keep: o['keep'] = s.keep
         if s.near != 1: o['near'] = s.near              # 近景に切り替える距離の倍率(建てこんだ所は近くする)
         return o
 def info(name): return get(name, 0)[2]
-def used(s): return sorted({q['m'] for q in s.place} | {m['m'] for m in s.moves})
+DBG = os.environ.get('ARCH_DBG')
+class Meadow:
+    """草の生えない所の地図。地形の道に、町の塗り(site.paint)を src/world/site.js の paint と同じ式で重ねる"""
+    def __init__(s): s.A = G.road.copy(); s.R, s.S, s.ST = G.R, G.S, G.ST
+    def dab(s, x, z, r, k):
+        e = 1.1; I = lambda v: int(np.clip(np.floor((v+s.S/2)/s.ST), 0, s.R-1)); i0, i1, j0, j1 = I(x-r-e), I(x+r+e)+1, I(z-r-e), I(z+r+e)+1; X, Z = np.meshgrid((np.arange(i0, i1)+.5)*s.ST-s.S/2, (np.arange(j0, j1)+.5)*s.ST-s.S/2); s.A[j0:j1, i0:i1] = np.maximum(s.A[j0:j1, i0:i1], k*(1-sstep(r-e, r+e, np.hypot(X-x, Z-z))))
+    def lay(s, l):
+        P = l['p']; k = l.get('k', 1)
+        if len(P) == 1: s.dab(*P[0], k)
+        for a, c in zip(P[:-1], P[1:]): n = max(1, int(np.ceil(np.hypot(c[0]-a[0], c[1]-a[1])/1.1))); [s.dab(*[lerp(a[i], c[i], t/n) for i in range(3)], k) for t in range(n+1)]
+    def __call__(s, x, z): u = np.clip((x+s.S/2)/s.ST-.5, 0, s.R-1.001); v = np.clip((z+s.S/2)/s.ST-.5, 0, s.R-1.001); i, j = u.astype(int), v.astype(int); f, g = u-i, v-j; A_ = s.A; return (A_[j, i]*(1-f)+A_[j, i+1]*f)*(1-g)+(A_[j+1, i]*(1-f)+A_[j+1, i+1]*f)*g
+def dry(site, M):
+    """水面と低い床を草がつきぬけないよう、足りない所だけ塗り足す。足した数を返す"""
+    for l in site.paint: M.lay(l)
+    n0 = len(site.paint)
+    for q in site.place:
+        if q['m'] in LOCAL or q.get('ghost'): continue
+        b, _, I = get(q['m'], 0); k = q.get('s', 1); Z = []
+        if b:
+            f = b['F'][np.round(b['M'][b['F'][:, 0], 3]) == WATER]
+            if len(f): P = b['P'][f]; lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0); c, h = (lo+hi)/2, (hi-lo)/2; ar = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1).sum()/2; Z.append((c[0], c[2], h[0], h[2], 0., lo[1], lo[1], 1 if ar/(4*h[0]*h[2]+1e-6) < .9 else 2))
+        Z += [(w[0], w[1], w[2], w[3], w[4], w[5], w[6] if len(w) > 6 and w[6] is not None else w[5], 0) for w in I['floors'] if min(w[2], w[3]) >= .45 and w[5] < 1.]
+        for cx, cz, hx, hz, a, y0, y1, wet in Z:
+            hx, hz = hx*k, hz*k; a = a+q['r']; ca, sa = np.cos(a), np.sin(a); X, _, Y = site.at(q, (cx, 0, cz)); W = lambda u, v: (X+u*ca+v*sa, Y+v*ca-u*sa); g = lambda h: np.linspace(-h, h, max(3, int(h*4)))*.96; U, V = np.meshgrid(g(hx), g(hz)); x, z = W(U, V); up = q['p'][1]+(y0+(y1-y0)*(V/hz+1)/2)*k-G(x, z); bare = (M(x, z) < (.45 if wet else .30)) & (up < .6) & (up > -.35)
+            if wet == 1: bare &= (U/hx)**2+(V/hz)**2 < 1
+            if bare.mean()*4*hx*hz < (.25 if wet else .9): continue
+            if DBG: print('   ', site.id, q['m'], '水' if wet else '床', round(float(bare.mean()*4*hx*hz), 1), '㎡', [r2(X), r2(Y)])
+            if wet == 1: L = [dict(p=[[r2(X), r2(Y), r2(max(hx, hz)+.45)]], k=.6)]
+            else:
+                r = min(hx, hz, 1.); n = max(1, int(np.ceil((hz-r)*2/1.7)))+1 if hz-r > .05 else 1; L = []
+                for v in np.linspace(-(hz-r), hz-r, n): e = max(0, hx-r); L.append(dict(p=[[r2(t) for t in W(u, v)]+[r2(r+.5)] for u in ((-e, e) if e > .05 else (0,))], k=.6 if wet else .44))
+            for l in L: site.paint.append(l); M.lay(l)
+    return len(site.paint)-n0
+def used(s): return sorted({q['m'] for q in s.place} | {m['m'] for m in s.moves+s.grow})
 def tris(names, lod=0): return sum(sum(len(d['F']) for d in get(n, lod)[:2] if d) for n in names)
 def write_sites(names=None):
     """sites.json・far.bin・<町>.bin を書く。names: 書き直す町"""
