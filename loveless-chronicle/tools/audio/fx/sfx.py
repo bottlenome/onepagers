@@ -1226,6 +1226,76 @@ def brush(r, k):
     return out
 
 
+# ================================================================ 野と里の生きもの
+@sfx("baa", 2, -24)
+def baa(r, k):
+    """羊: 鼻にかかった、ふるえる一声"""
+    d = (.95, .66)[k]
+    w = pts(d, [(0, 0), (.12, 1), (d, .8)]) * np.sin(TAU * np.cumsum(pts(d, [(0, 11.5), (d, 8.2)])) / SR)
+    f = pts(d, [(0, (205, 322)[k]), (.10, (238, 372)[k]), (d * .6, (222, 350)[k]), (d, (178, 296)[k])]) * (1 + .035 * w)
+    g = pts(d, [(0, 0), (.03, .6), (.12, 1), (d * .7, .75), (d, 0)]) * (1 - .42 * (.5 + .5 * w))
+    op = pts(d, [(0, .74), (.10, 1), (d * .7, .97), (d, .80)]) * (1.0, 1.28)[k]
+    x = voice(d, f, [(640 * op, .9, 0), (1720 * op, .9, -3), (2580 * op, .9, -7), (3700, .8, -13), (290, 1.2, -9)], r, .35, .02, .16, .25, .15, .5, gain=g)
+    return room(band(drive(x, 1.5), 140, 7500, 1), .5, .07, r, hi=4500)
+
+
+@sfx("cluck", 3, -26)
+def cluck(r, k):
+    """にわとり: こっ、こっ、と足もとで鳴く"""
+    n = (2, 3, 4)[k]
+    d = .24 * n + .22
+    out = np.zeros(ln(d))
+    t = .0
+    for i in range(n):
+        last = k == 2 and i == n - 1
+        e = .26 if last else r.uniform(.055, .08)
+        f = pts(e, [(0, 330), (e * .25, 560), (e, 860 if last else 390)]) * r.uniform(.94, 1.06)
+        x = voice(e, f, [(880, .7, 0), (1650, .8, -4), (2900, .8, -11)], r, .3, .02, .2, .35, .1, .45, gain=pts(e, [(0, 0), (.006, 1), (e * .5, .6), (e, 0)]))
+        add(out, x, t, r.uniform(.7, 1) * (1.15 if last else 1))
+        t += e + r.uniform(.12, .20)
+    return room(band(drive(out, 1.4), 260, 8000, 1), .3, .05, r)
+
+
+@sfx("gull", 2, -24)
+def gull(r, k):
+    """かもめ: 風に流れる、下がっていく声"""
+    n = (4, 3)[k]
+    d = .34 * n + .35
+    out = np.zeros(ln(d))
+    t = 0.0
+    for i in range(n):
+        e = (.30, .24)[k] * (1.25 if i == 0 else 1) * r.uniform(.92, 1.06)
+        p = (1.0, 1.08)[k] * (1 - .045 * i)
+        f = pts(e, [(0, 760 * p), (e * .30, 1480 * p), (e * .62, 1290 * p), (e, 820 * p)], "exp")
+        x = voice(e, f, [(1500, .55, 0), (2900, .6, -4), (4400, .7, -11)], r, .28, .015, .15, .22, .12, .5, gain=pts(e, [(0, 0), (.03, .7), (e * .35, 1), (e * .75, .55), (e, 0)]))
+        add(out, x, t, 1 - .15 * i)
+        t += e + r.uniform(.03, .07)
+    return room(band(drive(out, 1.5), 500, 8500, 1), 1.0, .16, r, hi=5000)
+
+
+@sfx("meow", 2, -24)
+def meow(r, k):
+    """猫: 口を開けて、閉じる"""
+    d = (.62, .44)[k]
+    f = pts(d, [(0, (430, 560)[k]), (d * .30, (690, 800)[k]), (d * .62, (610, 760)[k]), (d, (400, 610)[k])]) * (1 + .008 * np.sin(TAU * 6.5 * tt(d)))
+    op = pts(d, [(0, .45), (d * .28, 1.0), (d * .55, 1.02), (d, .50)])
+    g = pts(d, [(0, 0), (.05, .35), (d * .32, 1), (d * .7, .7), (d, 0)])
+    x = voice(d, f, [(950 * op, .8, 0), (2350 * (.55 + .45 * op), .8, -5), (3900, .8, -13), (320, 1.2, -12)], r, .16, .008, .06, .04, .0, .5, gain=g)
+    return room(band(drive(x, 1.2), 250, 9000, 1), .35, .06, r)
+
+
+@sfx("purr", 1, -27)
+def purr(r, k):
+    """猫がのどを鳴らす: 吸う息と吐く息で、すこし高さが変わる"""
+    d = 2.9
+    br = np.sin(TAU * tt(d) / 1.45)                                                          # 息
+    ph = np.cumsum(26.5 + 1.6 * br + .8 * wander(d, 6, r)) / SR
+    pulse = np.clip(np.sin(TAU * ph), 0, 1) ** 3 * (1 + .25 * wander(d, 30, r))
+    x = sweep(noise(d, r), 210 + 40 * br, 1.3) * 1.0 + sweep(noise(d, r), 520 + 90 * br, 1.6) * .5 + sweep(noise(d, r), 1500, 1.0) * .10
+    x = x * pulse * (.72 + .28 * np.abs(br)) * pts(d, [(0, 0), (.25, 1), (d - .5, .9), (d, 0)])
+    return mix(d, (x, 0, 1.0), (osc(np.full(ln(d), 53.0), "sin") * pulse * pts(d, [(0, 0), (.25, .5), (d - .5, .45), (d, 0)]), 0, .35))
+
+
 ORDER = ("ui_move ui_ok ui_cancel ui_open ui_close ui_error ui_tab page pen type quest map "
          "step_grass step_dirt step_stone step_wood step_water step_sand step_paper jump land dodge cloth "
          "swing_l swing_h swing_dagger bow_draw bow_shot staff_shot "
@@ -1236,5 +1306,6 @@ ORDER = ("ui_move ui_ok ui_cancel ui_open ui_close ui_error ui_tab page pen type
          "item_use item_get gold chest door gather mine forge craft_ok craft_ng enh_ok enh_break equip warp "
          "mon_small mon_beast mon_brute mon_ghost mon_bird mon_insect mon_undead mon_slime mon_die "
          "dragon_roar dragon_breath wing quake charge "
-         "ink blank restore stone_crack fragment bell heartbeat wind_gust tear brush").split()
+         "ink blank restore stone_crack fragment bell heartbeat wind_gust tear brush "
+         "baa cluck gull meow purr").split()
 assert set(ORDER) == set(LIST), set(ORDER) ^ set(LIST)

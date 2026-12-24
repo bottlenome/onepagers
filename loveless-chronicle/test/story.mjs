@@ -3,7 +3,7 @@
 import { writeSync } from 'node:fs'; import { format } from 'node:util';
 for (const k of ['log', 'warn', 'error']) console[k] = (...a) => writeSync(1, format(...a) + '\n');
 const { FakeEngine, ROOT } = await import('./lib/headless.mjs');
-const { fakeInterior, fakeUI } = await import('./lib/stub.mjs');
+const { fakeInterior, fakeUI } = await import('./lib/stub.mjs'), { canWalk } = await import('./lib/walk.mjs');
 const A = process.argv.slice(2), V = A.includes('--v'), BAL = A.includes('--bal'), [from, to] = A.filter(a => !a.startsWith('--'));
 const { Game } = await import('../src/game/game.js'), { lib } = await import('../src/anim/person.js'), { Director } = await import('../src/story/director.js'), { STEPS, INDEX } = await import('../src/story/steps.js'), R = await import('../src/game/rules.js'), ST = await import('../src/game/state.js'), { Interior } = await import('../src/world/site.js'), { QUESTS } = await import('../src/story/quests.js'), { INNER } = await import('../src/world/places.js');
 const real = Interior.load; let fakes = new Set(); Interior.load = async (id, b) => { try { return await real.call(Interior, id, b); } catch (e) { fakes.add(id); return fakeInterior(id); } };
@@ -21,7 +21,7 @@ D.S.pick = (o, q) => (q?.good ?? 0);
 const GEAR = [[1, 'wooden_stick', 'cloth'], [4, 'copper_sword', 'leather'], [9, 'iron_sword', 'chainmail'], [18, 'steel_sword', 'iron_armor'], [25, 'mithril_sword', 'mithril_armor']];
 function level(lv) { const p = D.st.p; while (p.lv < lv) R.levelUp(p, () => .5); const G = GEAR.filter(e => lv >= e[0]).at(-1); p.eq.weapon = R.newEquip(G[1]); p.eq.armor = R.newEquip(G[2]); p.items.hi_herb = lv > 9 ? 8 : 0; p.items.herb = 8; p.items.magic_water = 5; g.hero.refresh(); g.hero.hp = g.hero.maxHp; g.hero.mp = g.hero.maxMp; for (const a of g.allies) { a.level(g.allyLv()); a.hp = a.maxHp; } }
 const limit = +(A.find(a => a.startsWith('--max='))?.slice(6) || 55) * 1000; const t0 = performance.now(), st = ST.newState('あかり', 'warrior', undefined, 'normal'); let created = 0; g.on('create', () => { created = 1; });
-let P; if (from) { st.step = from; st.ch = STEPS[INDEX[from]].ch; } g.auto = true; let began = 0; P = D.begin(st).then(() => { began = 1; }); await run(() => D.busy || began, 60, 'はじまり'); const fight = []; let duelT = 0, last = null, W = 0;
+let P; if (from) { st.step = from; st.ch = STEPS[INDEX[from]].ch; } g.auto = true; let began = 0; P = D.begin(st).then(() => { began = 1; }); await run(() => D.busy || began, 60, 'はじまり'); const fight = []; let duelT = 0, last = null, W = 0, walked = null;
 g.on('kill', f => { if (V) console.log('    撃破', f.name); });
 while (true) {
   if (performance.now() - t0 > limit) { ui.shots?.(); console.log(`ここまで(${limit / 1000}秒) 段 ${st.step} — 続きは node test/story.mjs ${st.step}`); process.exit(err.length ? 1 : 0); }
@@ -30,6 +30,7 @@ while (true) {
   if (id === 'end' || id === to) { await run(() => !D.busy && !D.S.on, 60, '終'); break; }
   if (D.duel) { const d = D.duel, b = d.B[0]; if (BAL && !d.set) { d.set = 1; } g.hero.auto_ = true; if (!BAL) { g.cheat = { dmg: 30, def: .05, ...(d.o.pro ? {} : {}) }; } if (!d.log) { d.log = 1; d.t9 = g.time; d.h0 = 1; if (g.hero.p.lv < (s.lv || 30) && id !== 'c0') level(s.lv || 30); }   /* 途中の段から始めたときも、ふさわしい強さで戦う */  const ok = await run(() => !D.duel || D.S.on, 240, '決戦 ' + b.kind); fight.push([id, b.kind, +(g.time - d.t9).toFixed(1), Math.round(g.hero.hp / g.hero.maxHp * 100)]); if (!ok) { for (const f of d.B) f.hp = 1; g.cheat = { dmg: 99, def: 0 }; await run(() => !D.duel, 60, '強制'); } if (D.S.on) await run(() => !D.S.on, 600, '場面'); continue; }
   if (D.busy || D.S.on || D.moving) { await run(() => (!D.busy && !D.S.on && !D.moving) || D.duel || (id === 'c0' && created), 260, id); continue; }
+  if (walked !== id && created !== 1 && id !== 'c0') { walked = id; g.clearFoes(); const why = await canWalk(g, async () => { g.tick(1 / 30); await yieldT(); }); if (why) fail(`${id} の前の場面のあと: ${why}`); if (D.busy || D.S.on || D.moving) continue; }
   if (s.lv) level(BAL ? s.lv : Math.max(s.lv, 1)); g.clearFoes(); g.battle.on && g.endBattle(true);
   if (s.kill) { for (let i = 0; i < s.kill; i++) { const f = await D.sp.make('slime', 1); g.addFoe(f, g.hero.pos.x + 3, g.hero.pos.z + 3); f.hp = 1; f.hurt(g.hero, 1, {}); f.fall(g.hero, {}); } await run(() => st.step !== id, 30, 'kill'); continue; }
   // 目的地へ行く

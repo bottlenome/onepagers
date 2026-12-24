@@ -40,7 +40,7 @@ export class UI {
   // ---- 毎フレーム ----
   frame(dt) { const g = this.g, I = g.input; if (this.running && I.ctx === 'field') { if (I.take('menu')) this.openMenu(); else if (I.take('map')) this.openMenu('map'); else if (I.take('photo')) this.photo(); if (I.take('walk')) { I.walk = !I.walk; this.toast(I.walk ? '歩く' : '走る', { icon: 'walk' }); } if (I.take('auto')) this.flipAuto(); } if (this.layers.n0 !== this.layers.L.length) { this.layers.n0 = this.layers.L.length; this.sync(); } this.hud.frame(dt); if (this.shotMode) this.photoTick(dt); }
   flipAuto() { const g = this.g, H = g.hero; if (g.noAuto) { this.toast('「オート」の文字が、消えている'); this.sfx('ui_error'); return; } H.auto_ = !H.auto_; H.autoOn = H.auto_ && g.inBattle; this.hud.auto(H.auto_); this.sfx(H.auto_ ? 'auto_on' : 'auto_off'); this.toast(H.auto_ ? 'オート: 手をはなすと、身体が戦う' : 'オートを切った', { icon: 'auto' }); }
-  idle(dt) { const g = this.g; for (const a of [g.hero, ...g.allies, ...g.npcs]) { if (!a || a.gone) continue; if (a !== g.hero && a.pos.distanceTo(g.cam.pos) > 26) continue; a.body.update(dt, { vx: 0, vz: 0, air: false, wind: g.windVec }); } }
+  idle(dt) { const g = this.g; for (const a of [g.hero, ...g.allies, ...g.npcs]) { if (!a || a.gone) continue; if (a !== g.hero && a.pos.distanceTo(g.cam.pos) > 26) continue; a.body.update(dt, { vx: 0, vz: 0, air: false, wind: g.windVec }); } for (const a of g.critters?.L || []) if (!a.gone && a.pos.distanceTo(g.cam.pos) < 40) a.idle(dt); }
   // ---- 頁をひらく ----
   openMenu(t) { if (this.menu || this.layers.top || this.talk.on || !this.running || this.g.over || this.g.hero?.dead || this.g.director.moving) return; this.menu = new Menu(this, t); return this.menu; }
   facility(kind, o) { return facility(this, kind, o); }
@@ -53,7 +53,8 @@ export class UI {
   async gameover(o) { this.down(false); return this.talk.gameover(o); }
   // 決戦の終わり: 言葉が画面から消され、書き戻される
   eraseWord(w) { this.words = 1; this.hud.erase(w); this.sync(); this.sfx('tear'); } writeWord(w) { this.words = 1; this.hud.write(w); this.sync(); this.sfx('pen'); }
-  async flower(id) { const [n, w, pl, col] = FLOWERS[id], st = this.st, e = h('div.flw', h('span', { html: bloom(id, col) }), h('div', h('small', `${pl}で見つけた`), h('b', n), h('p', ...rich(w, st)))); this.top.append(e); void e.offsetWidth; e.classList.add('in'); this.sfx('page'); setTimeout(() => { e.classList.remove('in'); setTimeout(() => e.remove(), 700); }, 4600); }
+  flower(id) { const [n, w, pl, col] = FLOWERS[id]; this.slip(h('span', { html: bloom(id, col) }), `${pl}で見つけた`, n, rich(w, this.st)); } note(icon, sm, n, t) { this.slip(h('span.nt', ic(icon)), sm, n, [t]); }   // 押し花の札・書きつけの札
+  slip(pic, sm, n, t) { const e = h('div.flw', pic, h('div', h('small', sm), h('b', n), h('p', ...t))); for (const q of this.top.querySelectorAll('.flw')) q.remove(); this.top.append(e); void e.offsetWidth; e.classList.add('in'); this.sfx('page'); setTimeout(() => { e.classList.remove('in'); setTimeout(() => e.remove(), 700); }, 4600); }
   // ---- 地図のための問い合わせ ----
   areaName(id) { return AREAS[id]?.name || ''; } worldTarget() { return this.g.director?.st ? this.g.director.target() : null; } heroAt() { const g = this.g, H = g.hero; if (!H) return null; if (g.world.inner && !this.menu) { const c = g.world.spot(this.doorOf(), 'door'); return c || { x: 0, z: 0, yaw: 0 }; } return { x: H.pos.x, z: H.pos.z, yaw: H.yaw }; } doorOf() { return { mine: 'minegate', oldcastle: 'castlegate', deep: 'castlegate', tower: 'towergate', throne: 'castle' }[this.g.world.innerId]; }
   questMarks() { const D = this.g.director, st = this.st, o = []; if (!st || this.g.world.inner) return o; for (const id in st.quests) { if (st.quests[id].done) continue; const q = D.questMark(id); if (q) o.push(q); } return o; }

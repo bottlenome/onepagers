@@ -85,10 +85,11 @@ const SP = {
     const cl = [[[top[0], H + 1.9, top[2]], 1.05, 1.25]]; for (let i = 0; i < 6; i++) { const a = i * 2.4 + r(), y = H - 1.9 + i * .55; cl.push([[Math.cos(a) * .95, y, Math.sin(a) * .95], .80 + r() * .3, .95]); } if (lod < 2) for (const [c] of cl.slice(1)) g.tube([[top[0] * .6, c[1] - .7, top[2] * .6], c], t => .05 * (1 - t * .6), 3, () => .6);
     crown(cl, 38, .40, 1, 60 + v, lod)(g); return g;
   },
-  // 針葉樹
+  // 針葉樹: 裾の広がった段を重ねる。段の間は段の大きさに比例させ、どの遠さで見ても、先の先までつながるように
   pine(lod, v) {
     const g = new Geo(), r = rng(80 + v), H = 9.5 + v * 2; g.tube([[0, -.5, 0], [0, H * .5, 0], [0, H, 0]], t => .34 * (1 - t * .93) + .14 * Math.exp(-t * 16), [7, 4, 3][lod], p => .85);
-    const tiers = [13, 8, 5][lod], per = [9, 6, 4][lod]; for (let i = 0; i < tiers; i++) { const t = i / (tiers - 1), y = lerp(1.6, H - .1, t), R = lerp(2.5, .30, Math.pow(t, .85)) * (1 + (r() - .5) * .22); const m = Math.max(3, Math.round(per * (1 - t * .55))); for (let k = 0; k < m; k++) { const a = k / m * TAU + i * 1.1 + r() * .4, d = R * .56, c = [Math.cos(a) * d, y - R * .20, Math.sin(a) * d]; g.card(c, nrm([Math.cos(a), .75, Math.sin(a)]), Math.max(.40, R * [.62, .80, 1.05][lod]), 2, clamp(.45 + t * .55, 0, 1), r(), (r() - .5) * .5, 1.12); } }
+    const n = [15, 12, 9][lod], per = [9, 6, 4][lod], R0 = 2.6, R1 = .09, q = (R1 / R0) ** (1 / (n - 1)), ring = (R, y, d, size, ao, a0, m) => { for (let k = 0; k < m; k++) { const a = a0 + (k + r() * .3) / m * TAU; g.card([Math.cos(a) * d * R, y + (r() - .5) * .12 * R, Math.sin(a) * d * R], nrm([Math.cos(a), .8, Math.sin(a)]), size * R, 2, clamp(ao, 0, 1), r(), (r() - .5) * .35, 1.12); } };
+    for (let i = 0; i < n; i++) { const R = R0 * q ** i, t = (R0 - R) / (R0 - R1), y = lerp(1.35, H, t), w = R * (1 + (r() - .5) * .18), m = Math.max(3, Math.round(per * (1 - t * .5))), a0 = r() * TAU; if (R < .42) { g.card([0, y - R * .3, 0], [0, 1, 0], R * [1, 1.1, 1.25][lod], 2, 1, r(), (r() - .5) * .3, .95); continue; } ring(w, y, [.62, .50, .42][lod], [.50, .74, .98][lod], .42 + t * .42, a0, m); if (!lod) ring(w, y + R * .42, .34, .46, .74 + t * .26, a0 + .5, Math.max(3, m - 3)); }
     return g;
   },
   // 迷いの森の大木
