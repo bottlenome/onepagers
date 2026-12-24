@@ -16,13 +16,18 @@ export class Pipeline {
     this.r = renderer; this.q = q; this.scale = q.scale; this.frame = 0; renderer.autoClear = false; renderer.info.autoReset = false; renderer.shadowMap.enabled = false; renderer.sortObjects = true;
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad = new THREE.Mesh(tri); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     // 影(近・遠の二段を横に並べる)
-    const S = q.shadow, sd = new THREE.DepthTexture(S * 2, S, THREE.UnsignedIntType); sd.compareFunction = THREE.LessEqualCompare; sd.minFilter = sd.magFilter = THREE.LinearFilter;
-    this.shadow = new THREE.WebGLRenderTarget(S * 2, S, { depthTexture: sd, generateMipmaps: false, format: THREE.RedFormat, type: THREE.UnsignedByteType }); this.shadowTex = sd;
+    this.mkShadow();
     const dd = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); dd.compareFunction = THREE.LessEqualCompare; this.dummy = new THREE.WebGLRenderTarget(1, 1, { depthTexture: dd }); renderer.setRenderTarget(this.dummy); renderer.clear(true, true, false); this.dummyTex = dd; U.uShadow.value = dd;
     this.sc = [q.near, q.far].map(r => { const c = new THREE.OrthographicCamera(-r, r, r, -r, 1, 420); c.layers.set(1); c.matrixAutoUpdate = false; return c; });
     this.p = { exposure: 1, sat: 1, tint: new THREE.Vector3(1, 1, 1), vig: .22, bloom: .16, fade: new THREE.Vector4(0, 0, 0, 0), grain: .05, dof: new THREE.Vector3(0, 6, 0), ink: 0, hurt: 0, slow: 0, rays: 0, paper: 0 };
     this.build(); this.resize();
   }
+  mkShadow() {
+    this.shadowTex?.dispose(); this.shadow?.dispose(); const S = this.q.shadow, sd = new THREE.DepthTexture(S * 2, S, THREE.UnsignedIntType); sd.compareFunction = THREE.LessEqualCompare; sd.minFilter = sd.magFilter = THREE.LinearFilter;
+    this.shadow = new THREE.WebGLRenderTarget(S * 2, S, { depthTexture: sd, generateMipmaps: false, format: THREE.RedFormat, type: THREE.UnsignedByteType }); this.shadowTex = sd; this.fresh = true;
+  }
+  // 遊びながら画質を変える(q の中身が入れ替わったあとに呼ぶ)
+  requality() { this.mkShadow(); this.scale = this.q.scale; this.main.width = 0; this.resize(this.w, this.h, this.dpr0); }
   build() {
     const T = { tex: u(null), px: u(new THREE.Vector2()) };
     this.mDown = mat(`uniform sampler2D tex; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=texture(tex,vUv+o*px).rgb; if(first>.5){ c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.85,2.2,l); } return c; }
@@ -48,7 +53,7 @@ export class Pipeline {
         c=mix(c,fade.rgb,fade.a); gl_FragColor=vec4(c,1.); }`, { tex: u(null), blm: u(null), ray: u(null), uNoise: U.uNoise, px: u(new THREE.Vector2()), fade: u(this.p.fade), tint: u(this.p.tint), rayc: u(new THREE.Vector3()), exposure: u(1), sat: u(1), vig: u(.2), bloom: u(.1), grain: u(.05), time: u(0), hurt: u(0), slow: u(0), paper: u(0), fxaa: u(this.q.fxaa) });
   }
   resize(w = innerWidth, h = innerHeight, dpr = devicePixelRatio) {
-    this.w = w; this.h = h; this.dpr = Math.min(dpr, this.q.cap); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.alloc();
+    this.w = w; this.h = h; this.dpr0 = dpr; this.dpr = Math.min(dpr, this.q.cap); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.alloc();
   }
   setScale(s) { s = Math.round(s * 20) / 20; if (s === this.scale) return; this.scale = s; this.alloc(); }
   alloc() {

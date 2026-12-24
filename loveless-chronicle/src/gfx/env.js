@@ -12,7 +12,7 @@ export const U = {
   uShadow: { value: null }, uShadowM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uShadowP: { value: V4(1 / 2048, 1, 18, 80) }, uShadowC: { value: V3() },
   uLightP: { value: arr4(10) }, uLightC: { value: arr4(10) }, uLightN: { value: 0 },
   uBlank: { value: arr4(6) }, uBlankN: { value: 0 }, uBlankAll: { value: 0 }, uColorWave: { value: V4() },
-  uWind: { value: V4(.8, .6, 1, 0) }, uWet: { value: 0 },
+  uWind: { value: V4(.8, .6, 1, 0) }, uWet: { value: 0 }, uFill: { value: V4(0, 1, 0, 0) }, uFillC: { value: V3(1, 1, 1) },
   uNoise: { value: null }, uSurf: { value: null },
   uHeight: { value: null }, uCtrlA: { value: null }, uCtrlB: { value: null }, uTNormal: { value: null },
   // 空だけが使うもの

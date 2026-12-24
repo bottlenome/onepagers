@@ -1,11 +1,12 @@
 // カメラ: 肩ごしの追尾、注目、壁よけ、演出
 import * as THREE from 'three';
 import { TAU, clamp, sat, lerp, damp, dampAngle, wrapPi, hyp } from '../core/util.js';
+import { U } from '../gfx/env.js';
 
 const T = new THREE.Vector3(), P = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 export class Cam {
-  constructor(g) { this.g = g; this.c = g.eng.camera; this.pos = this.c.position; this.yaw = 0; this.pitch = .24; this.dist = 5; this.zoom = 1; this.cur = 5; this.piv = new THREE.Vector3(); this.fov = 50; this.shot = null; this.t = 0; this.look = new THREE.Vector3(); this.blend = 0; this.from = { p: new THREE.Vector3(), l: new THREE.Vector3(), f: 50 }; this.recT = 0; this.seed = 0; this.shakeK = 1; this.near = 0; }
-  snap(yaw) { const h = this.g.hero; if (!h) return; if (yaw !== undefined) this.yaw = yaw; this.pitch = .24; this.piv.set(h.pos.x, h.pos.y + 1.5, h.pos.z); this.cur = this.want(h); this.blend = 0; this.cam = null; }
+  constructor(g) { this.g = g; this.c = g.eng.camera; this.pos = this.c.position; this.yaw = 0; this.pitch = .24; this.dist = 5; this.zoom = 1; this.cur = 5; this.piv = new THREE.Vector3(); this.fov = 50; this.shot = null; this.t = 0; this.look = new THREE.Vector3(); this.blend = 0; this.from = { p: new THREE.Vector3(), l: new THREE.Vector3(), f: 50 }; this.recT = 0; this.seed = 0; this.shakeK = 1; this.near = 0; this.light = null; }
+  snap(yaw) { const h = this.g.hero; if (!h) return; if (yaw !== undefined) this.yaw = yaw; this.pitch = .24; { const W = this.g.world, y0 = this.yaw, o = { x: h.pos.x, y: h.pos.y + 1.5, z: h.pos.z }; let b = -1; for (const d of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const y = y0 + d, f = W.ray(o, { x: o.x - Math.sin(y) * 4.6, y: o.y + 1.1, z: o.z - Math.cos(y) * 4.6 }, .3); if (f > b + .08) { b = f; this.yaw = y; } if (b > .97) break; } this.yaw = wrapPi(this.yaw); } this.piv.set(h.pos.x, h.pos.y + 1.5, h.pos.z); this.cur = this.want(h); this.blend = 0; this.cam = null; }
   recenter(yaw) { this.recT = .4; this.recY = yaw; }
   want(h) { const g = this.g, L = h.lock; let d = 4.7 * this.zoom; if (g.world.inner) d *= .88; if (g.inBattle) d += .9; let big = 0; for (const f of g.foes) if (!f.dead && f.mode !== 'idle' && f.dist(h) < 18) big = Math.max(big, f.h + f.r * .8 - 1.8); d += clamp(big * .75, 0, 7); if (L) d += .3; return d; }
   // 演出用の画。 {pos,look,fov,t(つなぎ秒), ease}
@@ -14,7 +15,7 @@ export class Cam {
   update(dt, rdt) {
     const g = this.g, h = g.hero, I = g.input, W = g.world; this.t += rdt; if (!this.shot) { const D = g.eng.pipe.p.dof; if (D.x > 0) D.x = Math.max(0, D.x - rdt * 1.6); } const aspect = this.c.aspect; let fov = this.fov, px, look = T;
     if (this.shot) {
-      const s = this.shot; this.shotT += rdt; s.tick?.(s, this.shotT, rdt); const k = s.t ? sat(this.shotT / s.t) : 1, e = k * k * (3 - 2 * k); P.copy(s.pos); T.copy(s.look); if (s.sway) { P.x += Math.sin(this.t * .5) * s.sway; P.y += Math.sin(this.t * .37 + 1) * s.sway * .6; } this.pos.lerpVectors(this.from.p, P, e); this.look.lerpVectors(this.from.l, T, e); fov = lerp(this.from.f, s.fov || 38, e);
+      const s = this.shot; this.shotT += rdt; s.tick?.(s, this.shotT, rdt); const k = s.t ? sat(this.shotT / s.t) : 1, e = k * k * (3 - 2 * k); P.copy(s.pos); T.copy(s.look); if (s.follow) { Z.set(0, 0, 0); for (const a of s.follow) Z.add(a.pos); Z.divideScalar(s.follow.length); if (!s.f0) { s.f0 = Z.clone(); s.fo = new THREE.Vector3(); } Z.sub(s.f0); s.fo.lerp(Z, 1 - Math.exp(-14 * rdt)); P.add(s.fo); T.add(s.fo); } if (s.sway) { P.x += Math.sin(this.t * .5) * s.sway; P.y += Math.sin(this.t * .37 + 1) * s.sway * .6; } this.pos.lerpVectors(this.from.p, P, e); this.look.lerpVectors(this.from.l, T, e); fov = lerp(this.from.f, s.fov || 38, e);
     } else if (h) {
       const lk = h.lock && !h.lock.dead ? h.lock : null; const lx = I.lookX, ly = I.lookY; I.lookX = I.lookY = 0; if (I.wheel) { this.zoom = clamp(this.zoom + I.wheel * .09, .62, 1.7); I.wheel = 0; }
       const sinceLook = performance.now() - I.lastLook; if (lk) { const a = h.to(lk), d = h.dist(lk); this.yaw = dampAngle(this.yaw, a + clamp(wrapPi(this.yaw - a), -.32, .32), d < 1.5 ? 2.5 : 6, rdt); this.pitch = damp(this.pitch, clamp(.24 + (lk.h > 3 ? -.14 : 0) - (lk.hover || 0) * .04 + ly * 20, -.25, .7), 4, rdt); this.yaw -= lx * .4; }
@@ -26,5 +27,10 @@ export class Cam {
       this.look.set(ax, this.piv.y, az); this.near = this.cur; fov = 50 + (h.sprint ? 4 : 0) + (g.slowT > 0 ? -4 : 0); if (aspect < 1) fov += lerp(15, 0, sat((aspect - .45) / .55)); if (this.blend > 0) { this.blend -= rdt; const k = 1 - sat(this.blend / this.blendT), e = k * k * (3 - 2 * k); this.pos.lerpVectors(this.from.p, P.copy(this.pos), e); this.look.lerpVectors(this.from.l, T.copy(this.look), e); fov = lerp(this.from.f, fov, e); }
     }
     const c = this.c; if (this.shot && aspect < 1) fov = Math.min(75, fov * lerp(1.45, 1, sat((aspect - .45) / .55))); if (this.shot || this.blend > 0) c.fov = fov; else c.fov = damp(c.fov, fov, 6, rdt); M.lookAt(this.pos, this.look, UP); c.quaternion.setFromRotationMatrix(M); if (this.shot?.roll) c.rotateZ(this.shot.roll); const sh = g.fxs.shake * this.shakeK; if (sh > .004) { const t = this.t * 31; c.rotateX((Math.sin(t) + Math.sin(t * 1.7 + 2)) * .010 * sh); c.rotateY((Math.sin(t * 1.3 + 4) + Math.sin(t * .8)) * .010 * sh); c.rotateZ(Math.sin(t * 1.1 + 1) * .010 * sh); } c.updateProjectionMatrix(); c.updateMatrixWorld();
+    // 補助光: 画の手前ななめ上から。演出では強く、遊んでいる間は少しだけ
+    const F = U.uFill.value; Z.subVectors(this.pos, this.look).normalize(); const fx = Z.x * .82 + Z.z * .5, fz = Z.z * .82 - Z.x * .5, fl = Math.hypot(fx, .42, fz); F.x = fx / fl; F.y = .42 / fl; F.z = fz / fl; const lt = this.light, C = U.uFillC.value;
+    // 顔に日が当たっている画では弱め、逆光と日かげでは強くする
+    if (this.shot && (this.litShot !== this.shot || (this.litT -= rdt) <= 0)) { this.litShot = this.shot; this.litT = .5; const S = U.uSunDir.value, sun = !W.inner && S.y > .06 && W.ray(this.look, T.copy(S).multiplyScalar(14).add(this.look), .06) > .97; this.sunK = sun ? lerp(.95, .36, sat((S.x * Z.x + S.z * Z.z) * 1.1 + .42)) : 1; }
+    F.w = damp(F.w, lt?.[3] ?? (this.shot ? this.sunK ?? 1 : .28), 5, rdt); C.x = damp(C.x, lt?.[0] ?? 1, 4, rdt); C.y = damp(C.y, lt?.[1] ?? 1, 4, rdt); C.z = damp(C.z, lt?.[2] ?? 1, 4, rdt);
   }
 }

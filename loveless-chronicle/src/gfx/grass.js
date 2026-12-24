@@ -27,6 +27,7 @@ export class Grass {
       const m = new THREE.Mesh(g, this.mat(size, range, prev)); m.frustumCulled = false; m.renderOrder = 8; m.matrixAutoUpdate = false; this.group.add(m); return { g, at, size, range, prev, max };
     });
   }
+  dispose() { for (const m of this.group.children) { m.geometry.dispose(); m.material.dispose(); } }
   mat(size, range, prev) {
     return new THREE.ShaderMaterial({ defines: defs(),
       side: THREE.DoubleSide, uniforms: uniforms({ uPush: { value: PUSH }, uSize: { value: size }, uRange: { value: new THREE.Vector2(prev, range) } }),

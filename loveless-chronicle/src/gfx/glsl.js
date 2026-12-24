@@ -24,7 +24,7 @@ uniform vec3 uShadowC;
 uniform vec4 uLightP[10]; uniform vec4 uLightC[10]; uniform int uLightN;
 uniform vec4 uBlank[6]; uniform int uBlankN; uniform float uBlankAll; uniform vec4 uColorWave;
 uniform vec4 uWind;                  // 向きxz, 強さ, 時刻
-uniform float uWet;
+uniform float uWet; uniform vec4 uFill; uniform vec3 uFillC;   // uFill: 人の顔を起こす、やわらかい補助光(向き, 強さ)
 ${NOISE}
 float sat(float x){ return clamp(x,0.,1.); }
 vec3 lin(vec3 c){ return c*c*(c*.305306+.682171)+c*.012522; }

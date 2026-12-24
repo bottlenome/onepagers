@@ -1,5 +1,6 @@
 // 右から差しこむ一枚の頁。メニューも店もこれに書く
 import * as THREE from 'three';
+import { U } from '../gfx/env.js';
 import { h, add, ic, kbd, btn, setText, num } from './dom.js';
 import { icon, itemIcon } from './icons.js';
 import { EQUIPS, ITEMS, STATS, STAT_NAME, SUB_NAME, RES, RES_OF, STRATS } from '../data/tables.js';
@@ -36,6 +37,11 @@ export const iconOf = id => h('span.r-i', { html: itemIcon(id, EQUIPS) });
 // ---- 人を画面の左に立たせる ----
 const V = new THREE.Vector3();
 export function showcase(ui, a, o = {}) {
-  const g = ui.g, W = g.world, fov = o.fov || 30, d0 = (o.dist || 4.1) * Math.max(.7, a.h / 1.72), asp = ui.W / ui.H, up = ui.portrait && !o.top, C = new THREE.Vector3(a.pos.x, a.pos.y + a.h * (o.ly || .54), a.pos.z); let b = null; for (const q of [o.yaw ?? .22, -.22, .7, -.7, 1.2, -1.2, 1.9, -1.9, 2.6, 3.14]) { const y = a.yaw + q; V.set(C.x + Math.sin(y) * d0, C.y + (o.h ?? .25), C.z + Math.cos(y) * d0); const f = W.ray(C, V, .25); if (!b || f > b.f + .05) b = { y, f }; if (f > .97) break; }
-  const d = Math.max(1.2, d0 * b.f - (b.f < 1 ? .1 : 0)), th = Math.tan(fov * Math.PI / 360) * d, off = (o.nx ?? (up ? 0 : ui.portrait ? 0 : .52)) * th * asp, dy = o.top ? -th * (o.ny ?? .46) : 0, rx = Math.cos(b.y) * off, rz = -Math.sin(b.y) * off, P = new THREE.Vector3(C.x + Math.sin(b.y) * d + rx, C.y + (o.h ?? .25) + dy, C.z + Math.cos(b.y) * d + rz); const gy = W.floor(P.x, P.z, P.y + .5) + .25; if (P.y < gy) P.y = gy; g.cam.cut({ pos: P, look: new THREE.Vector3(C.x + rx, C.y + dy, C.z + rz), fov, t: o.t ?? .45, sway: .01 }); g.eng.pipe.p.dof.set(o.dof ?? .55, d, 0); ui.reshoot = () => showcase(ui, a, { ...o, t: 0 }); return { yaw: b.y, d };
+  const g = ui.g, W = g.world, fov = o.fov || 30, D0 = (o.dist || 4.1) * Math.max(.7, a.h / 1.72), asp = ui.W / ui.H, up = ui.portrait && !o.top, q0 = o.yaw ?? .22, C = new THREE.Vector3(), E = new THREE.Vector3(a.pos.x, a.pos.y + a.h * .88, a.pos.z); let b = null;
+  // 全身から胸の上まで。帳場や壁が手前に来ない、いちばん正面に近い構図をえらぶ
+  for (const m of o.ly ? [1, .8] : [1, .78, .6, .46]) for (const q of [q0, -q0, .7, -.7, 1.2, -1.2, 1.9, -1.9, 2.6, 3.14]) {
+    const d = D0 * m, ly = o.ly ?? .83 - .29 * Math.min(1, (m - .46) / .45), y = a.yaw + q; C.set(a.pos.x, a.pos.y + a.h * ly, a.pos.z); V.set(C.x + Math.sin(y) * d, C.y + (o.h ?? .25), C.z + Math.cos(y) * d); const f1 = W.ray(E, V, .22), f2 = W.ray(C, V, .1), s = (1 - m) * .9 + Math.abs(q - q0) * .5 + (f1 < .97 ? 3 + (1 - f1) * 4 : 0) + (f2 < .97 ? 1.3 : 0); if (!b || s < b.s - .001) b = { s, y, f: Math.min(1, f1), d, ly };
+  }
+  C.set(a.pos.x, a.pos.y + a.h * b.ly, a.pos.z);
+  const d = Math.max(1.2, b.d * b.f - (b.f < .97 ? .1 : 0)), th = Math.tan(fov * Math.PI / 360) * d, off = (o.nx ?? (up ? 0 : ui.portrait ? 0 : .52)) * th * asp, dy = o.top ? -th * (o.ny ?? .46) : 0, rx = Math.cos(b.y) * off, rz = -Math.sin(b.y) * off, P = new THREE.Vector3(C.x + Math.sin(b.y) * d + rx, C.y + (o.h ?? .25) + dy, C.z + Math.cos(b.y) * d + rz); const gy = W.floor(P.x, P.z, P.y + .5) + .25; if (P.y < gy) P.y = gy; g.cam.cut({ pos: P, look: new THREE.Vector3(C.x + rx, C.y + dy, C.z + rz), fov, t: o.t ?? .45, sway: .01 }); g.eng.pipe.p.dof.set(o.dof ?? .55, d, 0); ui.reshoot = () => showcase(ui, a, { ...o, t: 0 }); { const S = U.uSunDir.value, lit = !W.inner && S.y > .06 && W.ray(E, V.copy(S).multiplyScalar(14).add(E), .08) > .97; g.cam.light = [1, .98, .95, lit ? .42 : 1.15]; } ui.clearStage(a, P); return { yaw: b.y, d };
 }
