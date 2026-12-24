@@ -1,0 +1,74 @@
+// 能力・成長・経済・製作の計算。画面にも時間にも触れない(test/rules.mjs で検証)
+import { STATS, INIT, MAX_LV, MAX_ENH, CARRY, CARRY_MEMORY, ENH_RATE, JOBS, EQUIPS, ITEMS, RES_OF, SYNTH, SMITH, RARE, MONSTERS, BOSSES, ADV_LV, DEATH_LOSS, BANK_FEE, STORE_FEE, SHOPS } from '../data/tables.js';
+import { SKILLS, SKILL_OF } from '../data/skills.js';
+
+const zero = () => Object.fromEntries(STATS.map(k => [k, 0]));
+export const newEquip = id => ({ id, enh: 0, dur: EQUIPS[id].dur, max: EQUIPS[id].dur });
+export function newHero(name, job = 'warrior', look = {}) {
+  const w = { warrior: 'wooden_stick', mage: 'wooden_staff', priest: 'wooden_staff', thief: 'dagger' }[job];
+  const p = { name, job, look, lv: 1, exp: 0, hp: 1, mp: 1, base: zero(), grow: zero(), gold: 100, bank: 0, eq: { weapon: newEquip(w), armor: newEquip('cloth'), accessory: null }, bag: [], items: { herb: 3 }, store: { items: {}, eq: [] }, done: [], loops: 0, maxLv: 1, titles: [], title: '', kills: {}, boss: {}, memories: [], arena: 0, skillbar: [] };
+  const s = stats(p); p.hp = s.hp; p.mp = s.mp; return p;
+}
+export const naked = p => { const s = {}; for (const k of STATS) s[k] = INIT[k] + (p.base[k] || 0) + (p.grow[k] || 0); return s; };
+export function stats(p) {
+  const s = naked(p); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const b = EQUIPS[e.id]; for (const k in b.s) s[k] += b.s[k]; if (e.enh && slot !== 'accessory') { if (slot === 'weapon') s[b.sub === 'staff' ? 'matk' : 'atk'] += e.enh * 2; else s.def += e.enh * 2; } }
+  return s;
+}
+export function rates(p) { const r = { ...JOBS[p.job].rate }; for (const slot in p.eq) { const e = p.eq[slot]; if (e) for (const [k, v] of Object.entries(EQUIPS[e.id].g)) r[k] = Math.min(.95, (r[k] || 0) + v); } return r; }
+export const needExp = lv => lv * 10;
+export function expGain(lv, mlv) { if (lv > mlv) { const d = lv - mlv; return d > 5 ? 0 : Math.max(1, Math.floor(15 + mlv - d * 4)); } return Math.floor(15 + mlv + (mlv - lv) * 2); }
+export function levelUp(p, rnd = Math.random) { const j = JOBS[p.job], r = rates(p), gain = {}, lucky = {}; for (const k of STATS) { let g = j.base[k] || 0; if (rnd() < (r[k] || 0)) { g++; lucky[k] = 1; } p.grow[k] += g; gain[k] = g; } p.lv++; p.maxLv = Math.max(p.maxLv, p.lv); const s = stats(p); p.hp = Math.min(s.hp, p.hp + gain.hp + Math.ceil(s.hp * .25)); p.mp = Math.min(s.mp, p.mp + gain.mp + Math.ceil(s.mp * .25)); return { lv: p.lv, gain, lucky }; }
+export function addExp(p, n, rnd) { const ups = []; if (p.lv >= MAX_LV) { p.exp = 0; return ups; } p.exp += n; while (p.lv < MAX_LV && p.exp >= needExp(p.lv)) { p.exp -= needExp(p.lv); ups.push(levelUp(p, rnd)); } if (p.lv >= MAX_LV) p.exp = 0; return ups; }
+
+// 転職。下級職は Lv1 に戻り、のびた力の一部が身体に残る
+export function canChange(p, job) { const j = JOBS[job]; if (!j || job === p.job) return false; if (j.type === 'advanced') return p.lv >= ADV_LV && JOBS[p.job].type === 'basic'; return true; }
+export function previewChange(p, job, memory) { if (JOBS[job].type === 'advanced') return null; const n = naked(p), o = {}; for (const k of STATS) o[k] = INIT[k] + Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); return o; }
+export function changeJob(p, job, memory = false) {
+  if (!canChange(p, job)) return false; if (!p.done.includes(p.job)) p.done.push(p.job);
+  if (JOBS[job].type === 'basic') { const n = naked(p); for (const k of STATS) p.base[k] = Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); p.grow = zero(); p.lv = 1; p.exp = 0; p.loops++; } else for (const k of STATS) p.grow[k] += Math.floor((JOBS[job].base[k] || 0) * 3);
+  p.job = job; const s = stats(p); p.hp = s.hp; p.mp = s.mp; return true;
+}
+export function skills(p) { const o = []; const j = JOBS[p.job]; if (j.skills) for (const [lv, id] of j.skills) if (p.lv >= lv) o.push(id); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const id = SKILL_OF[EQUIPS[e.id].sub]; if (id && !o.includes(id)) o.push(id); if (e.skill && !o.includes(e.skill)) o.push(e.skill); } return o; }
+// 技の枠4つ。自分で決めた並びを保ち、空きは覚えている技で埋める
+export function skillbar(p) { const own = skills(p), bar = (p.skillbar || []).map(id => own.includes(id) ? id : null); while (bar.length < 4) bar.push(null); const rest = own.filter(id => !bar.includes(id)); for (let i = 0; i < 4; i++) if (!bar[i] && rest.length) bar[i] = rest.shift(); return bar.slice(0, 4); }
+export function resonance(p) { const w = p.eq.weapon, a = p.eq.armor; let best = null, rate = 0; for (const e of [w, a]) { if (!e) continue; const b = EQUIPS[e.id], r = b.res ? b.res + e.enh * .02 : 0; rate += r; if (r && (!best || e === w)) best = best || RES_OF[b.sub]; } return best ? { type: best, rate } : null; }
+
+// 魔物の能力。lv は階層
+export function monster(id, lv, o = {}) {
+  const b = BOSSES[id]; if (b) return { id, boss: true, ...b, maxHp: b.hp, level: b.lv };
+  const m = MONSTERS[id], s = { hp: lv * 10 + 10, atk: Math.floor(lv * 3 + 2), def: lv * 2, matk: lv * 2, mdef: lv * 2, spd: lv * 2 + 2 }; if (m.resist === 'p') { s.def = Math.floor(s.def * 1.4); s.mdef = Math.floor(s.mdef * .7); } if (m.resist === 'm') { s.mdef = Math.floor(s.mdef * 1.4); s.def = Math.floor(s.def * .7); }
+  s.hp = Math.round(s.hp * (o.hp || 1.9)); return { id, name: m.name, level: lv, ...s, maxHp: s.hp, resist: m.resist, special: m.special, drops: m.drops, boss: false };
+}
+export const damage = (atk, def, rnd = Math.random) => Math.max(1, Math.floor(atk - def * .5 + rnd() * 5 - 2));
+export const goldOf = (lv, rnd = Math.random) => lv * 3 + Math.floor(rnd() * (lv * 2 + 1));
+
+// ---- 持ち物 ----
+export const has = (p, id, n = 1) => (p.items[id] || 0) >= n || (EQUIPS[id] && p.bag.filter(e => e.id === id && !e.enh).length >= n);
+export const give = (p, id, n = 1) => { if (EQUIPS[id]) { for (let i = 0; i < n; i++) p.bag.push(newEquip(id)); } else p.items[id] = (p.items[id] || 0) + n; };
+export const take = (p, id, n = 1) => { if (!has(p, id, n)) return false; if (EQUIPS[id]) { for (let i = 0; i < n; i++) p.bag.splice(p.bag.findIndex(e => e.id === id && !e.enh), 1); } else { p.items[id] -= n; if (p.items[id] <= 0) delete p.items[id]; } return true; };
+export const nameOf = e => typeof e === 'string' ? (EQUIPS[e] || ITEMS[e])?.name || e : EQUIPS[e.id].name + (e.enh ? '+' + e.enh : '');
+export const priceOf = id => (EQUIPS[id] || ITEMS[id]).price;
+export const sellPrice = e => { const id = typeof e === 'string' ? e : e.id, b = EQUIPS[id]; if (!b) return Math.floor(ITEMS[id].price * .5); const v = b.price || 1200; return Math.floor(v * .5 * (1 + (e.enh || 0) * .25)); };
+export function buy(p, shop, id, n = 1) { if (!SHOPS[shop][1].includes(id)) return 'なし'; const c = priceOf(id) * n; if (p.gold < c) return 'ゴールドが足りない'; p.gold -= c; give(p, id, n); return null; }
+export function sell(p, e, n = 1) { if (typeof e === 'string') { if (!has(p, e, n)) return 0; const g = sellPrice(e) * n; take(p, e, n); p.gold += g; return g; } const i = p.bag.indexOf(e); if (i < 0) return 0; p.bag.splice(i, 1); const g = sellPrice(e); p.gold += g; return g; }
+const fit = p => { const s = stats(p); p.hp = Math.min(p.hp, s.hp); p.mp = Math.min(p.mp, s.mp); };
+export function equip(p, e) { const i = p.bag.indexOf(e); if (i < 0) return; const slot = EQUIPS[e.id].slot; p.bag.splice(i, 1); if (p.eq[slot]) p.bag.push(p.eq[slot]); p.eq[slot] = e; fit(p); }
+export function unequip(p, slot) { if (!p.eq[slot]) return; p.bag.push(p.eq[slot]); p.eq[slot] = null; fit(p); }
+export function useItem(p, id) { const it = ITEMS[id]; if (!it || it.type !== 'use' || !has(p, id)) return null; const s = stats(p); let hp = 0, mp = 0; if (it.hp) hp = Math.min(s.hp - p.hp, it.hp < 0 ? s.hp : it.hp); if (it.mp) mp = Math.min(s.mp - p.mp, it.mp < 0 ? s.mp : it.mp); if (!hp && !mp && (it.hp || it.mp)) return null; take(p, id); p.hp += hp; p.mp += mp; return { hp, mp }; }
+// 武器の傷み。0になると壊れる(もともと0の武器は壊れない)
+export function wear(p) { const e = p.eq.weapon; if (!e || !e.max) return null; e.dur--; if (e.dur <= 0) { p.eq.weapon = null; fit(p); return 'broken'; } return e.dur <= 5 ? 'low' : null; }
+export const repairCost = e => Math.max(5, Math.floor((EQUIPS[e.id].price || 1500) * .2));
+export function repair(p, e) { if (!e.max || e.dur >= e.max) return '傷んでいない'; const c = repairCost(e); if (p.gold < c) return 'ゴールドが足りない'; p.gold -= c; e.max = Math.max(1, Math.floor(e.max * .95)); e.dur = e.max; return null; }
+// 強化: 失敗すると壊れる
+export const enhCost = e => Math.floor((EQUIPS[e.id].price || 2500) * (e.enh + 1) * .3), canEnh = e => !!e && EQUIPS[e.id].slot !== 'accessory' && e.enh < MAX_ENH, enhRate = e => ENH_RATE[e.enh] || 0;
+export function enhance(p, e, rnd = Math.random) { if (!canEnh(e)) return 'no'; const c = enhCost(e); if (p.gold < c) return 'gold'; p.gold -= c; if (rnd() < enhRate(e)) { e.enh++; return 'ok'; } for (const s in p.eq) if (p.eq[s] === e) p.eq[s] = null; const i = p.bag.indexOf(e); if (i >= 0) p.bag.splice(i, 1); fit(p); return 'broken'; }
+export const canCraft = (p, r) => p.gold >= (r.fee || 0) && Object.entries(r.need).every(([id, n]) => has(p, id, n));
+export function craft(p, r, rnd = Math.random) { if (!canCraft(p, r)) return null; p.gold -= r.fee || 0; for (const id in r.need) take(p, id, r.need[id]); if (rnd() >= r.rate) return { ok: false }; if (!EQUIPS[r.out]) { give(p, r.out); return { ok: true, id: r.out }; } const e = newEquip(r.out), pool = r.fee !== undefined && RARE[EQUIPS[r.out].slot]; if (pool && rnd() < RARE.chance) { let t = rnd() * pool.reduce((s, x) => s + x[1], 0); for (const [id, w] of pool) { t -= w; if (t <= 0) { e.skill = id; break; } } e.skill ||= pool[0][0]; } p.bag.push(e); return { ok: true, id: r.out, e, skill: e.skill }; }
+export const RECIPES = { synth: SYNTH, smith: SMITH };
+// 銀行と倉庫
+export function deposit(p, n) { n = Math.min(n, p.gold); if (n <= 0) return 0; const fee = Math.floor(n * BANK_FEE); p.gold -= n; p.bank += n - fee; return n - fee; }
+export function withdraw(p, n) { n = Math.min(n, p.bank); p.bank -= n; p.gold += n; return n; }
+export function storeIn(p, x, n = 1) { if (p.gold < STORE_FEE) return 'ゴールドが足りない'; if (typeof x === 'string') { if (!take(p, x, n)) return 'なし'; p.store.items[x] = (p.store.items[x] || 0) + n; } else { const i = p.bag.indexOf(x); if (i < 0) return 'なし'; p.bag.splice(i, 1); p.store.eq.push(x); } p.gold -= STORE_FEE; return null; }
+export function storeOut(p, x, n = 1) { if (typeof x === 'string') { if ((p.store.items[x] || 0) < n) return 'なし'; p.store.items[x] -= n; if (!p.store.items[x]) delete p.store.items[x]; give(p, x, n); } else { const i = p.store.eq.indexOf(x); if (i < 0) return 'なし'; p.store.eq.splice(i, 1); p.bag.push(x); } return null; }
+export const dieLoss = p => { const g = Math.floor(p.gold * DEATH_LOSS); p.gold -= g; return g; };
+export { SKILLS };

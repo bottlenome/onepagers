@@ -102,7 +102,7 @@ def rune_knight(f):
 # ================= 住人 =================
 @wear('villager', pal('#7d6a4a', '#e8dcc2', '#a8743c'), 'A', .55)
 def villager(f):
-    f.neck(); f.hands(); f.pants('leather', off=.012, bag=.014, tone=.46); f.boots(.34, sole=False); f.top('sub', off=.012, sl=.66, soff=.016, puff=.004, y0=.96, tris=2600, tone=.52); f.cuff(.60, .68, .022, 'sub', tone=.58); f.top('main', off=.019, y0=.99, sl=0, tris=1700); f.belt(1.03, .026, .016, pouch=((62, .9),)); f.buttons((0,), (1.10, 1.17, 1.24, 1.31), .019, .008)
+    f.neck(); f.hands(); f.arms(.45); f.pants('leather', off=.012, bag=.014, tone=.46); f.boots(.34, sole=False); f.top('sub', off=.012, sl=.66, soff=.016, puff=.004, y0=.96, tris=2600, tone=.52); f.cuff(.60, .68, .022, 'sub', tone=.58); f.top('main', off=.019, y0=.99, sl=0, tris=1700); f.belt(1.03, .026, .016, pouch=((62, .9),)); f.buttons((0,), (1.10, 1.17, 1.24, 1.31), .019, .008)
     f.add(U(.01, torus((0, f.Y(1.418), -.012), .070, .020, (0, 1, .2), 1.05), ell((0, f.Y(1.385), .072), (.028, .030, .016))), 420, 'trim', bones=['chest', 'neck'])
 @wear('dress', pal('#a4604f', '#efe6d2', '#d9b26a'), 'B', .6)
 def dress(f):
@@ -137,7 +137,7 @@ def elf(f):
 @wear('lila', pal('#f3eee4', '#b79adf', '#d9c08a', leather='#d8cbb8', glow='#e6d2ff'), 'B', 1.0)
 def lila(f):
     """すその破れた頁のような白い服と、薄紫の大きな結び帯"""
-    B = f.B; Y = f.Y; f.neck(); f.hands(); f.shoes('leather', tone=.52); f.legs(.06, .60); f.top('main', off=.011, sl=.62, soff=.014, flare=.050, tris=2800, y1=1.395); tear = lambda n, a, s0: (lambda p: a*(np.abs(((np.arctan2(p[:, 0], p[:, 2])*n/6.2832+s0) % 1)-.5)*1.3 + np.abs(((np.arctan2(p[:, 0], p[:, 2])*n*2.37/6.2832+s0*3) % 1)-.5)*.7))
+    B = f.B; Y = f.Y; f.neck(); f.hands(); f.arms(.40); f.shoes('leather', tone=.52); f.legs(.06, .60); f.top('main', off=.011, sl=.62, soff=.014, flare=.050, tris=2800, y1=1.395); tear = lambda n, a, s0: (lambda p: a*(np.abs(((np.arctan2(p[:, 0], p[:, 2])*n/6.2832+s0) % 1)-.5)*1.3 + np.abs(((np.arctan2(p[:, 0], p[:, 2])*n*2.37/6.2832+s0*3) % 1)-.5)*.7))
     for i, (y0, y1, r, sl_, tn) in enumerate(((1.085, .36, (.262, .240), 'main', .46), (1.09, .50, (.245, .222), 'main', .50), (1.095, .66, (.222, .200), 'main', .54))): t = tear(13+i*4, .085, .3*i); f.add(I(.003, f.skirt(y0, y1, (.126+.003*i, .098+.003*i), r, th=.005, wave=9, amp=.05, ph=i*1.1), S(lambda p, t=t, y1=y1: (Y(y1)+t(p)-p[:, 1])*.75)), 2000, sl_, 'paper', skirt=1, bones=['hips'], tone=tn, step=.0062)
     f.belt(1.095, .020, .030, slot='sub', buckle=False); f.collar(1.392, .030, (.066, .064), (.072, .070), 'sub', open=.012, tris=420); c = A3((0, Y(1.10), -.108*B.bk-.015))
     f.add(U(.006, ball(c, .022), *[tube([c, c+A3((sx*.055, .045, -.018)), c+A3((sx*.125, .030, -.030)), c+A3((sx*.090, -.012, -.030)), c], [.012, .024, .020, .022, .012], .3, A3((0, .3, 1))) for sx in (-1, 1)]), 700, 'sub', bones=['spine', 'chest'], tone=.52)

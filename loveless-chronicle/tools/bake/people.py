@@ -1,5 +1,5 @@
 """登場人物と衣装。python people.py <名前…> で一部だけ作れる。結果は部品ごとに __pycache__/people に置く"""
-import sys, time
+import sys, time, json, os
 from wear import *
 from wear import OUT
 from gear import GEAR
@@ -33,4 +33,8 @@ if __name__ == '__main__':
         f = os.path.join(CACHE, '_'.join(j)+'.pkl')
         if os.path.exists(f): k, m = pickle.load(open(f, 'rb')); r[k] = m
         else: print('まだない:', '_'.join(j))
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models'); print(write_bin(os.path.join(root, 'people.bin'), r, {k: Body(k).skel() for k in 'ABC'}, {'H': {k: [float(x) for x in Body(k).H] for k in 'ABC'}, 'grip': {k: [[float(x) for x in Body(k).grip], [float(x) for x in Body(k).gD], [float(x) for x in Body(k).gN]] for k in 'ABC'}})//1024, 'KB', len(r), '部品')
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/people'); os.makedirs(root, exist_ok=True); tot = 0
+    for k, m in r.items(): tot += write_bin(os.path.join(root, k + '.bin'), {k: m}, {})
+    B = {k: Body(k) for k in 'ABC'}; L = lambda v: [round(float(x), 5) for x in v]
+    json.dump({'skels': {k: b.skel() for k, b in B.items()}, 'H': {k: L(b.H) for k, b in B.items()}, 'grip': {k: [L(b.grip), L(b.gD), L(b.gN)] for k, b in B.items()}, 'parts': sorted(r)}, open(os.path.join(root, 'people.json'), 'w'), separators=(',', ':'))
+    print(tot//1024, 'KB', len(r), '部品')

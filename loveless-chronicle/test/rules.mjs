@@ -1,0 +1,27 @@
+// ルールの単体テスト: node test/rules.mjs
+import assert from 'node:assert/strict';
+import * as R from '../src/game/rules.js';
+import { JOBS, EQUIPS, ITEMS, SHOPS, SYNTH, SMITH, MONSTERS, BOSSES, STATS, INIT, RES_DROP } from '../src/data/tables.js';
+import { SKILLS, SKILL_OF, COMBO, ULT, BOW_ACT } from '../src/data/skills.js';
+let n = 0; const t = (name, f) => { f(); n++; };
+t('表の参照がすべて存在する', () => {
+  for (const [k, [, l]] of Object.entries(SHOPS)) for (const id of l) assert(EQUIPS[id] || ITEMS[id], k + ' ' + id);
+  for (const r of [...SYNTH, ...SMITH]) { assert(EQUIPS[r.out] || ITEMS[r.out], r.out); for (const id in r.need) assert(EQUIPS[id] || ITEMS[id], id); assert(r.rate > 0 && r.rate <= 1); }
+  for (const j in JOBS) for (const [, id] of JOBS[j].skills || []) assert(SKILLS[id], id); for (const e of Object.values(EQUIPS)) assert(SKILLS[SKILL_OF[e.sub]], e.id);
+  for (const m of [...Object.values(MONSTERS), ...Object.values(BOSSES)]) { for (const d in m.drops) assert(EQUIPS[d] || ITEMS[d], d); if (m.special) assert(SKILLS[m.special]); } for (const a in RES_DROP) assert(ITEMS[RES_DROP[a][0]]);
+  assert.equal(Object.keys(MONSTERS).length, 57, '原作と同じ57種'); assert.equal(Object.keys(SKILLS).length, 37, '原作と同じ37の技');
+});
+t('新しい主人公', () => { const p = R.newHero('テスト', 'warrior'), s = R.stats(p); assert.equal(s.hp, 35); assert.equal(s.atk, 7); assert.equal(p.hp, 35); assert.deepEqual(R.skillbar(p), ['slash', 'evasion', null, null]); });
+t('経験値は原作どおり', () => { assert.equal(R.expGain(1, 1), 16); assert.equal(R.expGain(10, 20), 55); assert.equal(R.expGain(10, 8), 15); assert.equal(R.expGain(10, 4), 0); assert.equal(R.needExp(7), 70); });
+t('成長と上限', () => { const p = R.newHero('a', 'warrior'); R.addExp(p, 99999, () => 0); assert.equal(p.lv, 30); assert.equal(p.grow.atk, 29 * 3); assert.equal(p.exp, 0); });
+t('転職: 下級は半分残り、思い出で55%', () => {
+  const mk = () => { const p = R.newHero('a', 'warrior'); R.addExp(p, 99999, () => 0); return p; }; let p = mk(); const g = R.naked(p).atk - INIT.atk; assert(!R.canChange(p, 'warrior')); assert(R.changeJob(p, 'mage')); assert.equal(p.lv, 1); assert.equal(p.base.atk, Math.floor(g * .5)); assert.equal(p.loops, 1); p = mk(); R.changeJob(p, 'mage', true); assert.equal(p.base.atk, Math.floor(g * .55));
+  p = R.newHero('a', 'thief'); assert(!R.canChange(p, 'ninja')); p.lv = 15; assert(R.canChange(p, 'ninja')); R.changeJob(p, 'ninja'); assert.equal(p.lv, 15); assert(!R.canChange(p, 'knight'), '上級職から上級職へは直接移れない'); assert(R.canChange(p, 'mage'));
+});
+t('魔物の能力', () => { const m = R.monster('kobold', 4, { hp: 1 }); assert.equal(m.hp, 50); assert.equal(m.atk, 14); assert.equal(m.def, 11); assert.equal(m.mdef, 5); });
+t('店・装備・傷み・修理', () => { const p = R.newHero('a', 'warrior'); assert.equal(R.buy(p, 'town1_general', 'copper_sword'), null); assert.equal(p.gold, 50); R.equip(p, p.bag[0]); assert.equal(p.eq.weapon.id, 'copper_sword'); assert.equal(p.bag.length, 1); p.eq.weapon.dur = 1; assert.equal(R.wear(p), 'broken'); assert.equal(p.eq.weapon, null); const e = R.newEquip('iron_sword'); e.dur = 3; p.bag.push(e); p.gold = 100; assert.equal(R.repair(p, e), null); assert.equal(e.max, 33); assert.equal(p.gold, 60); });
+t('強化は失敗で壊れる', () => { const p = R.newHero('a', 'warrior'); p.gold = 9999; assert.equal(R.enhance(p, p.eq.weapon, () => 0), 'ok'); assert.equal(R.stats(p).atk, 9); assert.equal(R.enhance(p, p.eq.weapon, () => .999), 'broken'); assert.equal(p.eq.weapon, null); });
+t('合成と鍛冶', () => { const p = R.newHero('a', 'mage'); p.gold = 500; p.items = { herb: 2, copper_ore: 2 }; assert(R.craft(p, SYNTH[0], () => 0).ok); assert.equal(p.items.hi_herb, 1); assert(!p.items.herb); const r = R.craft(p, SMITH[0], () => 0); assert(r.ok && r.skill); assert.equal(p.gold, 480); assert.equal(R.craft(p, SMITH[0]), null); R.give(p, 'power_ring'); R.give(p, 'magic_amulet'); assert(R.craft(p, SYNTH[3], () => 0).ok); assert(p.bag.some(e => e.id === 'dragon_amulet')); assert(!p.bag.some(e => e.id === 'power_ring')); });
+t('銀行・倉庫・死', () => { const p = R.newHero('a', 'mage'); assert.equal(R.deposit(p, 100), 95); assert.equal(R.withdraw(p, 50), 50); assert.equal(R.storeIn(p, 'herb', 2), null); assert.equal(p.gold, 40); assert.equal(R.storeOut(p, 'herb', 2), null); assert.equal(p.items.herb, 3); p.gold = 100; assert.equal(R.dieLoss(p), 15); });
+t('共鳴の型', () => { const p = R.newHero('a', 'warrior'); assert.equal(R.resonance(p), null); p.eq.weapon = R.newEquip('iron_sword'); p.eq.armor = R.newEquip('chainmail'); const r = R.resonance(p); assert.equal(r.type, 'fury'); assert(Math.abs(r.rate - .18) < 1e-9); });
+console.log('OK', n, 'まもの', Object.keys(MONSTERS).length, '技', Object.keys(SKILLS).length);
