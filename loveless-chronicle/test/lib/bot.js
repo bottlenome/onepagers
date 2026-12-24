@@ -12,12 +12,14 @@ window.__bot = (() => {
   const GEAR = [[1, 'wooden_stick', 'cloth'], [4, 'copper_sword', 'leather'], [9, 'iron_sword', 'chainmail'], [18, 'steel_sword', 'iron_armor'], [25, 'mithril_sword', 'mithril_armor']];
   const level = lv => { const p = D.st.p; while (p.lv < lv) R.levelUp(p, () => .5); const G = GEAR.filter(e => lv >= e[0]).at(-1); p.eq.weapon = R.newEquip(G[1]); p.eq.armor = R.newEquip(G[2]); p.items.hi_herb = 8; p.items.herb = 8; p.items.magic_water = 5; g.hero.refresh(); g.hero.hp = g.hero.maxHp; g.hero.mp = g.hero.maxMp; for (const a of g.allies) { a.level(g.allyLv()); a.hp = a.maxHp; } };
   const seen = new Set(), bad = new Set(), shots = [], INNER = ['mine', 'throne', 'oldcastle', 'deep', 'tower']; let last = '', made = false, keys = 0, since = performance.now(); const odd = (id, ...t) => log.push({ id, odd: t });
+  const kits = new Set(g.eng.renderer.info.programs.map(p => p.cacheKey));   // はじめにそろえた、描く仕掛け
   // 静かなときの点検。まだ何かが動いていれば false(あとでもう一度)
   const quiet = async id => {
     await tick(40); await real(900); await tick(60); if (opt.touch) { g.input.set('touch'); await tick(6); await real(200); } if (D.busy || D.S.on || ui.wants() || g.inBattle) return false; X.step(1, 1 / 30, 1); await yieldNow();
     const o = [], live = L => (L || []).filter(x => !x.free && !(x.k === 4)).length, fx = [live(g.fxs.G), live(g.fxs.S), live(g.fxs.B), g.dangers.length], side = [document.scrollingElement, document.body, ui.root, ...ui.root.querySelectorAll('*')].filter(e => e?.scrollLeft > 0 && vis(e));
     if (fx.some(n => n)) o.push(`消え残り(地面${fx[0]} 立体${fx[1]} 稲妻${fx[2]} 予告${fx[3]})`); if (side.length) o.push('横にずれた部品 ' + side.map(e => e.id || e.className || e.tagName).slice(0, 4));
     if (g.cam.shot) o.push('カメラが場面のまま'); if (g.frozen) o.push('時が止まったまま'); if (g.noAggro) o.push('魔物が気づかないまま'); if (g.slowT > 0) o.push('時がゆるんだまま'); if (ui.layers.L.length) o.push('開いたままの頁 ' + ui.layers.L.length); if (D.S.extra.size) o.push('場面の役者が残る ' + D.S.extra.size); if (g.hero.scripted) o.push('主人公が台本のまま'); if (g.eng.pipe.p.dof.x > .02) o.push('ぼけが残る'); for (const a of g.party) if (a.body.group.visible === false) o.push('見えない味方 ' + a.name);
+    for (const { cacheKey: k } of g.eng.renderer.info.programs) if (!kits.has(k)) { kits.add(k); o.push('描く仕掛けが、遊びの途中で作られた(src/gfx/warm.js に見本を足す) ' + k.slice(0, 60)); }
     const m = g.eng.renderer.info.memory; log.push({ id, parts: seenParts(), dom: document.querySelectorAll('*').length, geo: m.geometries, tex: m.textures, heap: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6), odd: o }); shots.push(id); return true;
   };
   // メニューの頁をひとめぐりして、閉じる

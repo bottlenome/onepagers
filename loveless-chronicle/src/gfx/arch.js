@@ -214,12 +214,15 @@ export function lakeMaterial() {
       vec3 c=base*(vL*1.2+uAirUp*1.4)+pointLights(vW,n,.4)*base*.5; float ln=texture(uNoise,vec2(vW.x*.10+a.x*.8,vW.z*.34)+uTime*.012).g; float hi=smoothstep(.60,.72,ln+b.x*.35); c+=hi*(vL*.55+uAirUp*.7)*(.25+.75*fr); float al=mix(.90,.26,fr); al=max(al,hi*.35); gl_FragColor=vec4(finish(c,vW,n,v),al); }` });
   cache.set('lake', m); return m;
 }
+export function smokeMaterial() {
+  if (cache.has('smoke')) return cache.get('smoke');
+  const m = new THREE.ShaderMaterial({ defines: defs(), transparent: true, depthWrite: false, uniforms: uniforms(own()),
+    vertexShader: HEAD + `attribute vec4 aQ; varying vec2 vQ; varying float vA; varying vec3 vW; void main(){ float sd=dot(floor(position),vec3(.37,.11,.71)); float t=fract(aQ.z+uTime*.045+sd); float s=(.22+t*1.5)*aQ.w; vec3 p=position; p.y+=t*(6.5+1.5*sin(sd*9.))*aQ.w; p.xz+=uWind.xy*uWind.z*(t*t*4.6)*aQ.w+vec2(sin(t*5.+sd*7.),cos(t*4.+sd*5.))*.35*t; float a=sd*9.+aQ.z*17.+t*1.2; vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*aQ.xy*s; vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); p+=rt*q.x+up*q.y; vQ=aQ.xy; vA=smoothstep(0.,.10,t)*(1.-t)*(1.-t); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: COMMON + `varying vec2 vQ; varying float vA; varying vec3 vW; void main(){ if(uPass>.5) discard; float r=length(vQ); float n=texture(uNoise,vQ*.13+vW.xy*.02).g; float a=smoothstep(1.,.25,r+(n-.5)*.9)*vA*.62; if(a<.01) discard; vec3 c=(uAmbSky*1.05+uSunCol*.34)*vec3(.86,.85,.88); gl_FragColor=vec4(finish(c,vW,vec3(0.,1.,0.),normalize(uCam-vW)),a); }` }); cache.set('smoke', m); return m;
+}
 // 煙突の煙: 根もとの位置だけを渡せば、時刻で立ちのぼる
 export function makeSmoke(points) {
   const N = 9, pos = [], cor = [], idx = []; let v = 0; for (const [x, y, z, k = 1] of points) for (let i = 0; i < N; i++) { for (const c of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x, y, z); cor.push(c[0], c[1], i / N, k); } idx.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(cor, 4)); g.setIndex(idx); g.computeBoundingSphere(); g.boundingSphere.radius += 14;
-  if (!cache.has('smoke')) cache.set('smoke', new THREE.ShaderMaterial({ defines: defs(), transparent: true, depthWrite: false, uniforms: uniforms(own()),
-    vertexShader: HEAD + `attribute vec4 aQ; varying vec2 vQ; varying float vA; varying vec3 vW; void main(){ float sd=dot(floor(position),vec3(.37,.11,.71)); float t=fract(aQ.z+uTime*.045+sd); float s=(.22+t*1.5)*aQ.w; vec3 p=position; p.y+=t*(6.5+1.5*sin(sd*9.))*aQ.w; p.xz+=uWind.xy*uWind.z*(t*t*4.6)*aQ.w+vec2(sin(t*5.+sd*7.),cos(t*4.+sd*5.))*.35*t; float a=sd*9.+aQ.z*17.+t*1.2; vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*aQ.xy*s; vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); p+=rt*q.x+up*q.y; vQ=aQ.xy; vA=smoothstep(0.,.10,t)*(1.-t)*(1.-t); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    fragmentShader: COMMON + `varying vec2 vQ; varying float vA; varying vec3 vW; void main(){ if(uPass>.5) discard; float r=length(vQ); float n=texture(uNoise,vQ*.13+vW.xy*.02).g; float a=smoothstep(1.,.25,r+(n-.5)*.9)*vA*.62; if(a<.01) discard; vec3 c=(uAmbSky*1.05+uSunCol*.34)*vec3(.86,.85,.88); gl_FragColor=vec4(finish(c,vW,vec3(0.,1.,0.),normalize(uCam-vW)),a); }` }));
-  const m = new THREE.Mesh(g, cache.get('smoke')); m.renderOrder = 70; m.matrixAutoUpdate = false; return m;
+  const m = new THREE.Mesh(g, smokeMaterial()); m.renderOrder = 70; m.matrixAutoUpdate = false; return m;
 }

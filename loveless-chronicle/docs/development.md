@@ -28,7 +28,7 @@ src/
 ├── main.js            起動・画質えらび・解像度の自動調整
 ├── core/util.js       小さな計算
 ├── data/              表だけ(職業・武具・魔物・技・人物)
-├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky/rain、arch.js(建物)、materials.js(人と魔物)、lod.js(遠目の形)
+├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky/rain、arch.js(建物)、materials.js(人と魔物)、lod.js(遠目の形)、warm.js(描く仕掛けを読みこみ中にそろえる。材質の種類を増やしたら、見本を足す)
 ├── anim/              骨と動き。person.js(人型の組みたて) acts*.js(動作) gait.js(歩き) beast.js(獣)
 ├── world/             地形・町・迷宮の読みこみと当たり判定
 ├── game/              あそび。game.js(進行) hero/ally/foe/boss、combat.js(技と弾) rules.js(数の決まり) state.js(記録) spawn.js(魔物の湧き) weather.js(雨と虹) input.js camera.js
@@ -44,7 +44,7 @@ src/
 
 ## 検証
 
-どれも画面なし(Node だけ)で動く。ひとつ 10 秒〜2 分。
+表のものは、どれも画面なし(Node だけ)で動く。ひとつ 10 秒〜2 分。画面のものは、表の下に。
 
 | 命令 | 何を確かめるか |
 |---|---|
@@ -60,7 +60,21 @@ src/
 | `node test/side.mjs [pick places quests town duels jobs deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・隠し章・結末のあと |
 | `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない) |
 
-画面の確認は、ブラウザ(Playwright)で `?debug` を付けて開き、`__LC.step(n, 1/30, 1)` で一こまずつ進めて撮る。
+### 本物の画面で通す(`test/play.mjs`)
+
+上の検証は画面を使わないので、**画に残ったもの・重なり・おかしな字・画面の部品の漏れ**は見つけられない。それを探すのが、この自動の遊び手。
+題名の頁から結末まで、本物のキー入力の道を通って進め、段が変わって静かになるたびに点検する。出発の前に `npm run build`。
+
+```sh
+npm i --no-save playwright && npx playwright install chromium     # はじめの一度だけ
+node test/play.mjs --shots=/tmp/shots                             # 頭から結末まで(6分ほど)。段ごとに画を残す
+node test/play.mjs c3_enter c3_dragon                             # 途中の段だけ
+node test/play.mjs --touch --size=390x844                         # スマートフォン縦。横は --size=844x390
+```
+
+強さと持ち物は段に合わせて与えるので、手ごわさは測れない(それは `balance.mjs`)。画の良し悪しは、残した画を人が見て決める。
+
+手で確かめるときは、ブラウザで `?debug` を付けて開き、`__LC.step(n, 1/30, 1)` で一こまずつ進めて撮る。
 空や霧など描画の側の時計は、描いたとき(三つめの引数が真)にだけ進む。
 
 ### 近接わざの長さ(`src/data/reach.js`)
