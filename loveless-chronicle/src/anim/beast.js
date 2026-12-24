@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { loadBin, merge, makeBones } from '../gfx/models.js';
 import { Look } from '../gfx/materials.js';
+import { lend, giveBack } from '../gfx/lod.js';
 import { TAU, clamp, sat, lerp, damp, wrapPi, hyp, sstep } from '../core/util.js';
 import { BODY } from './acts-mon.js';
 import { lib, Person, partsOf } from './person.js';
@@ -96,7 +97,7 @@ const tg = new Float32Array(N), ac = new Float32Array(N), G0 = { lift: .16, stri
 export class Beast {
   constructor(make, more) {
     const o = typeof make === 'string' ? { beast: make, ...more } : make, cf = BODY[o.beast]; if (!cf) throw new Error('知らない魔物: ' + o.beast); if (cf.person) return new Folk(o, cf);
-    this.body = o.beast; this.cfg = cf; this.spec = o; const bin = beasts.bin.get(cf.bin || o.beast); if (!bin) throw new Error('まだ読みこんでいない魔物: ' + o.beast); const parts = (o.opts?.parts || cf.parts || Object.keys(bin.meshes)).filter(k => bin.meshes[k] && !(o.opts?.hide || []).includes(k)), key = o.beast + ':' + parts.join('+'); let g = beasts.geo.get(key); if (!g) { g = merge(parts.map(k => bin.meshes[k]), true); beasts.geo.set(key, g); }
+    this.body = o.beast; this.cfg = cf; this.spec = o; const bin = beasts.bin.get(cf.bin || o.beast); if (!bin) throw new Error('まだ読みこんでいない魔物: ' + o.beast); const parts = (o.opts?.parts || cf.parts || Object.keys(bin.meshes)).filter(k => bin.meshes[k] && !(o.opts?.hide || []).includes(k)), key = o.beast + ':' + parts.join('+'), g = (this.shelf = lend(beasts.geo, key, () => merge(parts.map(k => bin.meshes[k]), true))).g;
     const meta = this.meta = Object.values(bin.meshes).find(m => m.meta?.pts)?.meta || { pts: {}, tips: {} }; this.look = new Look({ ...meta.pal, ...(o.pal || {}) }, { outline: o.outline ?? cf.outline ?? .0024, scale: cf.tex ?? meta.tex ?? 1 });
     const skel = Object.values(bin.skels)[0], bones = this.bones = makeBones(skel); this.group = new THREE.Group(); this.inner = new THREE.Group(); this.group.add(this.inner); this.inner.add(bones[0]); this.inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), I = new THREE.Matrix4();
     this.meshes = [0, 1].map(q => { const m = new THREE.SkinnedMesh(g, this.look.material(!!q)); if (!q) m.layers.enable(1); m.frustumCulled = false; this.inner.add(m); m.bind(sk, I); return m; }); this.outline = this.meshes[1]; this.mats = this.meshes.map(m => m.material);
@@ -252,7 +253,7 @@ export class Beast {
   setFlash(r, g, b) { this.look.u.uFlash.value.set(r, g, b, 0); }
   point(name, o) { const p = this.pts[name]; if (p) { const b = this.rig.b[p[0]]; return o.set(p[1], p[2], p[3]).applyMatrix4(b.matrixWorld); } const b = this.rig.b[name]; return o.setFromMatrixPosition(b ? b.matrixWorld : this.group.matrixWorld); }
   set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; } get lod() { return this._lod || 0; }
-  dispose() { this.group.removeFromParent(); for (const m of this.mats) m.dispose(); }
+  dispose() { if (!this.shelf) return; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); this.meshes[0].skeleton.dispose(); giveBack(this.shelf); this.shelf = null; }
 }
 // ================= 人型の魔物 =================  人の動き(Person)に、耳・尾・あご・まぶた・翼・浮遊を足す
 // cfg: { person: o => 人物の指定(kind, parts…), x: { 動作名: { d, k:[[時刻,{ j b e t w fw … }]…] } }, stance:{ idle, fight }, chains, fold/half/open, flap, hover, jaw0, wkind, height, radius }

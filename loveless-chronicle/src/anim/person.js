@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { loadBin, merge, makeBones } from '../gfx/models.js';
 import { Look, hex } from '../gfx/materials.js';
+import { lend, giveBack } from '../gfx/lod.js';
 import { HumanRig, Springs, P, N } from './rig.js';
 import { STANCE, ACT, stance, clip, sample } from './acts.js';
 import { gait, cycle } from './gait.js';
@@ -43,7 +44,7 @@ const tg = new Float32Array(N), ac = new Float32Array(N), D = Math.PI / 180;
 
 export class Person {
   constructor(spec) {
-    this.spec = spec; const k = this.kind = spec.kind || 'A', names = partsOf(spec).filter(n => lib.part.has(n)), key = names.join('+'); let g = lib.geo.get(key); if (!g) { g = merge(names.map(n => lib.part.get(n)), true); lib.geo.set(key, g); }
+    this.spec = spec; const k = this.kind = spec.kind || 'A', names = partsOf(spec).filter(n => lib.part.has(n)), key = names.join('+'), g = (this.shelf = lend(lib.geo, key, () => merge(names.map(n => lib.part.get(n)), true))).g;
     const meta = names.map(n => lib.part.get(n).meta?.pal).find(p => p && p.main) || {}; this.look = new Look({ ...meta, ...(spec.pal || {}) }, { face: 1, outline: spec.outline }); this.look.u.uFaceC.value.fromArray(lib.info.H[k]); if (spec.iris) spec.iris.forEach((h, i) => this.look.u.uIris.value[i].copy(hex(h))); if (spec.lash) this.look.u.uLine.value.copy(hex(spec.lash));
     const u = this.look.u; this.base = { eyeW: spec.eyeW || .0235, eyeH: spec.eyeH || .0265, tilt: spec.tilt ?? .10, brow: spec.brow || .0021, wr: spec.wrinkle || 0, scar: spec.scar || 0, dead: spec.dead || 0, blush: spec.blush ?? 1 };
     const bones = makeBones(lib.info.skels[k]); this.group = new THREE.Group(); this.inner = new THREE.Group(); this.group.add(this.inner); this.inner.add(bones[0]); this.inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), I = new THREE.Matrix4();
@@ -122,7 +123,7 @@ export class Person {
   // 骨や武器の位置(世界座標)
   point(name, o) { if (name === 'tip' || name === 'base') { if (!this.wp) return o.setFromMatrixPosition(this.rig.b.handR.matrixWorld); return o.set(0, 0, name === 'tip' ? this.wlen * (this.wkind === 'staff' ? .58 : .96) : .10).applyMatrix4(this.wp.matrixWorld); } if (name === 'center') name = 'chest'; const b = this.rig.b[name]; return o.setFromMatrixPosition(b ? b.matrixWorld : this.group.matrixWorld); }
   set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; } get lod() { return this._lod || 0; }
-  dispose() { this.group.removeFromParent(); for (const m of this.mats) m.dispose(); }
+  dispose() { if (!this.shelf) return; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); this.meshes[0].skeleton.dispose(); giveBack(this.shelf); this.shelf = null; }
 }
 const smooth = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, ZZ = new THREE.Vector3(0, 0, 1), YY = new THREE.Vector3(0, 1, 0);
 Person.Look_ = Look; Person.prototype.jolt = 0; Person.prototype.joltD = [0, 0];

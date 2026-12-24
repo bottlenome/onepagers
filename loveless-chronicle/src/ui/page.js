@@ -1,7 +1,7 @@
 // 右から差しこむ一枚の頁。メニューも店もこれに書く
 import * as THREE from 'three';
 import { U } from '../gfx/env.js';
-import { h, add, ic, kbd, btn, setText, num } from './dom.js';
+import { h, add, ic, kbd, btn, setText, num, refill } from './dom.js';
 import { icon, itemIcon } from './icons.js';
 import { EQUIPS, ITEMS, STATS, STAT_NAME, SUB_NAME, RES, RES_OF, STRATS } from '../data/tables.js';
 import { SKILLS, SKILL_OF } from '../data/skills.js';
@@ -21,7 +21,7 @@ export class Page {
   money() { const p = this.ui.g.state?.p; if (p) setText(this.gold, num(p.gold)); }
   // 中身を入れかえ、前と同じ所を選ぶ
   fill(kids, key) { const c = this.y.cur?.dataset.f, st = this.body.scrollTop; this.body.replaceChildren(); add(this.body, [].concat(kids)); this.body.scrollTop = st; this.ui.layers.refocus(this.y, key ?? c); this.money(); }
-  hint(L) { this.foot.replaceChildren(hints(this.ui, L)); }
+  hint(L) { refill(this.foot, hints(this.ui, L)); }
 }
 // ---- くらべる札 ----
 export const allStats = p => ({ ...R.stats(p) });

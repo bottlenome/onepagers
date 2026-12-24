@@ -6,9 +6,11 @@ import { catmull } from '../core/util.js';
 
 const FRAG = (river) => `${COMMON}${GROUND} varying vec3 vW; ${river ? 'varying vec2 vF; varying vec2 vFlow;' : ''}
   vec2 wv(vec2 p,float t){ vec2 a=texture(uNoise,p*.061+vec2(t*.011,t*.007)).rg-.5; vec2 b=texture(uNoise,p*.173+vec2(-t*.019,t*.013)).rg-.5; vec2 c=texture(uNoise,p*.47+vec2(t*.031,-t*.027)).rg-.5; return a*.9+b*.75+c*.42; }
+  // 遠くの海は、同じ波の形が格子に並んで見える。向きと大きさを変えた波へ移し、強さにも大きなむらをつける
+  vec2 wvs(vec2 p,float t,float d){ const mat2 A=mat2(.7986,.6018,-.6018,.7986),B=mat2(.9336,-.3584,.3584,.9336); float k=smoothstep(20.,240.,d); vec2 n=wv(p,t); if(k<=0.) return n; vec2 b=texture(uNoise,A*p*.0231+vec2(-t*.006,t*.005)).rg-.5, c=texture(uNoise,B*p*.0083+vec2(t*.0022,-t*.0017)).rg-.5; float w=.45+1.1*texture(uNoise,A*p*.0019+t*.0004).r; return mix(n,(n*.30+b*1.05+c*.85)*w,k); }
   void main(){ if(uPass>.5) discard; vec3 v=uCam-vW; float d=length(v); v/=d;
     vec2 e=abs(vW.xz); float inside=step(max(e.x,e.y),TS*.5-2.); float gh=inside>.5?heightAt(vW.xz):-14.; float dep=vW.y-gh; if(dep<-.02) discard;
-    ${river ? `vec2 q=vF; float t=uTime; vec2 a=wv(vec2(q.x*1.,q.y*.45-t*1.5),t); vec2 dn=vec2(dot(a,vec2(vFlow.y,-vFlow.x)),dot(a,vFlow)); float fl=texture(uNoise,vec2(q.x*.12,q.y*.030-t*.075)).g;` : `vec2 dn=wv(vW.xz,uTime); float fl=0.;`}
+    ${river ? `vec2 q=vF; float t=uTime; vec2 a=wv(vec2(q.x*1.,q.y*.45-t*1.5),t); vec2 dn=vec2(dot(a,vec2(vFlow.y,-vFlow.x)),dot(a,vFlow)); float fl=texture(uNoise,vec2(q.x*.12,q.y*.030-t*.075)).g;` : `vec2 dn=wvs(vW.xz,uTime,d); float fl=0.;`}
     float far=smoothstep(30.,700.,d); vec3 n=normalize(vec3(dn.x*mix(.62,.16,far)*(1.+uWet*.7),1.,dn.y*mix(.62,.16,far)*(1.+uWet*.7)));
     float sh=shadowAt(vW,vec3(0.,1.,0.))*cloudShade(vW); float day=lum(uSunCol)*.28+lum(uAmbSky)*.55;
     float vd=dep/max(.18,abs(v.y)*.8+.2); vec3 shal=lin(vec3(.36,.72,.66)),mid=lin(vec3(.12,.47,.58)),deepc=lin(vec3(.05,.22,.40)); ${river ? 'shal=lin(vec3(.40,.66,.55)); mid=lin(vec3(.17,.45,.47));' : ''}

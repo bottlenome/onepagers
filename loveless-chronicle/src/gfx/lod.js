@@ -8,6 +8,14 @@ export function coarse(g, k) {
   for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]]; if (same(a, b) || same(b, c) || same(a, c)) continue; const q = I[i + 2] * 4, is = v => M[v * 4] === M[q] && M[v * 4 + 3] === M[q + 3]; if (is(c) || !(is(a) || is(b))) { out[o++] = a; out[o++] = b; out[o++] = c; } else if (is(a)) { out[o++] = b; out[o++] = c; out[o++] = a; } else { out[o++] = c; out[o++] = a; out[o++] = b; } }
   const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(out.slice(0, o), 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; r.userData = g.userData; return L[k] = r;
 }
+// 体の形の貸し出し。だれも使わなくなった形は、いくつかだけ手もとに残し、古いものから捨てる(遊ぶほどに増えつづけないように)
+const SHELF = new Set();
+export function lend(map, key, make) { let e = map.get(key); if (!e) { map.set(key, e = { g: make(), map, key, n: 0, t: 0 }); SHELF.add(e); } e.n++; return e; }
+export function giveBack(e) { if (e && --e.n <= 0) e.t = performance.now(); }
+export function tidy(keep = 12, age = 40000) {
+  const now = performance.now(), idle = [...SHELF].filter(e => e.n <= 0).sort((a, b) => a.t - b.t); let k = idle.length - keep;
+  for (const e of idle) { if (k-- <= 0 || now - e.t < age) break; for (const g of MADE.get(e.g) || []) g?.dispose(); MADE.delete(e.g); e.g.dispose(); e.map.delete(e.key); SHELF.delete(e); }
+}
 // 画面にいる人と魔物の一覧
 export const CROWD = new Set(), LOD = { k: 1 }; const todo = [], AT = [7, 20];
 export class Detail {

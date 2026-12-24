@@ -5,6 +5,8 @@ export const h = (tag, p, ...kids) => {
   for (const k in p || {}) { const v = p[k]; if (v === undefined || v === null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'html') e.innerHTML = v; else if (k === 'style' && typeof v === 'object') for (const s in v) e.style.setProperty(s, v[s]); else if (k === 'cls') e.className += ' ' + v; else if (k in e && typeof v !== 'string') e[k] = v; else e.setAttribute(k, v === true ? '' : v); } add(e, kids); return e;
 };
 export const add = (e, kids) => { for (const k of kids.flat(9)) if (k !== null && k !== undefined && k !== false && k !== '') e.append(k instanceof Node ? k : String(k)); return e; };
+// 中身を入れかえる。null や空は飛ばす(素の replaceChildren は null を「null」という字にしてしまう)
+export const refill = (e, ...kids) => { e.replaceChildren(); return add(e, kids); };
 export const ic = (id, cls = '') => { const t = document.createElement('template'); t.innerHTML = icon(id, cls); return t.content.firstChild; };
 export const frag = s => { const t = document.createElement('template'); t.innerHTML = s; return t.content; };
 export const num = n => Math.round(n).toLocaleString('ja-JP');
