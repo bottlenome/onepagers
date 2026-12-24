@@ -18,6 +18,7 @@ def make(job):
     m = f.build().pack(); m['meta'] = dict(pal=p); m['skel'] = kind; print(f'{fn}_{name}_{kind}', len(m['v']), 'v', len(m['f']), 'f', round(time.time()-t, 1), 's', flush=True); return f'{fn}_{name}_{kind}', m
 
 def JOBS(): return [('outfit', o, k) for o in OUT for k in OUT[o][2]] + [('head', 'n', k) for k in 'ABC'] + [('head', 'elf', k) for k in 'AB'] + [('hair', h, k) for h in HAIR for k in HAIR[h][1]] + [('beard', h, k) for h in BEARD for k in BEARD[h][1]] + [('gear', h, k) for h in GEAR for k in GEAR[h][1]]
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/people')   # 手もとに保存がない部品は、ここにある前の形をそのまま使う
 CACHE = os.environ.get('LC_CACHE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '__pycache__', 'people'))
 def cached(job):           # 1部品ごとに保存しておき、直した分だけ作り直せるようにする
     import pickle
@@ -32,9 +33,9 @@ if __name__ == '__main__':
     for j in jobs:
         f = os.path.join(CACHE, '_'.join(j)+'.pkl')
         if os.path.exists(f): k, m = pickle.load(open(f, 'rb')); r[k] = m
-        else: print('まだない:', '_'.join(j))
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/people'); os.makedirs(root, exist_ok=True); tot = 0
+        elif not os.path.exists(os.path.join(ROOT, '_'.join(j)+'.bin')): print('まだない:', '_'.join(j))
+    root = ROOT; os.makedirs(root, exist_ok=True); tot = 0
     for k, m in r.items(): tot += write_bin(os.path.join(root, k + '.bin'), {k: m}, {})
     B = {k: Body(k) for k in 'ABC'}; L = lambda v: [round(float(x), 5) for x in v]
-    json.dump({'skels': {k: b.skel() for k, b in B.items()}, 'H': {k: L(b.H) for k, b in B.items()}, 'grip': {k: [L(b.grip), L(b.gD), L(b.gN)] for k, b in B.items()}, 'parts': sorted(r)}, open(os.path.join(root, 'people.json'), 'w'), separators=(',', ':'))
+    json.dump({'skels': {k: b.skel() for k, b in B.items()}, 'H': {k: L(b.H) for k, b in B.items()}, 'grip': {k: [L(b.grip), L(b.gD), L(b.gN)] for k, b in B.items()}, 'parts': sorted(n for n in map('_'.join, jobs) if os.path.exists(os.path.join(root, n+'.bin')))}, open(os.path.join(root, 'people.json'), 'w'), separators=(',', ':'))
     print(tot//1024, 'KB', len(r), '部品')

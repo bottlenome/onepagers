@@ -88,7 +88,8 @@ HumanRig.prototype.wG = V(); HumanRig.prototype.wW = V();
 function hb(d, p, w, side, o) { side < 0 ? hbm.makeBasis(d, p, w) : hbm.makeBasis(p, d, w); return o.setFromRotationMatrix(hbm); }
 
 // ---- 揺れもの(髪・外套・すそ) ----
-const g0 = V(), g1 = V(), dv = V(), a0 = V(), pp = V(), pq = Q(), iq = Q(), rq = Q();
+const CARRY = .72;   // まわりの空気が体といっしょに動く割合。0 だと走っただけで髪も外套も真横になびく
+const g0 = V(), g1 = V(), dv = V(), a0 = V(), b0 = V(), pp = V(), pq = Q(), iq = Q(), rq = Q();
 export class Springs {
   constructor(rig, list) {      // list: [{ bones:[名前…], par:'chest', k:かたさ, d:減衰, g:重さ, hit:[[骨a,骨b,半径]…], tip:先端までの長さ }]
     this.rig = rig; this.C = list.filter(c => rig.b[c.bones[0]]).map(c => { const J = rig.J, B = c.bones.map(n => rig.b[n]), R = c.bones.map(n => J[n]); const L = B.map((b, i) => i < B.length - 1 ? R[i + 1].clone().sub(R[i]) : (i ? R[i].clone().sub(R[i - 1]) : V().set(0, -1, 0)).normalize().multiplyScalar(c.tip || .12)); return { ...c, B, L, len: L.map(v => v.length()), P: B.map(() => V()), O: B.map(() => V()), root: V().subVectors(R[0], J[c.par]) }; }); this.fresh = 1;
@@ -100,9 +101,10 @@ export class Springs {
       pq.multiplyQuaternions(rq, rig.gq[c.par] || rig.gq.hips); a0.copy(c.root).applyQuaternion(rig.gq[c.par]).add(rig.gp[c.par]).applyMatrix4(root.matrixWorld);
       if (c.lead) pq.premultiply(c.lead(rig, pq));
       const hits = (c.hit || []).map(q => { const A = q.A || (q.A = V()), B = q.B || (q.B = V()); A.copy(rig.gp[q[0]]).applyMatrix4(root.matrixWorld); B.copy(rig.gp[q[1]]).applyMatrix4(root.matrixWorld); return q; });
-      if (this.fresh || a0.distanceToSquared(c.last || a0) > 4) { let q = g0.copy(a0); c.B.forEach((b, i) => { dv.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc); q = c.P[i].copy(i ? c.P[i - 1] : a0).add(dv); c.O[i].copy(c.P[i]); }); } (c.last ||= V()).copy(a0);
+      if (this.fresh || a0.distanceToSquared(c.last || a0) > 4) { let q = g0.copy(a0); c.B.forEach((b, i) => { dv.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc); q = c.P[i].copy(i ? c.P[i - 1] : a0).add(dv); c.O[i].copy(c.P[i]); }); (c.vb ||= V()).set(0, 0, 0); } else if (dt > 1e-4) c.vb.lerp(g0.subVectors(a0, c.last).multiplyScalar(1 / dt), 1 - Math.exp(-12 * dt)); (c.last ||= V()).copy(a0);
+      b0.copy(c.vb).multiplyScalar(h * CARRY);
       for (let s = 0; s < sub; s++) for (let i = 0; i < c.B.length; i++) {
-        const p = c.P[i], o = c.O[i], par = i ? c.P[i - 1] : a0; g0.copy(p); p.addScaledVector(dv.subVectors(p, o), Math.exp(-c.d * h)); o.copy(g0); p.y -= c.g * h * h * 9.8; if (wind) { p.x += wind.x * h * h * (c.w || 1); p.z += wind.z * h * h * (c.w || 1); }
+        const p = c.P[i], o = c.O[i], par = i ? c.P[i - 1] : a0; g0.copy(p); p.add(dv.subVectors(p, o).sub(b0).multiplyScalar(Math.exp(-c.d * h)).add(b0)); o.copy(g0); p.y -= c.g * h * h * 9.8; if (wind) { p.x += wind.x * h * h * (c.w || 1); p.z += wind.z * h * h * (c.w || 1); }
         g1.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc).add(par); p.lerp(g1, 1 - Math.exp(-c.k * (1 - i * .18) * h * 60 * .02));
         for (const q of hits) { const r = q[2] * sc; dv.subVectors(q.B, q.A); const t = clamp(g1.subVectors(p, q.A).dot(dv) / Math.max(dv.lengthSq(), 1e-6), 0, 1); g1.copy(q.A).addScaledVector(dv, t); dv.subVectors(p, g1); const l = dv.length(); if (l < r && l > 1e-5) p.copy(g1).addScaledVector(dv, r / l); }
         dv.subVectors(p, par); const l = dv.length() || 1; p.copy(par).addScaledVector(dv, c.len[i] * sc / l);

@@ -9,7 +9,7 @@ import sys, importlib
 from arch_site import *
 from arch_pave import *
 import arch_site as AS
-MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land', 'arch_port', 'arch_mine', 'arch_castle', 'arch_paper', 'arch_last', 'arch_ruin', 'arch_root']
+MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land', 'arch_port', 'arch_mine', 'arch_castle', 'arch_paper', 'arch_last', 'arch_ruin', 'arch_root', 'arch_elf']
 for _m in MODS: importlib.import_module(_m)
 SITE = {}
 def site(f): SITE[f.__name__] = f; return f
@@ -302,7 +302,39 @@ def castle():
     t.scatter(['oak', 'birch', 'oak', 'pine'], 30, 30, 88, (.85, 1.25), 3.4, av); t.scatter(['bush', 'shrub', 'bush'], 70, 20, 90, (.6, 1.1), .7, av); t.scatter(['tuft', 'fern', 'tuft'], 34, 20, 90, (.7, 1.1), .3, av); return t
 @site
 def elfvillage():
-    t = Loc('elfvillage', -400, -390, 62); t.put('el_tree', -4, -22, 10, y=48.2); return t
+    """大樹の南に広場。南東の門から広場へ、北西の門(gate_sw)から泉のわきを通って広場へ"""
+    t = Loc('elfvillage', -400, -390, 62); t.s.near = .77; Y = 48.2; TR = (-4., -22.); to = lambda x, z, x1, z1: float(np.degrees(np.arctan2(x1-x, z1-z))); g = lambda n, x, z, x1, z1: t.spot(n, x, z, to(x, z, x1, z1))
+    t.put('el_tree', *TR, 10, y=Y, r=9.5)
+    # 店と宿。口はみな広場へ向く
+    q = t.put('ev_inn', -21.5, 9.0, 84, r=6.5); t.marks(q, inn='keep', inn_c='cust')
+    for m, n, x, z, a in (('ev_weapon', 'weapon', 18.0, -5.0, -74), ('ev_armor', 'armor', 21.0, 9.4, -98), ('ev_item', 'item', 3.6, 21.6, 182)): q = t.put(m, x, z, a, r=5); t.marks(q, **{f'shop_elf_{n}': 'keep', f'shop_elf_{n}_c': 'cust'})
+    q = t.put('ev_synth', -12.6, 21.4, 152, r=4.6); t.marks(q, synth='keep', synth_c='cust'); q = t.put('ev_altar', 15.2, -21.4, -44, r=4.6); t.marks(q, enhance='keep', enhance_c='cust')
+    # 根もとの席・名の柱・泉・記録の石
+    q = t.put('ev_seat', -1.6, -11.4, 8, r=2.2); t.at(q, 'sequoia', 0, .85, 0); t.at(q, 'sequoia_c', .1, 3.35, 180); g('tree', 1.2, -8.4, *TR)
+    t.put('ev_names', 8.4, -8.6, 20, r=2.6); g('names', 7.2, -5.6, 8.4, -8.6); t.put('ev_table', 12.0, -12.2, 0, r=1.8); q = t.put('ev_spring', -17.6, -13.2, 52, r=4.2); t.at(q, 'spring', .2, 3.75, 180); st = t.put('standing', -9.4, -4.6, 62); t.at(st, 'stone', 0, 1.55, 180)
+    # 住まい
+    for m, x, z, x1, z1, pal in (('ev_nut_b', -37.5, 3.0, -20, -4, {}), ('ev_nut_a', -30.0, 24.6, -14, 12, {2: '#4f7f78'}), ('ev_nut_c', -4.6, 37.0, 2, 24, {}), ('ev_nut_a', 11.4, 37.0, 19, 22, {1: '#dcb888', 2: '#a5603f'}), ('ev_nut_b', 40.2, 13.0, 27, 20, {1: '#d0a068', 2: '#7a5a78'}), ('ev_nut_c', 35.4, -4.0, 20, 2, {2: '#7f8a4c'}), ('ev_nut_a', 29.6, -19.4, 17, -14, {1: '#d8b07a', 2: '#8a6a4a'}), ('ev_nut_a', 5.6, -46.0, 2, -30, {2: '#7a5a78'}), ('ev_nut_c', -20.6, -44.6, -30, -34, {}), ('ev_nut_b', -40.4, -22.6, -28, -20, {1: '#dcb888', 2: '#4f7f78'})): t.put(m, x, z, to(x, z, x1, z1), pal=pal or None, r=5)
+    for x, z, a in ((29.6, 2.6, -70), (-30.6, 14.4, 70), (-22.4, 32.6, 140), (-33.6, -10.2, 80)): t.put('ev_pod', x, z, a, r=2.6)
+    # 見張りの木と吊り橋(歩けない飾り)
+    P = [(-23.8, -27.6), (17.6, -31.0), (20.6, 32.0), (33.6, 18.4)]; H = [t.put('ev_perch', x, z, a, r=3.2)['p'][1]+5.6 for (x, z), a in zip(P, (200, 150, 210, 20))]; t.put('ev_ledge', *TR, 10, y=Y, r=.1)
+    def bridge(p, q, r0, r1, y0, y1):
+        d = np.hypot(q[0]-p[0], q[1]-p[1]); u = ((q[0]-p[0])/d, (q[1]-p[1])/d); L = d-r0-r1; t.put('ev_bridge', p[0]+u[0]*r0, p[1]+u[1]*r0, to(*p, *q), y=(y0+y1)/2-.02, sc=L/14, r=.1)
+    bridge(TR, P[0], 6.7, 2.55, Y+5.6, H[0]); bridge(TR, P[1], 6.7, 2.55, Y+5.6, H[1]); bridge(P[2], P[3], 2.55, 2.55, H[2], H[3])
+    # 門と道
+    A1 = [(50, 45), (41.6, 38.2), (33, 31), (24, 22.4), (13.4, 12.8), (3, 5)]; B1 = [(-40, -50), (-37, -44.4), (-31.4, -33), (-28, -20), (-21.4, -6.4), (-9, 1)]
+    a = to(*A1[1], *A1[2]); t.put('ev_gate', *A1[1], a, r=3); t.spot('gate_se', 36.0, 33.6, a); a = to(*B1[1], *B1[2]); t.put('ev_gate', *B1[1], a, r=3); t.spot('gate_sw', -34.2, -38.8, a)
+    sq = disc(t.x, t.z+3, 9.2, 1.2); fr = [t.s.spots[k][:3:2] for k in ('inn_c', 'shop_elf_weapon_c', 'shop_elf_armor_c', 'shop_elf_item_c')]; W = union(sq, *[disc(x, z, 2.3, .5) for x, z in fr], lane(t.L(*A1), 2.3), lane(t.L(*B1), 2.0), lane(t.L((0, 0), (-1.2, -8.6)), 2.6), lane(t.L((-6, 7), (-16.6, 9.2)), 2.2), lane(t.L((5, 1), (13.0, -3.8)), 2.0), lane(t.L((7, 7), (16.4, 9.4)), 2.0), lane(t.L((1.5, 10), (3.4, 17.4)), 2.0), lane(t.L((-5, 9.6), (-11.2, 18.6)), 1.7), lane(t.L((9.6, -2), (9.4, -11), (12.6, -17.6)), 1.5), lane(t.L((-22, -8), (-15.4, -9.4), (-8, -7)), 1.3))
+    body = [(q['p'][0], q['p'][2], r) for q in t.s.place for m, r in (('ev_inn', 4.0), ('ev_weapon', 3.35), ('ev_armor', 3.35), ('ev_item', 3.35), ('ev_synth', 3.5), ('ev_altar', 3.4)) if q['m'] == m]; hole = lambda x, z: any(np.hypot(x-a, z-c) < r for a, c, r in body) or np.hypot(x-t.x+9.4, z-t.z+4.6) < .85 or np.hypot(x-t.x-8.4, z-t.z+8.6) < 1. or np.hypot(x-t.x-12, z-t.z+12.2) < 1.6
+    flags(t.s, W, (t.x-42, t.z-52, t.x+52, t.z+47), size=1.42, paint=Paint(ROC, '#a3a892', var=.12, hue=.04, us=.5), block=hole, seed=31, h=.05, fade=1.3, low=.9)
+    for P_, w in ((A1, 2.9), (B1, 2.5), ([(0, 0), (-1.4, -8.8)], 3.4), ([(-6, 7), (-16.6, 9.2)], 3.), ([(5, 1), (13.4, -3.8)], 2.8), ([(7, 7), (16.4, 9.4)], 2.8), ([(1.5, 10), (3.4, 17.6)], 2.8), ([(-5, 9.6), (-11, 18.4)], 2.4), ([(9.6, -2), (9.4, -11), (12.6, -17.6)], 2.1), ([(-22, -8), (-15.4, -9.4), (-8, -7)], 1.9)): t.road(*[(x, z, w) for x, z in P_], k=.5); t.walk(*P_)
+    t.road((0, 3, 10), k=.5); t.pads(k=.5)
+    # 灯りと小物
+    SA, SB = along(A1[1], A1[4], 1), along(B1[1], B1[4], 1)
+    for x, z in ((37.6, 38.6), (30.6, 24.6), (24.4, 27.4), (15.6, 19.2), (10.6, 6.4), (-9.6, 5.4), (6.4, 12.0), (-6.0, 13.2), (-33.0, -44.0), (-33.6, -27.4), (-23.6, -17.4), (-15.8, -3.6), (5.6, -12.6), (13.6, .9)): t.put('ev_lamp', x, z, to(x, z, 0, 0)-90, r=.8)
+    for x, z, k in ((-9.6, -15.6, 1.), (6.6, -16.2, 1.2), (-26.4, -1.6, 1.), (26.4, 14.6, 1.1), (-7.6, 27.6, 1.), (15.4, 27.4, 1.2), (22.0, -14.0, 1.)): t.put('ev_mush', x, z, x*20, sc=k, r=.9)
+    for m, x, z, a in (('logseat', 4.6, -11.0, 200), ('logseat', -4.4, 11.6, 170), ('barrels', -16.6, 15.4, 20), ('pots', 9.4, 19.2, 10), ('rocks', -13.4, -7.4, 0), ('rocks', 27.2, 27.6, 40), ('rocks', 12.6, -27.4, 90), ('rocks', -27.4, -36.4, 0), ('crates', 24.4, 3.4, 20), ('sacks', -6.6, 19.6, 0), ('basket' if 'basket' in MESH else 'pots', 13.8, 4.8, 0)): t.put(m, x, z, a)
+    g('npc1', -14.6, -9.6, -17.6, -13.2); g('npc2', 10.4, -11.2, 12.0, -12.2); g('npc3', 38.6, 33.6, 50, 45); g('npc4', 3.8, -9.6, 0, 0); g('npc5', -8.2, -11.6, -8.6, -16); g('npc6', -3.4, 6.6, 3, -4); g('npc7', 14.4, .8, 6, 3); g('npc8', -20.6, -2.6, -10, 2)
+    av = union(W, disc(t.x-28, t.z+38, 4.5), lane(t.L((44, -64), (10, -30)), 9), disc(t.x-4, t.z-22, 13)); t.scatter(['giant'], 9, 50, 60, (.75, 1.05), 5., av); t.scatter(['oak', 'birch', 'oak'], 20, 40, 60, (.8, 1.25), 3., av); t.scatter(['lilac'], 7, 38, 56, (.8, 1.1), 3.5, av); t.scatter(['bush', 'fern', 'fern', 'shrub'], 40, 13, 56, (.7, 1.2), 1.2, av); t.scatter(['mush', 'tuft', 'fern', 'rock'], 60, 10, 56, (.6, 1.1), .5, av); return t
 def top(x, z, r):
     """半径 r の中でいちばん高い地面"""
     a = np.linspace(0, TAU, 25); return max(float(G(x+q*r*np.cos(t), z+q*r*np.sin(t))) for q in (0, .33, .66, 1) for t in a)

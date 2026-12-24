@@ -665,18 +665,20 @@ ICON = {
 # ---------- 書き出し ----------
 def write(path, meshes, extra=None, coarse=False):
     """docs/design.md の .bin 形式。nrm.w に夜の灯り、uv は 1/1024 枚単位、lit は焼き込んだ光(平方根、上限4)。
-    gzip がよく効くように enc=1 の並べ替えをする: 同じ桁どうしを集め(pos・nrm・col・uv・lit)、pos・uv・idx は一つ前との差で置く。読む側は site.js の parseBin"""
-    head = {'enc': 1, 'meshes': {}, 'skels': {}, **(extra or {})}; body = bytearray()
+    gzip がよく効くように enc=2 の置き方をする: 位置は min からの格子(メッシュごとの st m きざみ)、uv は uq きざみの整数にし、pos・uv・idx は一つ前との差を
+    0,-1,1,-2,… の順の番号にして、同じ桁どうしを集める。nrm・col・lit も列ごとに集める。読む側は site.js の parseBin"""
+    gn, gc, gu = (20, 12, 256) if coarse else (5, 5, 8)            # 遠景は粗く丸めて小さくする
+    head = {'enc': 2, 'uq': gu, 'meshes': {}, 'skels': {}, **(extra or {})}; body = bytearray()
     def put(a): off = len(body); body.extend(np.ascontiguousarray(a).tobytes()); body.extend(b'\0'*(-len(body) % 4)); return off
-    split = lambda a: np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1).T; delta = lambda a: np.diff(a, axis=0, prepend=np.zeros((1,)+a.shape[1:], a.dtype)).astype(a.dtype)
+    split = lambda a: np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1).T; 
+    def delta(a, bits=16): d = np.diff(a.astype(np.int64), axis=0, prepend=np.zeros((1,)+a.shape[1:], np.int64)); h = 1 << (bits-1); d = (d+h) % (2*h)-h; return ((d << 1) ^ (d >> 63)).astype(np.uint64).astype(np.uint16 if bits == 16 else np.uint32)
     for k, m in meshes.items():
         P, F = m['P'], np.asarray(m['F'])
         if not len(F): continue
         if coarse and not k.endswith('_leaf'): m = {**m, 'U': np.tile([.5, .3], (len(P), 1))}       # 遠景は模様を貼らない(arch.js は uv の変わらない面を無地として塗る)
-        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor((.06 if coarse else .003)/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
-        gn, gc, gu = (20, 12, 256) if coarse else (5, 5, 8)            # 遠景は粗く丸めて小さくする
+        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = round(max(.06 if coarse else .003, float(sp.max())/65000), 5); q = np.round((P-lo)/st).astype(np.uint16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
         nr = np.concatenate([qz(m['N'], 127, gn), np.round(np.clip(m['G'], 0, 1)[:, None]*127/gn)*gn], 1).clip(-127, 127).astype(np.int8)
-        col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/gc)*gc).clip(0, 255).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = (np.round(np.clip(m['U'], -31.9, 31.9)*1024/gu)*gu).clip(-32767, 32767).astype(np.int16)
+        col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/gc)*gc).clip(0, 255).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = np.round(np.clip(m['U'], -31.9, 31.9)*1024/gu).astype(np.int16)
         key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, np.ascontiguousarray(uv).view(np.uint8).reshape(len(P), -1)], 1); lit = None
         if m.get('L') is not None: lit = np.round(np.sqrt(np.clip(m['L']/4., 0, 1))*255/2)*2; lit = np.concatenate([lit, np.zeros((len(P), 1))], 1).clip(0, 255).astype(np.uint8); key = np.concatenate([key, lit], 1)
         _, first, inv = np.unique(np.ascontiguousarray(key).view([('', key.dtype)]*key.shape[1]).ravel(), return_index=True, return_inverse=True); order = np.argsort(first); rank = np.empty(len(first), int); rank[order] = np.arange(len(first)); first = first[order]; F = rank[inv.ravel()][F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
@@ -685,7 +687,7 @@ def write(path, meshes, extra=None, coarse=False):
         fl = F.ravel(); _, fi = np.unique(fl, return_index=True); seq = fl[np.sort(fi)]; mp = np.full(len(first), -1); mp[seq] = np.arange(len(seq)); F = mp[F]; first = first[seq]; big = len(first) > 65535
         at = {'pos': put(split(delta(q[first]))), 'nrm': put(split(nr[first])), 'col': put(split(col[first])), 'mat': put(mat[first]), 'uv': put(split(delta(uv[first])))}
         if lit is not None: at['lit'] = put(split(lit[first]))
-        head['meshes'][k] = {'v': len(first), 'i': int(F.size), 'min': [round(float(x), 4) for x in lo], 'max': [round(float(x), 4) for x in hi], 'skel': None, 'attr': at, 'idx': put(delta(F.ravel().astype(np.uint32 if big else np.uint16))), 'i32': big, 'meta': m.get('meta', {})}
+        head['meshes'][k] = {'v': len(first), 'i': int(F.size), 'min': [round(float(x), 4) for x in lo], 'max': [round(float(x), 4) for x in hi], 'st': st, 'skel': None, 'attr': at, 'idx': put(split(delta(F.ravel(), 32 if big else 16))), 'i32': big, 'meta': m.get('meta', {})}
     h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); os.makedirs(os.path.dirname(path), exist_ok=True); tmp = path+'.tmp'
     with open(tmp, 'wb') as fp: fp.write(gzip.compress(len(h).to_bytes(4, 'little')+h+bytes(body), 9, mtime=0))
     os.replace(tmp, path); return os.path.getsize(path)

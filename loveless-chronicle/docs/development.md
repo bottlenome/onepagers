@@ -28,10 +28,10 @@ src/
 ├── main.js            起動・画質えらび・解像度の自動調整
 ├── core/util.js       小さな計算
 ├── data/              表だけ(職業・武具・魔物・技・人物)
-├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky、arch.js(建物)、materials.js(人と魔物)、lod.js(遠目の形)
+├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky/rain、arch.js(建物)、materials.js(人と魔物)、lod.js(遠目の形)
 ├── anim/              骨と動き。person.js(人型の組みたて) acts*.js(動作) gait.js(歩き) beast.js(獣)
 ├── world/             地形・町・迷宮の読みこみと当たり判定
-├── game/              あそび。game.js(進行) hero/ally/foe/boss、combat.js(技と弾) rules.js(数の決まり) state.js(記録) spawn.js(魔物の湧き) input.js camera.js
+├── game/              あそび。game.js(進行) hero/ally/foe/boss、combat.js(技と弾) rules.js(数の決まり) state.js(記録) spawn.js(魔物の湧き) weather.js(雨と虹) input.js camera.js
 ├── story/             物語。steps.js(段の並び) director.js(進行役) stage.js(舞台の道具) ch*.js(台本) quests.js talk.js memory.js recap.js
 ├── audio/audio.js     曲・効果音・環境音
 └── ui/                画面(DOM)

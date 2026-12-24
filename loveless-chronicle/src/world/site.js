@@ -9,16 +9,20 @@ const CELL = 24, LOAD = 230, DROP = 420, STEP = .45, BODY = 1.6;
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }, lin = c => c * (c * (c * .305306011 + .682171111) + .012522878);
 
 // ---------- 形の読み込み ----------
-// models.js の loadBin と同じ形式に、uv・lit と、縮みやすい並べ替え(enc=1: 桁ごとに集め、前との差で置く)を足したもの
+// models.js の loadBin と同じ見出しに、uv・lit と、縮みやすい置き方(enc=2)を足したもの。
+// 位置は min からの格子(st m きざみ)、uv は uq きざみ。pos・uv・idx は一つ前との差を 0,-1,1,-2… の順の番号にし、同じ桁どうしを集めてある(tools/bake/arch.py の write)
 export function parseBin(buf) {
   const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o = 4 + hl, B = new Uint8Array(buf);
   const bytes = (off, n, c) => { const r = new Uint8Array(n * c); for (let k = 0; k < c; k++) for (let i = 0, p = o + off + k * n; i < n; i++) r[i * c + k] = B[p + i]; return r; };
-  const words = (off, n, c) => { const r = new Int16Array(n * c); for (let k = 0; k < c; k++) { let a = 0; const l = o + off + k * 2 * n, h = l + n; for (let i = 0; i < n; i++) { a = (a + (B[l + i] | B[h + i] << 8)) & 65535; r[i * c + k] = a; } } return r; };
+  const words = (off, n, c, r) => { for (let k = 0; k < c; k++) { let a = 0; const l = o + off + k * 2 * n, h = l + n; for (let i = 0; i < n; i++) { const v = B[l + i] | B[h + i] << 8; a += (v >>> 1) ^ -(v & 1); r[i * c + k] = a; } } return r; };
+  if (head.enc !== 2) throw new Error('形のファイルの置き方が古い(tools/bake を実行しなおす)');
   for (const k in head.meshes) {
-    const m = head.meshes[k], a = m.attr, n = m.v, e = head.enc, w = e ? 3 : 4, q = e ? words(a.pos, n, 3) : new Int16Array(buf, o + a.pos, n * 4), p = new Float32Array(n * 3), s = [0, 1, 2].map(i => (m.max[i] - m.min[i]) / 65534), c = [0, 1, 2].map(i => (m.max[i] + m.min[i]) / 2);
-    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q[i * w + j] * s[j] + c[j];
-    const u8 = x => e ? bytes(x, n, 4) : new Uint8Array(buf, o + x, n * 4); m.pos = p; m.nrm = new Int8Array(u8(a.nrm).buffer, e ? 0 : o + a.nrm, n * 4); m.col = u8(a.col); m.mat = new Uint8Array(buf, o + a.mat, n * 4); m.uv = e ? words(a.uv, n, 2) : a.uv !== undefined ? new Int16Array(buf, o + a.uv, n * 2) : new Int16Array(n * 2); if (a.lit !== undefined) m.lit = u8(a.lit);
-    const I = m.i32 ? Uint32Array : Uint16Array; m.index = new I(buf, o + m.idx, m.i); if (e) { m.index = m.index.slice(); for (let i = 1; i < m.i; i++) m.index[i] += m.index[i - 1]; } m.name = k;
+    const m = head.meshes[k], a = m.attr, n = m.v, q = words(a.pos, n, 3, new Uint16Array(n * 3)), p = new Float32Array(n * 3), uv = words(a.uv, n, 2, new Int16Array(n * 2));
+    for (let i = 0; i < n * 3; i++) p[i] = q[i] * m.st + m.min[i % 3];
+    if (head.uq > 1) for (let i = 0; i < n * 2; i++) uv[i] *= head.uq;
+    m.pos = p; m.nrm = new Int8Array(bytes(a.nrm, n, 4).buffer); m.col = bytes(a.col, n, 4); m.mat = new Uint8Array(buf, o + a.mat, n * 4); m.uv = uv; if (a.lit !== undefined) m.lit = bytes(a.lit, n, 4);
+    if (!m.i32) m.index = words(m.idx, m.i, 1, new Uint16Array(m.i)); else { const I = m.index = new Uint32Array(m.i), l = o + m.idx, N = m.i; for (let i = 0, x = 0; i < N; i++) { const v = (B[l + i] | B[l + N + i] << 8 | B[l + 2 * N + i] << 16 | B[l + 3 * N + i] << 24) >>> 0; x += (v >>> 1) ^ -(v & 1); I[i] = x; } }
+    m.name = k;
   }
   return head;
 }
@@ -156,7 +160,7 @@ export class Sites {
     }
     for (const id in this.S) {
       const st = this.S[id]; for (const c of st.chunks.values()) {     // 0=遠景 1=中景 2=近景。まだ無い段は一つ下で代わる
-        const d = c.box.distanceToPoint(cam), lim = c.lm > 1 ? c.lm : this.near, lv = c.near && d < lim + (c.lv === 2 ? 6 : 0) ? 2 : c.mid?.length ? 1 : 0;
+        const d = c.box.distanceToPoint(cam), lim = c.lm > 1 ? c.lm : this.near * (st.s.near || 1), lv = c.near && d < lim + (c.lv === 2 ? 6 : 0) ? 2 : c.mid?.length ? 1 : 0;
         if (c.lv === lv) continue; c.lv = lv; for (const m of c.near || []) m.visible = lv === 2; for (const m of c.mid || []) m.visible = lv === 1; for (const m of c.far || []) m.visible = lv === 0;
       }
       for (const m of st.moves) { const q = m.m; m.a += dt * (q.speed || 0); const a = q.sway ? Math.sin(m.a) * q.sway : m.a; TQ.setFromAxisAngle(m.ax, a); TR.copy(m.r).multiply(TQ); m.g.matrix.compose(m.p, TR, m.s); m.g.matrixWorldNeedsUpdate = true; }

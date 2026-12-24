@@ -1,4 +1,4 @@
-"""古城(oldcastle)と、その深層(deep)。
+"""古城(oldcastle)。深層は arch_indeep.py。
 
 古城の中は、いつまでも同じ日の夕方。ヒースが「まだ、一日だ」と言うとおり、低い西日が百年うごかない。"""
 from arch_hall import *

@@ -341,7 +341,7 @@ def bookspill(b, n=14, r=.9):
     """床にこぼれた本"""
     for i in range(n): a = b.u(0, TAU); q = r*np.sqrt(b.u()); b.on((q*np.cos(a), .03+b.u(0, .07), q*np.sin(a), b.u(0, 3), b.u(-.3, .3)), 'box', (0, 0, 0), (b.u(.18, .27), b.u(.035, .06), b.u(.22, .32)), Paint(LEA, b.pick(['#7b3a34', '#35507a', '#5b6b3f', '#6a4a7a', '#8a6a3a', '#c9b48a']), var=.1, us=2), r=.008)
 def openbook(b, s=.32):
-    for q in (-1, 1): b.grid([[(q*x*s, .02+.10*s*np.sin(x*2.4)*1.6, z*s*1.25) for z in (.5, -.5)] for x in (0, .3, .65, 1.)], Paint(PAP, '#f1e6cc'), flip=q < 0); b.box((q*s*.5, .012, 0), (s, .02, s*1.32), Paint(LEA, '#6a3b34'), r=0)
+    for q in (-1, 1): b.grid([[(q*x*s, .02+.10*s*np.sin(x*2.4)*1.6, z*s*1.25) for z in (.5, -.5)] for x in (0, .3, .65, 1.)], Paint(PAP, '#f1e6cc'), flip=q > 0); b.box((q*s*.5, .012, 0), (s, .02, s*1.32), Paint(LEA, '#6a3b34'), r=0)
 def fireplace(b, w=3.6, h=3.0, stone=TRI, d=.9, lit=False):
     """大きな暖炉(壁面 z=0)"""
     k = .55; [b.box((q*(w/2-k/2), h*.5, d/2), (k, h, d), stone, r=.05, skip='z- y-') for q in (-1, 1)]; [b.lathe([(.20, 0), (.20, .2), (.14, .3), (.14, h-.5), (.24, h-.15), (.24, h)], stone, seg=10, c=(q*(w/2-k/2), 0, d+.08)) for q in (-1, 1)]; b.box((0, h+.12, d*.55), (w+.7, .30, d*1.35), stone, r=.05, skip='z-'); b.grid([[(-w/2, h+.25, d*1.05), (w/2, h+.25, d*1.05)], [(-w*.30, h+2.2, .32), (w*.30, h+2.2, .32)], [(-w*.26, h+4.2, .2), (w*.26, h+4.2, .2)]], stone.dim(.94), crease=30); [b.grid([[(q*w/2, h+.25, d*1.05), (q*w/2, h+.25, 0)], [(q*w*.30, h+2.2, .32), (q*w*.30, h+2.2, 0)], [(q*w*.26, h+4.2, .2), (q*w*.26, h+4.2, 0)]], stone.dim(.94), flip=q < 0) for q in (-1, 1)]

@@ -50,7 +50,7 @@ def bake_all(names, force=(), procs=2, lods=(0, 1, 2)):
 
 STAND = lambda k: k in ('inn', 'smith', 'synth', 'enhance', 'bank', 'warehouse', 'library', 'tavern', 'guild', 'shadow', 'job', 'mina', 'toma', 'mayor') or k.startswith('shop_')
 class Site:
-    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; s.local = []; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
+    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; s.local = []; s.near = 1; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
     def h(s, x, z): return G(x, z)
     def base(s, name, x, z, yaw, sc=1.):
         """建物の足もとの高さ。四隅の低いほうに寄せる"""
@@ -107,6 +107,7 @@ class Site:
         if s.paint: o['paint'] = s.paint
         if s.smoke: o['smoke'] = s.smoke
         if s.keep: o['keep'] = s.keep
+        if s.near != 1: o['near'] = s.near              # 近景に切り替える距離の倍率(建てこんだ所は近くする)
         return o
 def info(name): return get(name, 0)[2]
 def used(s): return sorted({q['m'] for q in s.place} | {m['m'] for m in s.moves})
