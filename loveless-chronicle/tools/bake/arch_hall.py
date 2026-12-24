@@ -20,7 +20,7 @@ def opening(b, x, y, w, h, depth, wall, stone, kind='ogive', frame=.26, proud=.1
     C = curve(w, h, kind, n); m = len(C); N = np.tile([0, 0, 1.], (m*2, 1))
     with b.at(x, y, 0):
         if kind != 'flat':
-            P = np.concatenate([np.c_[C, np.zeros(m)], np.c_[C[:, 0], np.full(m, h), np.zeros(m)]]); F = [q for i in range(m-1) for q in ((i, i+1, m+i+1), (i, m+i+1, m+i))]; b.emit(P, N, P[:, :2], F, wall, var=0)
+            P = np.concatenate([np.c_[C, np.zeros(m)], np.c_[C[:, 0], np.full(m, h), np.zeros(m)]]); F = [q for i in range(m-1) for q in ((i, i+1, m+i+1), (i, m+i+1, m+i))]; b.emit(P, N, P[:, :2]+[x, y], F, wall, var=0)
         O = np.concatenate([[(-w/2, 0)], C, [(w/2, 0)]]) if C[0, 1] > .02 else C; k = len(O); t = np.gradient(O, axis=0); nn = np.stack([t[:, 1], -t[:, 0]], 1); nn /= np.linalg.norm(nn, axis=1)[:, None]+1e-9
         if depth:
             if O[0, 1] < .02 and O[1, 1]-O[0, 1] > 1.6: O2 = np.concatenate([O[:1], (O[:1]+O[1:2])/2, O[1:-1], (O[-1:]+O[-2:-1])/2, O[-1:]]); n2 = np.concatenate([nn[:1], nn[:1], nn[1:-1], nn[-1:], nn[-1:]])
@@ -85,7 +85,7 @@ def vault(b, x0, x1, z0, z1, ys, rise, paint, rib=None, n=(8, 8), r=.10, boss=No
     if boss: b.lathe([(0, ys+rise-.36), (.22, ys+rise-.32), (.30, ys+rise-.18), (.16, ys+rise-.02)], boss, seg=10, c=(cx, 0, cz))
 def rib(b, a, c, ys, rise, w, h, paint, n=12):
     """二点を結ぶとがり弧の太い肋(a,c は (x,z))"""
-    t = np.linspace(-1, 1, n+1); P = [((a[0]+c[0])/2+(c[0]-a[0])/2*q, ys+rise*prof(q)-h*.5, (a[1]+c[1])/2+(c[1]-a[1])/2*q) for q in t]; d = unit(A([c[0]-a[0], 0, c[1]-a[1]])); s = A([d[2], 0, -d[0]]); P = A(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; dn = np.cross(T, s); dn = np.where(dn[:, 1:2] > 0, -dn, dn); G = np.stack([P-s*w/2-dn*h, P-s*w/2+dn*h*.35, P-s*w*.28+dn*h*.6, P+s*w*.28+dn*h*.6, P+s*w/2+dn*h*.35, P+s*w/2-dn*h]); b.grid(G, paint, crease=30, flip=bool((np.cross(G[1, 1]-G[1, 0], G[2, 0]-G[1, 0]) @ (dn[0]-s*.3)) > 0))
+    t = np.linspace(-1, 1, n+1); P = [((a[0]+c[0])/2+(c[0]-a[0])/2*q, ys+rise*prof(q)-h*.5, (a[1]+c[1])/2+(c[1]-a[1])/2*q) for q in t]; d = unit(A([c[0]-a[0], 0, c[1]-a[1]])); s = A([d[2], 0, -d[0]]); P = A(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; dn = np.cross(T, s); dn = np.where(dn[:, 1:2] > 0, -dn, dn); G = np.stack([P-s*w/2-dn*h, P-s*w/2+dn*h*.35, P-s*w*.28+dn*h*.6, P+s*w*.28+dn*h*.6, P+s*w/2+dn*h*.35, P+s*w/2-dn*h]); b.grid(G, paint, crease=30, flip=bool((np.cross(G[1, 1]-G[1, 0], G[2, 0]-G[1, 0]) @ (dn[0]-s*.3)) < 0))
 def pier(b, h, r=.44, paint=TRI, cap=TRI, post=True, seg=12, n=4):
     """束ね柱"""
     b.lathe([(r*1.75, 0), (r*1.75, .30), (r*1.45, .42), (r*1.45, .62), (r*1.18, .76)], cap, seg=8, sharp=30, start=np.pi/8); t = np.arange(seg*2)/(seg*2)*TAU; q = r*(.88+.34*np.abs(np.cos(t*n/2))**.7); m = max(2, int((h-1.4)/1.5)+1); b.grid(np.stack([np.stack([q*np.cos(t), np.full(len(t), y), q*np.sin(t)], 1) for y in np.linspace(.7, h-.65, m)]), paint, closed=True, flip=True)
@@ -163,10 +163,10 @@ class Hall:
             for q, x in ((1, xs[0]), (-1, xs[-1])): b.lathe([(0, y+ys-.75), (.12, y+ys-.6), (.30, y+ys-.12), (.34, y+ys+.02)], rib_, seg=8, sharp=30, c=(x+q*.02, 0, zs[j]))
         lid and b.quad((x0, y+h, z0), (x1, y+h, z0), (x1, y+h, z1), (x0, y+h, z1), Paint(PLA, '#5a544c'), n=(4, 4))
     def floor(s, id, size, paints, pat=lambda i, j: (i+j) % 2, sub=2, **k): x0, z0, x1, z1, y, h = s.R[id]; tilefloor(s.b, (x0, z0, x1, z1), y, size, paints, pat, sub, **k); return s
-    def barrel(s, id, ys, rise, paint, axis='z', n=(12, 8), rib_=None, every=0., w=.5):
-        """長い丸天井(とがり)"""
+    def barrel(s, id, ys, rise, paint, axis='z', n=(12, 8), rib_=None, every=0., w=.5, lid=True):
+        """長い丸天井(とがり)。lid: 上のふた(外から屋根が見える部屋では要らない)"""
         b = s.b; x0, z0, x1, z1, y, h = s.R[id]; u = np.linspace(-1, 1, n[0]+1); a, c = ((x0+x1)/2, (x1-x0)/2) if axis == 'z' else ((z0+z1)/2, (z1-z0)/2); L0, L1 = (z0, z1) if axis == 'z' else (x0, x1); V = np.linspace(L0, L1, n[1]+1); H_ = y+ys+rise*prof(u); g = lambda v: np.stack([a+u*c, H_, np.full(len(u), v)], 1) if axis == 'z' else np.stack([np.full(len(u), v), H_, a+u*c], 1); P = np.stack([g(v) for v in V]); d = (rise*(prof(u+.02)-prof(u-.02))/(.04*c)); N = np.stack([d, -np.ones_like(d), np.zeros_like(d)], 1) if axis == 'z' else np.stack([np.zeros_like(d), -np.ones_like(d), d], 1); N /= np.linalg.norm(N, axis=1)[:, None]; b.grid(P, paint, N=np.tile(N, (len(V), 1, 1)))
-        b.quad((x0, y+h, z0), (x1, y+h, z0), (x1, y+h, z1), (x0, y+h, z1), Paint(PLA, '#5a544c'), n=(2, 2))
+        lid and b.quad((x0, y+h, z0), (x1, y+h, z0), (x1, y+h, z1), (x0, y+h, z1), Paint(PLA, '#5a544c'), n=(2, 2))
         if every: [rib(b, *(((x0, q), (x1, q)) if axis == 'z' else ((q, z0), (q, z1))), y+ys, rise, w, .24, rib_ or s.trim, 12) for q in np.linspace(L0, L1, max(2, int(round((L1-L0)/every))+1))[1:-1]]
     def beams(s, id, y, paint=None, axis='x', every=2.6, w=.34, h=.42, deck=None):
         """平らな板天井と太い梁"""
@@ -177,7 +177,7 @@ class Hall:
         return {'n': ((cx, y, z0, 0), x1-x0, lambda c: c-cx), 's': ((cx, y, z1, np.pi), x1-x0, lambda c: cx-c), 'w': ((x0, y, cz, np.pi/2), z1-z0, lambda c: cz-c), 'e': ((x1, y, cz, -np.pi/2), z1-z0, lambda c: c-cz)}[sd]
     def walls(s, id, doors=(), wins=(), wall=None, trim=None, sides='nswe', h=None, base=True, top=None, step=None, crown=True):
         """doors: (面, 中心の世界座標, 幅, 高さ, 奥行, 形) / wins: (面, 中心, 窓台の高さ, 幅, 高さ, 奥行, 形, 中に置く関数)"""
-        b = s.b; wall = wall or s.wall; trim = trim or s.trim; H = h or s.R[id][5]; doors = list(doors)+s.D.get(id, [])
+        b = s.b; wall = (wall or s.wall).but(var=0, hue=0); trim = trim or s.trim; H = h or s.R[id][5]; doors = list(doors)+s.D.get(id, [])
         for sd in sides:
             at, L, loc = s.frame(id, sd); D = [(loc(d[1]), 0., *d[2:]) for d in doors if d[0] == sd]; W = [(loc(w[1]), *w[2:]) for w in wins if w[0] == sd]; hs = [(x-w/2, y, x+w/2, y+hh) for x, y, w, hh, *_ in D+W]
             with b.at(*at):
@@ -188,12 +188,12 @@ class Hall:
                         with b.at(x, y, -dep*.62): f[0](b, w, hh)
                     if y > .3: b.box((x, y-.09, .06), (w+.5, .18, .34), trim, r=.03)
                 if base:
-                    e = [-L/2]+[q for x, y, w, hh, *_ in sorted(D) for q in (x-w/2-.25, x+w/2+.25)]+[L/2]
+                    e = [-L/2]+[q for x, y, w, hh, *_ in sorted(D+[q for q in W if q[1] < .62], key=lambda q: q[0]) for q in (x-w/2-.25, x+w/2+.25)]+[L/2]          # 床まで開いた口では腰の飾りを切る
                     for a, c in zip(e[::2], e[1::2]): c-a > .1 and strip(b, a, c, BASEP, trim)
                 if crown: strip(b, -L/2, L/2, [(H+y, z) for y, z in CROWNP], trim)
     def ring(s, id, n=24, doors=(), wins=(), wall=None, trim=None, h=None, base=True, step=None, off=0., crown=True):
         """円い部屋の壁。doors: (角度°, 幅, 高さ, 奥行, 形) 角度 0 は +z、90 は +x。角度は面の真ん中に合わせること"""
-        b = s.b; wall = wall or s.wall; trim = trim or s.trim; x0, z0, x1, z1, y, H = s.R[id]; H = h or H; cx, cz, r = (x0+x1)/2, (z0+z1)/2, (x1-x0)/2; L = 2*r*np.tan(np.pi/n); doors = list(doors)+[({'s': 0, 'e': 90, 'n': 180, 'w': 270}[d[0]], *d[2:]) for d in s.D.get(id, [])]
+        b = s.b; wall = (wall or s.wall).but(var=0, hue=0); trim = trim or s.trim; x0, z0, x1, z1, y, H = s.R[id]; H = h or H; cx, cz, r = (x0+x1)/2, (z0+z1)/2, (x1-x0)/2; L = 2*r*np.tan(np.pi/n); doors = list(doors)+[({'s': 0, 'e': 90, 'n': 180, 'w': 270}[d[0]], *d[2:]) for d in s.D.get(id, [])]
         for i in range(n):
             a = off+i*360/n; near = lambda d: abs((d[0]-a+180) % 360-180) < 180/n-.01; D = [(0., 0., *d[1:]) for d in doors if near(d)]; W = [(0., *w[1:]) for w in wins if near(w)]; t = np.radians(a)
             with b.at(cx+r*np.sin(t), y, cz+r*np.cos(t), t+np.pi):
@@ -203,7 +203,7 @@ class Hall:
                     if f and f[0]:
                         with b.at(x, yy, -dep*.62): f[0](b, w, hh)
                     if yy > .3: b.box((x, yy-.09, .06), (w+.5, .18, .34), trim, r=.03)
-                if base and not D: strip(b, -L/2, L/2, BASEP, trim, 1.6, -.02)
+                if base and not D and not any(q[1] < .62 for q in W): strip(b, -L/2, L/2, BASEP, trim, 1.6, -.02)
                 if crown: strip(b, -L/2, L/2, [(H+y, z) for y, z in CROWNP], trim, 1.6, -.02)
     def steps(s, x0, z0, x1, z1, axis, ya, yb, n, paint=None, seg=8, sides=True):
         """段。axis='z': z0→z1 で ya→yb、'x': x0→x1"""
@@ -221,7 +221,7 @@ class Hall:
 # ---------- 灯り ----------
 def candles(b, n, r, y, h=.17, flame=True):
     for i in range(n):
-        a = i/n*TAU; x, z = r*np.cos(a), r*np.sin(a); b.lathe([(.055, y-.03), (.045, y), (.026, y+.01), (.024, y+h), (0, y+h)], WAX, seg=5, c=(x, 0, z)); flame and b.lathe([(0, y+h), (.018, y+h+.035), (0, y+h+.10)], FLAME, seg=4, c=(x, 0, z))
+        a = i/n*TAU; x, z = r*np.cos(a), r*np.sin(a); b.lathe([(0, y-.03), (.055, y-.03), (.045, y), (.026, y+.01), (.024, y+h), (0, y+h)], WAX, seg=5, c=(x, 0, z)); flame and b.lathe([(0, y+h), (.018, y+h+.035), (0, y+h+.10)], FLAME, seg=4, c=(x, 0, z))
 def chandelier(b, r=1.1, n=10, drop=3., k=2.2, rng=14., dyn=True, two=False, paint=None):
     """鎖でさげた輪の燭台。原点は輪の高さ、drop: 天井まで"""
     m = paint or IRON; b.tube([(r*np.cos(t), 0, r*np.sin(t)) for t in np.arange(20)/20*TAU], .045, m, seg=5, closed=True); [b.tube([(r*np.cos(t), .02, r*np.sin(t)), (.04*np.cos(t), .95, .04*np.sin(t))], .018, m, seg=4) for t in np.arange(4)/4*TAU+.4]; b.lathe([(0, .82), (.10, .9), (.06, 1.02), (0, 1.05)], GOLD, seg=8); b.tube([(0, 1.0, 0), (0, drop, 0)], .02, m, seg=4); candles(b, n, r, .06)

@@ -668,6 +668,7 @@ def write(path, meshes, extra=None, coarse=False):
     gzip がよく効くように enc=2 の置き方をする: 位置は min からの格子(メッシュごとの st m きざみ)、uv は uq きざみの整数にし、pos・uv・idx は一つ前との差を
     0,-1,1,-2,… の順の番号にして、同じ桁どうしを集める。nrm・col・lit も列ごとに集める。読む側は site.js の parseBin"""
     gn, gc, gu = (20, 12, 256) if coarse else (5, 5, 8)            # 遠景は粗く丸めて小さくする
+    if not coarse: from arch_flat import settle; meshes = settle(meshes, os.path.basename(path))         # 重なった面のちらつきをほどく
     head = {'enc': 2, 'uq': gu, 'meshes': {}, 'skels': {}, **(extra or {})}; body = bytearray()
     def put(a): off = len(body); body.extend(np.ascontiguousarray(a).tobytes()); body.extend(b'\0'*(-len(body) % 4)); return off
     split = lambda a: np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1).T; 
@@ -676,7 +677,8 @@ def write(path, meshes, extra=None, coarse=False):
         P, F = m['P'], np.asarray(m['F'])
         if not len(F): continue
         if coarse and not k.endswith('_leaf'): m = {**m, 'U': np.tile([.5, .3], (len(P), 1))}       # 遠景は模様を貼らない(arch.js は uv の変わらない面を無地として塗る)
-        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = round(max(.06 if coarse else .003, float(sp.max())/65000), 5); q = np.round((P-lo)/st).astype(np.uint16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
+        # min も st の倍数にそろえる。区画ごとに目盛りがずれると、となりの区画との間に髪の毛ほどのすき間ができ、空の色が点々と見える
+        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = round(max(.06 if coarse else .003, float(sp.max())/65000), 5); lo = np.floor(lo/st+1e-6)*st; q = np.round((P-lo)/st).astype(np.uint16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
         nr = np.concatenate([qz(m['N'], 127, gn), np.round(np.clip(m['G'], 0, 1)[:, None]*127/gn)*gn], 1).clip(-127, 127).astype(np.int8)
         col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/gc)*gc).clip(0, 255).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = np.round(np.clip(m['U'], -31.9, 31.9)*1024/gu).astype(np.int16)
         key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, np.ascontiguousarray(uv).view(np.uint8).reshape(len(P), -1)], 1); lit = None
@@ -687,7 +689,7 @@ def write(path, meshes, extra=None, coarse=False):
         fl = F.ravel(); _, fi = np.unique(fl, return_index=True); seq = fl[np.sort(fi)]; mp = np.full(len(first), -1); mp[seq] = np.arange(len(seq)); F = mp[F]; first = first[seq]; big = len(first) > 65535
         at = {'pos': put(split(delta(q[first]))), 'nrm': put(split(nr[first])), 'col': put(split(col[first])), 'mat': put(mat[first]), 'uv': put(split(delta(uv[first])))}
         if lit is not None: at['lit'] = put(split(lit[first]))
-        head['meshes'][k] = {'v': len(first), 'i': int(F.size), 'min': [round(float(x), 4) for x in lo], 'max': [round(float(x), 4) for x in hi], 'st': st, 'skel': None, 'attr': at, 'idx': put(split(delta(F.ravel(), 32 if big else 16))), 'i32': big, 'meta': m.get('meta', {})}
+        head['meshes'][k] = {'v': len(first), 'i': int(F.size), 'min': [round(float(x), 5) for x in lo], 'max': [round(float(x), 4) for x in hi], 'st': st, 'skel': None, 'attr': at, 'idx': put(split(delta(F.ravel(), 32 if big else 16))), 'i32': big, 'meta': m.get('meta', {})}
     h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); os.makedirs(os.path.dirname(path), exist_ok=True); tmp = path+'.tmp'
     with open(tmp, 'wb') as fp: fp.write(gzip.compress(len(h).to_bytes(4, 'little')+h+bytes(body), 9, mtime=0))
     os.replace(tmp, path); return os.path.getsize(path)

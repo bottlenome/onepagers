@@ -131,9 +131,12 @@ def deep():
         return n
 
     # ===== 下りてきた階段と、はじめの部屋 =====
-    def stairup(b, w, h):
+    def stairup(b, w, h):                                             # 横の壁は開口の縁より少し外、天井は縁より高く(同じ面に重ねない・見上げたとき外が見えない)
+        W = w/2+.03; H0 = h+.5; ZE = -7.1
         with b.at(0, 0, .37):
-            n = 17; S = DT.dim(.9); [b.box((0, .115+.23*i, -.24-.40*i), (w, .23, .46), S, r=.015, skip='y- z- x- x+') for i in range(n)]; [b.quad(*[(q*w/2, y, z) for y, z in (((h, .05), (-.05, .05), (3.6, -7.1), (h+3.4, -7.1)) if q < 0 else ((-.05, .05), (h, .05), (h+3.4, -7.1), (3.6, -7.1)))], DW.dim(.8), n=(3, 4)) for q in (-1, 1)]; b.quad((-w/2, h, .05), (w/2, h, .05), (w/2, h+3.4, -7.1), (-w/2, h+3.4, -7.1), DW.dim(.7), n=(2, 5)); b.quad((-w/2, 3.6, -7.1), (w/2, 3.6, -7.1), (w/2, h+3.4, -7.1), (-w/2, h+3.4, -7.1), Paint(NON, '#ffd9b0', slot=GLOW, em=.62)); b.light(0, 5.6, -5.6, '#ffc890', 2.6, 12, 0, 2)
+            n = 17; S = DT.dim(.9); [b.box((0, .115+.23*i-(.06 if i == 0 else 0), -.24-.40*i), (2*W, .23+(.12 if i == 0 else 0), .46), S, r=.015, skip='y- z- x- x+') for i in range(n)]
+            for q in (-1, 1): b.quad(*[(q*W, y, z) for y, z in (((H0, -.2), (-.05, -.2), (3.6, ZE), (H0+3.4, ZE)) if q < 0 else ((-.05, -.2), (H0, -.2), (H0+3.4, ZE), (3.6, ZE)))], DW.dim(.8), n=(3, 4))
+            b.quad((-W, H0+3.4, ZE), (W, H0+3.4, ZE), (W, H0, -.2), (-W, H0, -.2), DW.dim(.7), n=(2, 5)); b.quad((-W, 3.6, ZE), (W, 3.6, ZE), (W, H0+3.4, ZE), (-W, H0+3.4, ZE), Paint(NON, '#ffd9b0', slot=GLOW, em=.62)); b.light(0, 5.6, -5.6, '#ffc890', 2.6, 12, 0, 2)
     tilefloor(b, (-5, -4, 5, 8), 0, 1.0, (FA, FB), pat3, sub=2, seed=5); H.walls('stair', [('s', 0, 3.4, 5.0, .6, 'ogive', stairup)], [('w', 2, .9, 1.7, 3.0, .6, 'ogive', nichef(lambda b, w, h: b.on((0, 0, .02), ghost, 1.5, 9, GHOST, True, 1.7))), ('e', 2, .9, 1.7, 3.0, .6, 'ogive', nichef(lambda b, w, h: b.on((0, 0, .02), ghost, 1.5, 9, GHOST, False, 1.7)))], crown=False); H.vaults('stair', [-5, 5], [-4, 2, 8], 4.6, [2.7], DV, DT, .4, (8, 6), boss=DT)
     [I.on(q*3.5, -2.9, 0, candelabra, 1.8, 5, 1.5, 8., q > 0, IRON) for q in (-1, 1)]; b.on((0, 5.62, -3.93), pixels, ICON['lilac'], .068, 0., None, None, .06); I.on(-3.6, 6.4, 0, rubble, .8, 6, DT, .34); I.on(3.9, 6.6, 0, rubble, .6, 4, DT, .3); I.on(3.7, -2.6, 0, zinnias, 4, .3, 9)
 
@@ -232,7 +235,7 @@ def deep():
     ys, rise, m = Y2+HW, 7.6, 48; el = np.linspace(0, np.pi/2*.93, 9); se = np.sin(el[-1]); DP = lambda e, th, o=0.: A([(23.25*np.cos(e)-o*np.cos(e))*np.sin(th), ys+rise*np.sin(e)/se-o*np.sin(e), FZ+(23.25*np.cos(e)-o*np.cos(e))*np.cos(th)]); dm = Paint(NON, '#ffffff', slot=GLOW, em=.13, var=0)
     b.grid([[tuple(DP(e, i/m*TAU)) for i in range(m)] for e in el], dm, closed=True, flip=True, shade=np.stack([np.tile(hexc('#565bb4')*(1-k/8)+hexc('#26285e')*k/8, (m, 1)) for k in range(9)])) ; rO = 23.25*np.cos(el[-1]); yO = ys+rise
     for a in range(15, 360, 30): t = np.radians(a); b.tube([tuple(DP(e, t, .10)) for e in el], .16, DT.dim(.9), seg=5, cap=False)
-    b.lathe([(rO+.5, yO-.10), (rO-.12, yO-.16), (rO-.12, yO+1.3), (rO+.6, yO+1.3)], DT, seg=28, c=(0, 0, FZ), sharp=30); b.lathe([(rO+.4, yO+1.25), (0, yO+1.25)][::-1], Paint(NON, '#dfe6ff', slot=GLOW, em=.85), seg=20, c=(0, 0, FZ))
+    b.lathe([(rO+.6, yO+1.3), (rO-.12, yO+1.3), (rO-.12, yO-.16), (rO+.5, yO-.10)], DT, seg=28, c=(0, 0, FZ), sharp=30); b.lathe([(rO+.4, yO+1.25), (0, yO+1.25)][::-1], Paint(NON, '#dfe6ff', slot=GLOW, em=.85), seg=20, c=(0, 0, FZ))
     S = []; g2 = np.random.default_rng(5)
     def star(e, th, s, col, em):
         c = DP(e, th, .24); u = unit(DP(e, th+.01)-DP(e, th-.01)); v = unit(DP(e+.01, th)-DP(e-.01, th)); S.append((c, u, v, s, col, em))

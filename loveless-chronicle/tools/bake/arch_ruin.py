@@ -31,6 +31,11 @@ def courses(b, y0, y1, spans, t, paint=OS, holes=(), M=None, at=None, h=.64, mx=
     """石の段を積んだ壁。spans(y, 段)=残っている区間。holes=[(x, y, 幅, 丈, 形)]。M(x, y, d) は壁の座標→立体(d=0 表 1 裏)。loop=一周の長さ(円い塔)"""
     M = M or (lambda x, y, d: np.stack([x, y, -d*t], -1)); at = at or (lambda x: b.at(x, 0, 0)); inner = inner or paint; top = top or OSR
     if b.lo: h = max(h*3.2, 2.); mx = max(mx*2, 5.) if not loop else loop/8; N = 5
+    if loop:                                                         # どの段も同じ多角形に載せる。段ごとに刻みが違うと、段の境にすき間があいて向こうが見える
+        M0 = M; M = lambda x, y, d: (lambda i, u: M0(i*mx, y, d)*(1-u)+M0((i+1)*mx, y, d)*u)(np.floor(x/mx+1e-7), (x/mx-np.floor(x/mx+1e-7))[:, None])
+    def cut(p, q):                                                    # 区間 p〜q を面に割る
+        if not loop: return np.linspace(p, q, max(1, int(np.ceil((q-p)/mx-.02)))+1)
+        g = np.arange(np.ceil(p/mx+.02), np.floor(q/mx-.02)+1)*mx; return np.r_[p, g, q]
     H_ = [(x-w/2, x+w/2, y, y+hh) for x, y, w, hh, *_ in holes]; n = max(1, int(round((y1-y0)/h))); Y = list(np.linspace(y0, y1, n+1)); C = sorted({round(float(v), 4) for q in H_ for v in q[2:]} | set(cuts)); C = [c for c in C if y0+.05 < c < y1-.05]
     Y = [v for i, v in enumerate(Y) if i in (0, n) or not any(abs(v-c) < h*.45 for c in C)]+C; Y = sorted(Y); n = len(Y)-1; S = []
     for j in range(n): ym = (Y[j]+Y[j+1])/2; S.append(_sub([q for q in spans(ym, j) if q[1]-q[0] > .1], [(p, q) for p, q, a, c in H_ if a < ym < c]))
@@ -40,20 +45,20 @@ def courses(b, y0, y1, spans, t, paint=OS, holes=(), M=None, at=None, h=.64, mx=
         while k < n and k-j < N and len(S[k]) == len(S[j]) and np.allclose(S[k], S[j], atol=.02) and Y[k+1]-Y[j] < (3.2 if not b.lo else 99): k += 1
         ya, yb = Y[j], Y[k]
         for p, q in S[j]:
-            m = max(1, int(np.ceil((q-p)/mx-.02))); xs = np.linspace(p, q, m+1)
-            for c in range(m): u, v = xs[c], xs[c+1]; Fq.append(((u, ya, 0), (v, ya, 0), (v, yb, 0), (u, yb, 0))); Bq.append(((v, ya, 1), (u, ya, 1), (u, yb, 1), (v, yb, 1)))
+            xs = cut(p, q); yo = ya-(.03 if j else 0)                 # 下の段へ少し重ねる
+            for u, v in zip(xs[:-1], xs[1:]): Fq.append(((u, yo, 0), (v, yo, 0), (v, yb, 0), (u, yb, 0))); Bq.append(((v, yo, 1), (u, yo, 1), (u, yb, 1), (v, yb, 1)))
             if not (loop and p < .05): Tq.append(((p, ya, 1), (p, ya, 0), (p, yb, 0), (p, yb, 1)))
             if not (loop and q > loop-.05): Tq.append(((q, ya, 0), (q, ya, 1), (q, yb, 1), (q, yb, 0)))
         for yy, L, up in ((yb, _sub(S[k-1], S[k] if k < n else []), 1), (ya, _sub(S[j], S[j-1]) if j else [], 0)):
             for p, q in L:
-                m = max(1, int(np.ceil((q-p)/mx-.02))); xs = np.linspace(p, q, m+1)
-                for c in range(m): u, v = xs[c], xs[c+1]; Tq.append(((u, yy, 0), (v, yy, 0), (v, yy, 1), (u, yy, 1)) if up else ((u, yy, 1), (v, yy, 1), (v, yy, 0), (u, yy, 0)))
+                xs = cut(p, q)
+                for u, v in zip(xs[:-1], xs[1:]): Tq.append(((u, yy, 0), (v, yy, 0), (v, yy, 1), (u, yy, 1)) if up else ((u, yy, 1), (v, yy, 1), (v, yy, 0), (u, yy, 0)))
         j = k
     e = 1e-3
     for Q, p_, kind in ((Fq, paint, 0), (Bq, inner, 1), (Tq, top, 2)):
         if not Q: continue
         Q = A(Q).reshape(-1, 3); P = M(Q[:, 0], Q[:, 1], Q[:, 2]); n4 = len(Q)//4; F = [(4*i+a, 4*i+c, 4*i+d) for i in range(n4) for a, c, d in ((0, 1, 2), (0, 2, 3))]
-        if kind < 2: N_ = np.cross(M(Q[:, 0]+e, Q[:, 1], Q[:, 2])-P, M(Q[:, 0], Q[:, 1]+e, Q[:, 2])-P); N_ = unit(N_)*(1 if kind == 0 else -1); U_ = Q[:, :2]
+        if kind < 2: G = M0 if loop else M; P0 = G(Q[:, 0], Q[:, 1], Q[:, 2]); N_ = np.cross(G(Q[:, 0]+e, Q[:, 1], Q[:, 2])-P0, G(Q[:, 0], Q[:, 1]+e, Q[:, 2])-P0); N_ = unit(N_)*(1 if kind == 0 else -1); U_ = Q[:, :2]
         else: R = P.reshape(-1, 4, 3); N_ = np.repeat(unit(np.cross(R[:, 1]-R[:, 0], R[:, 3]-R[:, 0])), 4, 0); U_ = np.c_[Q[:, 0]+Q[:, 2]*t, Q[:, 1]+Q[:, 2]*t]
         b.emit(P, N_, U_, F, p_, var=0)
     for x, y, w, hh, *kd in holes:
@@ -85,7 +90,7 @@ def tower_(b, x, z, r, y0, pts, t=1.0, a0=0., holes=(), seed=1, merlon=(), bands
     """くずれた円い塔。pts=[(角度の割合0..1, 高さ)] a0 が継ぎ目(いちばん低い所をここへ)"""
     L = TAU*r; M, _ = round_(r, t, a0); y1 = max(p[1] for p in pts)+max([m[2] for m in merlon] or [0]); hh = [(u*L, y, w, q, *k) for u, y, w, q, *k in holes]
     with b.at(x, 0, z):
-        courses(b, y0, y1, profile([(u*L, v) for u, v in pts], seed, jit, merlon=[(u*L-w/2, u*L+w/2, q) for u, w, q in merlon]), t, holes=hh, M=M, at=lambda q: b.at(r*np.sin(q/r+a0)*.995, 0, r*np.cos(q/r+a0)*.995, q/r+a0), h=h, mx=L/18, loop=L, inner=OIN, frame=.17)
+        courses(b, y0, y1, profile([(u*L, v) for u, v in pts], seed, jit, merlon=[(u*L-w/2, u*L+w/2, q) for u, w, q in merlon]), t, holes=hh, M=M, at=lambda q: b.at(r*np.sin(q/r+a0)*.995, 0, r*np.cos(q/r+a0)*.995, q/r+a0), h=h, mx=L/26, loop=L, inner=OIN, frame=.17)
         if not b.lo: b.lathe([(r+.42, y0), (r+.30, y0+2.2), (r+.02, y0+3.6)], OS, seg=22)
         for q in bands: b.lathe([(r-.05, q-.20), (r+.15, q-.13), (r+.18, q+.10), (r-.05, q+.18)], OT, seg=20) if not b.lo else None
         for u, ya, yb, n in vines: b.on((r*np.sin(u*TAU+a0), 0, r*np.cos(u*TAU+a0), u*TAU+a0), vine, -1.5, ya, 1.5, yb, n, .05)

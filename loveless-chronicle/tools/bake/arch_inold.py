@@ -27,7 +27,7 @@ def brokenlight(b, r=2.1, m=None):
 def oldcastle():
     I = Inner('oldcastle', Plan(hard=True), seed=33, cell=.3, open=True); I.clear = I.bare = True; I.under = -.30; I.rays = 32; b = I.b; H = Hall(I, wall=OLDW, trim=OLDT, step=1.6); g = np.random.default_rng(12)
     H.rect('foyer', -9, 0, 9, 24, 0, 11.6, 21, False).rect('library', -33, -2, -11, 24, 0, 11.2, 22, False).rect('dining', 11, -2, 31, 24, 0, 9.4, 22).rect('court', -16, -40, 16, -4, 0, 9.4, 23).rect('ball', -15, -74, 15, -43, 0, 14.2, 24).disc('round', 0, -99, 22, 0, 11., 25, False); H.sky = {'court'}; H.C = dict(library=9.4, round=15., ball=12.4, dining=7.3)
-    H.door('foyer', 'w', 13, 3.4, 5., 'library').door('foyer', 'e', 13, 3.4, 5., 'dining').door('foyer', 'n', 0, 4.6, 6.6, 'court').door('court', 'n', 0, 4.6, 6.6, 'ball').door('ball', 'n', 0, 4.4, 6.4, 'round')
+    H.door('foyer', 'w', 13, 3.4, 5., 'library').door('foyer', 'e', 13, 3.4, 5., 'dining').door('foyer', 'n', 0, 4.6, 5.5, 'court').door('court', 'n', 0, 4.6, 5.5, 'ball').door('ball', 'n', 0, 4.4, 6.4, 'round')
     # 止まった夕日(西南西、低い)
     sun = Sun((-.72, .37, .58), '#ffbe78'); sun.col = sun.col*4.8; I.sun = [(sun.d, sun, .012)]; I.sky = tuple(slin(hexc('#b4aacc'))*2.7); I.bounce = 1.22
     def gl(k=1., miss=.2, pat=stain_old, nx=5, ny=13): return lambda b, w, h: glass(b, w, h, nx, ny, pat, em=.62*k, stone=OLDT, miss=miss)
@@ -112,6 +112,8 @@ def oldcastle():
     for sd, L, nn in (('n', gx1-gx0, 5), ('s', gx1-gx0, 5), ('w', gz1-gz0, 6), ('e', gz1-gz0, 6)):
         p = {'n': (0, 0, gz0, 0), 's': (0, 0, gz1, np.pi), 'w': (gx0, 0, (gz0+gz1)/2, np.pi/2), 'e': (gx1, 0, (gz0+gz1)/2, -np.pi/2)}[sd]
         with b.at(*p): arcwall(b, L, 4.5, nn, L/nn-1.15, 3.7, .62, OLDW, OLDT)
+    for x in (gx0, gx1):                                               # 四つ角の柱
+        for z in (gz0, gz1): b.box((x, 2.25, z), (.84, 4.5, .84), OLDW, r=.05, skip='y- y+'); [b.box((x, y, z), (q, h, q), OLDT, r=.03, skip='y-' if y < 1 else '') for y, q, h in ((.18, 1.10, .56), (2.22, .98, .18), (4.58, 1.02, .24))]; b.wall(x, z, .5, .5, 0, 0, 4.5)
     ROOF = Paint(TIL, '#5e6478', var=.06, us=.5)
     def lean(a, c, n):                                                # 回廊の片流れ屋根(下からは板)
         a, c = A(a), A(c); d = unit(c-a); o = np.array([-d[2], 0, d[0]])
@@ -130,8 +132,15 @@ def oldcastle():
     for sd, a in (('n', 0), ('s', np.pi), ('e', -np.pi/2), ('w', np.pi/2)):                              # 胸壁
         L = 32 if sd in 'ns' else 36; n = int(L/1.7)
         with b.at(*{'n': (0, 9.4, CZ0), 's': (0, 9.4, CZ1), 'e': (CX1, 9.4, -22), 'w': (CX0, 9.4, -22)}[sd], a): [b.box((-L/2+L*(i+.5)/n, .42, -.3), (L/n*.58, .84, .5), OLDW, r=.04, skip='y-') for i in range(n) if (i*7+len(sd)*3) % 9 not in (2, 5)]; b.quad((-L/2, 0, 0), (L/2, 0, 0), (L/2, 0, -1.0), (-L/2, 0, -1.0), OLDT, n=(8, 1))
+    # 庭から見た広間の外: 西の半分がくずれた破風と、残った屋根
+    with b.at(0, 0, -.04, np.pi): b.prism([(-q[0], q[1]) for q in ((-9.6, 8.8), (9.6, 8.8), (9.6, 12.0), (5.2, 14.52), (4.3, 14.5), (4.2, 13.7), (3.1, 13.6), (3.0, 12.7), (1.4, 12.6), (1.3, 12.0), (-1.9, 11.9), (-2.0, 11.5), (-5.0, 11.5), (-5.1, 12.1), (-6.9, 12.2), (-7.0, 11.6), (-8.6, 11.6), (-8.7, 12.2), (-9.6, 12.2))], 0, .6, OLDW, r=0, back=True)
+    b.on((0, 0, 15.6), hallroof, 18.4, 17.6, 12.1, 5.4, Paint(TIL, '#565d74', var=.06, us=.35), .5, OLDT)
+    for x, w, y, h in ((-22, 22.8, 11.4, 6.2), (21, 20.8, 9.7, 5.4)):          # 図書室と食堂の屋根
+        b.on((x, 0, 11), hallroof, w, 26.4, y, h, Paint(TIL, '#565d74', var=.06, us=.35), .5, OLDT)
+        with b.at(x, 0, -2.16, np.pi): b.panel(w, y+h, [], OLDW, y0=8.6, step=1.8, top=lambda u, w=w, y=y, h=h: y+h*(1-abs(u)/(w/2))-.12); b.beam((-w/2-.3, y-.1, .2), (0, y+h+.1, .2), .42, .3, OLDT, r=.03); b.beam((w/2+.3, y-.1, .2), (0, y+h+.1, .2), .42, .3, OLDT, r=.03)
+    with b.at(0, 0, 6.75, np.pi): b.prism([(-9.4, 11.7), (9.4, 11.7), (9.4, 12.0), (0, 17.3), (-9.4, 12.0)], 0, .1, PLANK.dim(.6), r=0, back=True); [b.beam((q*x, 12.1+5.3*(1-x/9.4)-.25, -.6), (q*x, 12.1+5.3*(1-x/9.4)-.25, .5+.35*((x*7) % 2)), .24, .28, OAKD, r=.02) for q in (-1, 1) for x in (1.6, 4.2, 6.8, 8.9)]
     # 壁の向こうに見える塔と大屋根
-    b.on((0, 0, -58.5, 0), hallroof, 30, 31, 12.6, 8.5, Paint(TIL, '#565d74', var=.06, us=.35), .6, OLDT); b.on((0, 0, -43.05), lambda b: b.prism([(-15.4, 9.0), (15.4, 9.0), (15.4, 12.5), (0, 21.0), (-15.4, 12.5)], -.4, 0., OLDW, r=0)); b.on((0, 14.6, -43.0), rose, 0, 0, 1.7, OLDT, .05, .4)
+    b.on((0, 0, -58.5, 0), hallroof, 30, 31, 12.6, 8.5, Paint(TIL, '#565d74', var=.06, us=.35), .6, OLDT); b.on((0, 0, -42.88), lambda b: b.prism([(-15.4, 9.0), (15.4, 9.0), (15.4, 12.5), (0, 21.0), (-15.4, 12.5)], -.1, 0., OLDW, r=0)); b.on((0, 14.6, -42.83), rose, 0, 0, 1.7, OLDT, .05, .4)
     rtower(b, 21.5, -41.5, 3.6, 0, 17.5, OLDW, 9.5, 'spire', [(-120, 12.5, .8, 2.2), (-60, 8.8, .8, 2.2)], (10, 16.6), seg=16, wall=False, paint=Paint(TIL, '#565d74', var=.06, us=.5), trim=OLDT)
     b.on((-21.5, 0, -40.8), lambda b: (b.grid([[(3.9*np.cos(t)*k, y+(2.6*np.sin(t*2+.6)+1.1*np.sin(t*5) if j == 4 else 0), 3.9*np.sin(t)*k) for t in np.arange(20)/20*TAU] for j, (y, k) in enumerate(((0, 1.06), (5, 1.02), (10, 1.), (14, 1.), (17.5, 1.)))], OLDW, closed=True, both=True, flip=True), b.lathe([(3.85, 9.8), (4.12, 9.9), (4.12, 10.3), (3.85, 10.4)], OLDT, seg=20), [b.box((3.9*np.cos(t)*1.0, y, 3.9*np.sin(t)*1.0), (.3, .5, .7), OLDW, r=.04, rot=ry(-t)) for t, y in ((.8, 20.2), (1.2, 20.4), (3.6, 19.9))]))
     rtower(b, 20.6, -3.4, 2.7, 0, 13.0, OLDW, 7.5, 'spire', [(-90, 9.8, .7, 1.9)], (12.2,), seg=14, wall=False, paint=Paint(TIL, '#565d74', var=.06, us=.5), trim=OLDT); I.chest(-10.4, -37.8, 20)
@@ -141,7 +150,7 @@ def oldcastle():
     def parq(i, j): x, z = (i-13.5), (j-14.5); r = np.hypot(x, z); a = np.arctan2(z, x); s8 = np.cos(a*8); return 2 if 10.6 < r < 11.8 else 1 if r < 10.6 and r > 3+4.2*(s8*.5+.5)+1.0 and (i+j) % 2 else 2 if r < 3+4.2*(s8*.5+.5) and (int(r) % 3) else 1 if r < 2 else (i+j) % 2
     tilefloor(b, (-15, BZ0, 15, BZ1), 0, sz, (W1, W2, W3), parq, sub=2, seed=16, var=.09)
     wins = [swin('w', z, 2.2, 2.6, 6.6, -15, m, True) for z, m in ((-70.2, .2), (-64.35, .35), (-58.5, .15), (-52.65, .5), (-46.8, .25))]+[('e', z, 2.2, 2.6, 6.6, .6, 'ogive', gl(.34, .2, stain_dim)) for z in (-70.2, -64.35, -58.5, -52.65, -46.8)]
-    H.walls('ball', (), wins, wall=Paint(PLA, '#a8959a', var=.03, us=.4), crown=True, h=8.6); H.barrel('ball', 8.6, 4.6, Paint(PLA, '#9f8f98', var=.02, us=.3), 'z', (14, 10), GOLD.dim(.72), 5.17, .44)
+    H.walls('ball', (), wins, wall=Paint(PLA, '#a8959a', var=.03, us=.4), crown=True, h=8.6); H.barrel('ball', 8.6, 4.6, Paint(PLA, '#9f8f98', var=.02, us=.3), 'z', (14, 10), GOLD.dim(.72), 5.17, .44, lid=False)
     for z0 in (BZ0, BZ1): sg = 1 if z0 == BZ0 else -1; u = np.linspace(-1, 1, 15); b.grid([[(q*15, 8.5, z0) for q in u], [(q*15, 8.6+4.6*prof(q), z0) for q in u]], Paint(PLA, '#a8959a', var=.03, us=.4), flip=sg < 0)
     MIR = Paint(MET, '#8e93ae', gloss=.95, var=.01)
     for z in (-67.3, -61.45, -55.6, -49.75):
@@ -167,18 +176,26 @@ def oldcastle():
         t = np.radians(a); n_ = A([-np.sin(t), 0, -np.cos(t)]); litw = -(n_ @ sun.d) > .12; p = A([RX+RR*np.sin(t), 0, RZ+RR*np.cos(t)]); u = np.cross([0, 1., 0], n_)
         if litw: sun.window(tuple(p-n_*.36+[0, WY, 0]), tuple(u), WW, WH, 5, 13, stain_old)
         wn.append((a, WY, WW, WH, .6, 'ogive', gl(1. if litw else .34, (.5 if int(a) in (270, 300) else .2), stain_old if litw else stain_dim)))
-    def stairhole(b, w, h):                                           # 壁の奥へ下りる暗い階段
+    def stairhole(b, w, h):                                           # 壁の奥へ下りる階段。横の壁は開口の縁より少し外に置く(同じ面に重ねると、ちらつく)
+        W = w/2+.03; h += .7                                          # 天井は縁より高く。同じ高さだと、見上げたとき縁の先から外が見える
         with b.at(0, 0, .5):
-            S = OLDT.dim(.55); [b.box((0, -.10-.24*i, -.35-.42*i), (w, .24, .46), S, r=.015, skip='y- z-') for i in range(11)]; [b.quad(*[(q*w/2, y, z) for y, z in (((h, .1), (-3.4, .1), (-3.4, -5.2), (h, -5.2)) if q < 0 else ((-3.4, .1), (h, .1), (h, -5.2), (-3.4, -5.2)))], OLDW.dim(.5), n=(3, 3)) for q in (-1, 1)]; b.quad((-w/2, -3.4, -5.2), (w/2, -3.4, -5.2), (w/2, h, -5.2), (-w/2, h, -5.2), Paint(ROC, '#1c1826')); b.quad((-w/2, h, .1), (w/2, h, .1), (w/2, h*.2, -5.2), (-w/2, h*.2, -5.2), OLDW.dim(.45), n=(2, 4)); b.light(0, .2, -3.0, '#b79adf', 1.6, 7, 1, 2)
+            S = OLDT.dim(.95); [b.box((0, -.10-.24*i, -.35-.42*i), (2*W, .24, .46), S, r=.03, skip='y- z-') for i in range(11)]; [b.quad(*[(q*W, y, z) for y, z in (((h, -.36), (-3.4, -.36), (-3.4, -5.2), (h, -5.2)) if q < 0 else ((-3.4, -.36), (h, -.36), (h, -5.2), (-3.4, -5.2)))], OLDW.dim(.8), n=(5, 6)) for q in (-1, 1)]; b.quad((-W, -3.4, -5.2), (W, -3.4, -5.2), (W, h, -5.2), (-W, h, -5.2), Paint(ROC, '#1c1826')); b.quad((-W, h, -.36), (W, h, -.36), (W, h*.25, -5.2), (-W, h*.25, -5.2), OLDW.dim(.6), n=(2, 4)); b.light(0, -1.2, -4.2, '#b79adf', 2.6, 6, 1, 2); b.light(0, .7, -2.0, '#a98fd8', .8, 4, 1, 2)
     HW, HH = 2.7, 4.0; H.ring('round', N, [(180, HW, HH, .5, 'ogive', stairhole)], wn, crown=True)
     # 屋根: 半球を肋で受け、西の一角がくずれている
     ys, rise, m = 11., 6.6, 48; el = np.linspace(0, np.pi/2*.84, 8); hole = lambda i, k: (k >= 3 and 33 <= i <= 38) or (k >= 5 and 31 <= i <= 40); th = lambda i: np.radians(i*360/m); PT = lambda i, k: (RX+22.2*np.cos(el[k])*np.sin(th(i)), ys+rise*np.sin(el[k])/np.sin(el[-1]), RZ+22.2*np.cos(el[k])*np.cos(th(i))); dm = Paint(PLA, '#9d8f92', var=.03, us=.3)
     for i in range(m):
         for k in range(7):
             if not hole(i, k): b.quad(PT(i+1, k), PT(i, k), PT(i, k+1), PT(i+1, k+1), dm, shade=None)
+    TH = .26; PO = lambda i, k: tuple(A(PT(i, k))+TH*unit(A([np.cos(el[k])*np.sin(th(i)), 1.3*np.sin(el[k]), np.cos(el[k])*np.cos(th(i))]))); gone_ = lambda i, k: 0 <= k < 7 and hole(i % m, k); tl = Paint(TIL, '#5e6478', var=.06, us=.5)
+    for i in range(m):                                                 # 屋根の外側と、割れ口の厚み。外側が無いと、肋の上が日に当たって、内側の縁に白い粒がならぶ
+        for k in range(7):
+            if hole(i, k): continue
+            b.quad(PO(i, k), PO(i+1, k), PO(i+1, k+1), PO(i, k+1), tl)
+            for go, p, q in ((gone_(i-1, k), (i, k), (i, k+1)), (gone_(i+1, k), (i+1, k+1), (i+1, k)), (gone_(i, k-1), (i+1, k), (i, k)), (gone_(i, k+1), (i, k+1), (i+1, k+1))):
+                if go: b.quad(PT(*p), PO(*p), PO(*q), PT(*q), OLDT)
     for i in range(2, m, 4):
         t = th(i); kk = [k for k in range(8) if not (hole(i % m, min(k, 6)))]; b.tube([tuple(A(PT(i, k))+[0, -.12, 0]) for k in kk], .24, OLDT, seg=6); b.on((RX+21.75*np.sin(t), 0, RZ+21.75*np.cos(t), t+np.pi), pier, 11.0, .34, OLDT, OLDT, True, 8, 4)
-    rO = 22.2*np.cos(el[-1]); b.lathe([(rO+.1, ys+rise-.4), (rO-.35, ys+rise-.45), (rO-.35, ys+rise+.5), (rO+.3, ys+rise+.6)], OLDT, seg=32, c=(RX, 0, RZ)); b.lathe([(rO, ys+rise+.5), (rO*.6, ys+rise+2.2), (0, ys+rise+3.0)], dm, seg=24, c=(RX, 0, RZ)) if False else None
+    rO = 22.2*np.cos(el[-1]); b.lathe([(rO+.3, ys+rise+.6), (rO-.35, ys+rise+.5), (rO-.35, ys+rise-.45), (rO+.1, ys+rise-.4)], OLDT, seg=32, c=(RX, 0, RZ)); b.lathe([(rO, ys+rise+.5), (rO*.6, ys+rise+2.2), (0, ys+rise+3.0)], dm, seg=24, c=(RX, 0, RZ)) if False else None
     for r_, y_ in ((DR, DYs), (DR+.7, DYs/2)): b.lathe([(r_, y_-DYs/2-.02), (r_, y_), (r_-.72 if r_ > DR else 0, y_)], FLA.dim(1.05), seg=48, c=(RX, 0, TZ)) if r_ > DR else b.lathe([(r_, y_-DYs/2-.02), (r_, y_), (r_-.5, y_)], OLDT, seg=48, c=(RX, 0, TZ))
     tilefloor(b, (-7.4, TZ-7.4, 7.4, TZ+7.4), DYs+.002, .82, (FLA.dim(1.05), FLB.dim(1.05)), sub=2, seed=19, inside=lambda x, z: np.hypot(x-RX, z-TZ) < DR-.35, under=False); b.lathe([(DR-.4, DYs-.012), (0, DYs-.012)], FLB.dim(.8), seg=32, c=(RX, 0, TZ))
     with b.at(RX, DYs, TZ):

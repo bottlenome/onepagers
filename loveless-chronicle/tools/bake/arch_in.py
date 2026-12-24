@@ -138,6 +138,12 @@ class Inner:
         def inset(m):
             P, F = m['P'], m['F']; c = P[F].mean(1); v = np.zeros_like(P, float); w = np.zeros(len(P)); [(np.add.at(v, F[:, i], c), np.add.at(w, F[:, i], 1)) for i in range(3)]; v = v/np.maximum(w, 1)[:, None]-P; l = np.linalg.norm(v, axis=1)[:, None]+1e-9; return P+v/l*np.minimum(.09, l*.45)
         body['L'] = shade(inset(body), body['N'])
+        def hush(m):
+            """壁の外へ突き出た頂点は日や空に照らされ、その明るさが壁ぎわの縁ににじむ。内側のどの隣からも壁でさえぎられていたら、隣の明るさまで下げる"""
+            P, F, N, L = m['P'], m['F'], m['N'], m['L']; d = s.dist(P[:, 0], P[:, 2])[0]; E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); i, o = E.T; k = (d[o] < -.01) & (d[i] > d[o]+.01); i, o = i[k], o[k]
+            if not len(i): return 0
+            O = P[i]+N[i]*.012; D = P[o]+N[o]*.012-O; l = np.linalg.norm(D, axis=1)+1e-9; T, _ = R.cast(O, D/l[:, None]); k = T < l-.015; seen = np.zeros(len(P), bool); seen[o[~k]] = True; k &= ~seen[o]; i, o = i[k], o[k]; best = np.zeros_like(L); np.maximum.at(best, o, L[i]); v = np.unique(o); v = v[L[v].mean(1) > best[v].mean(1)*1.25+.02]; L[v] = np.minimum(L[v], best[v]*1.1+.005); return len(v)
+        print(f'  壁の外の頂点 {hush(body)} を内側の明るさに')
         if leaf: leaf['L'] = shade(leaf['P']+leaf['N']*.05, leaf['N'])
         print(f'  光 {time.time()-t0:.1f}s 平均 {body["L"].mean():.3f} 最大 {body["L"].max():.2f}', flush=True)
         M = {}
