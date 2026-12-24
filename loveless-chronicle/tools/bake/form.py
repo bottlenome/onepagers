@@ -106,7 +106,7 @@ class Form:
         for q in w: W[:, IX['sk'+q+'1']] = w[q]*up*(1-lo); W[:, IX['sk'+q+'2']] = w[q]*up*lo
         y = p[:, 1]/h; c1, c2 = ss(.995, 1.115, y), ss(1.125, 1.255, y); r = 1-W.sum(1); W[:, IX['chest']] = r*c2; W[:, IX['spine']] = r*c1*(1-c2); W[:, IX['hips']] = r*(1-c1); return top4_(W)
     def wc(s, p, u=None, t=None):             # 外套: u=-1(右)〜1(左) t=0(肩)〜1(すそ)
-        W = np.zeros((len(p), NB)); Y0, Y1 = 1.40*s.h, .42*s.h; t = np.clip((Y0-p[:, 1])/(Y0-Y1), 0, 1) if t is None else A(t).ravel(); u = np.clip(p[:, 0]/(.24*s.b), -1, 1) if u is None else A(u).ravel(); cu = np.stack([np.maximum(0, -u), 1-np.abs(u), np.maximum(0, u)], 1); q = t*3; lv = np.stack([np.maximum(0, 1-np.abs(q-m)) for m in range(4)], 1); W[:, IX['chest']] = lv[:, 0]
+        W = np.zeros((len(p), NB)); Y0, Y1 = 1.40*s.h, .42*s.h; t = np.clip((Y0-p[:, 1])/(Y0-Y1), 0, 1) if t is None else np.clip(A(t).ravel(), 0, 1); u = np.clip(p[:, 0]/(.24*s.b), -1, 1) if u is None else A(u).ravel(); cu = np.stack([np.maximum(0, -u), 1-np.abs(u), np.maximum(0, u)], 1); q = t*3; lv = np.stack([np.maximum(0, 1-np.abs(q-m)) for m in range(4)], 1); W[:, IX['chest']] = lv[:, 0]
         for c, n in enumerate(('cpR', 'cpM', 'cpL')):
             for m in range(3): W[:, IX[n+str(m+1)]] += cu[:, c]*lv[:, m+1]
         return top4_(W)
