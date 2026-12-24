@@ -23,7 +23,7 @@ def facade(b, W, y0, y1, opens=(), wall=WALL, frame=TIMB, style='brace', bw=.18,
     seg.append((x, W/2))
     for a, c in seg:
         if c-a > .15: t((a, y0+bw*.5), (c, y0+bw*.5), bw, frame, z=.06)
-    t((-W/2, y1-bw*.5-.08), (W/2, y1-bw*.5-.08), bw*1.1, frame, z=.07)          # 少し下げないと、急な屋根では瓦を突き抜ける
+    e = .16 if b.lo else .08; t((-W/2, y1-bw*.5-e), (W/2, y1-bw*.5-e), bw*1.1, frame, z=.07)          # 少し下げないと、急な屋根では瓦を突き抜ける(遠目用は瓦の厚みがないぶん、もう少し)
     # 柱
     xs = {-W/2+bw*.5, W/2-bw*.5} if ends else set()
     for o in holes: xs |= {o[0]-bw*.62, o[2]+bw*.62}

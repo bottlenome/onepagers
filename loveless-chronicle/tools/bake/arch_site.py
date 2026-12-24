@@ -22,7 +22,7 @@ def _hash():
     return h.hexdigest()[:10]
 def bake(name, lod):
     fn, o = MESH[name]; b = K(o['seed'], lo=lod); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']; b.low = o['low']
-    if o['warp']: b.warps.append(story(**{'seed': o['seed'], **o['warp']}))
+    if o['warp']: b.warps.append(story(**{'seed': o['seed'], **o['warp'], **({'wob': 0.} if b.lo else {})}))      # 遠目用は点が少なく、細かいゆらぎに乗れない(部品どうしがずれて、すき間や突き抜けになる)
     fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d] or [np.zeros((1, 3))]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}, mended=b.mended); return body, lf, info
 def path(name, lod): return os.path.join(CACHE, f'{name}.{lod}.pkl')
 def get(name, lod=0, force=False):

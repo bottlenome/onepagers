@@ -267,11 +267,14 @@ class K:
         for i in range(m-1):
             for j in range(5): e = i*6+j; F += [(e, e+1, e+7), (e, e+7, e+6)]
         s.emit(V, N, U, F, paint, raw=True)
+    def rim(s, x0, y0, x1, y1, o, z, paint, bottom=True, e=.12):
+        """遠目用の枠。穴のふちを四辺の帯でふさぐ(一枚の板にすると、大半が戸やガラスのすぐ裏になり、裏返しの修理にまちがえられる)"""
+        for a, b, c, d in [(x0-o, y0-(o if bottom else 0), x0+e, y1+o), (x1-e, y0-(o if bottom else 0), x1+o, y1+o), (x0+e, y1-e, x1-e, y1+o)]+([(x0+e, y0-o, x1-e, y0+e)] if bottom else []): s.quad((a, b, z), (c, b, z), (c, d, z), (a, d, z), paint, var=.02)
     def window(s, x, y, w, h, paint=TIMB, glass=GLASS, depth=.14, cross=(1, 1), sill=True, frame=.09, shutters=None, box=None, arch=False, lit=None, surround=None, open=2.5):
         """窓。x=中心 y=下端。穴の寸法を返す(panel に渡す)"""
         g = glass if (lit if lit is not None else s.u() < .8) else DARKGLASS
         if s.lo:
-            if not s.far: s.quad((x-w/2-.07, y-.07, .03), (x+w/2+.07, y-.07, .03), (x+w/2+.07, y+h+.07, .03), (x-w/2-.07, y+h+.07, .03), paint, var=.02)
+            if not s.far: s.rim(x-w/2, y, x+w/2, y+h, .07, .03, paint)
             s.quad((x-w/2+.04, y+.04, .05), (x+w/2-.04, y+.04, .05), (x+w/2-.04, y+h-.04, .05), (x-w/2+.04, y+h-.04, .05), g, var=.02)
             if shutters is not None and not s.far:
                 for q in (-1, 1): cx = x+q*(w*.75+.10); s.quad((cx-w*.23, y, .05), (cx+w*.23, y, .05), (cx+w*.23, y+h, .05), (cx-w*.23, y+h, .05), shutters, var=.03)
@@ -304,7 +307,9 @@ class K:
     def door(s, x, w=1.05, h=2.15, paint=None, frame=TIMB, arch=False, y=0., depth=.20, ring=True, lit=False, stone=None, step=True, side=1):
         """板戸。穴の寸法を返す"""
         P = paint or Paint(WOOD, '#9a6442', var=.10)
-        if s.lo: s.quad((x-w/2, y, .04), (x+w/2, y, .04), (x+w/2, y+h, .04), (x-w/2, y+h, .04), P, var=.02); return (x-w/2, y, x+w/2, y+h)
+        if s.lo:      # 遠目用: 枠の板を穴よりひとまわり大きく置く(穴と同じ大きさだと、斜めから見て、ふちに向こうが透ける)
+            s.rim(x-w/2, y, x+w/2, y+h, .13, .055, stone or frame, bottom=False); s.quad((x-w/2-.03, y, .075), (x+w/2+.03, y, .075), (x+w/2+.03, y+h+.03, .075), (x-w/2-.03, y+h+.03, .075), P, var=.02, n=(1, 1 if s.far else 3))
+            return (x-w/2, y, x+w/2, y+h)
         n = max(3, int(round(w/.24))); z = -depth+.03; r = w/2; ys = y+h-r*(1 if arch else 0)
         for i in range(n):
             a = x-w/2+w*i/n; b = a+w/n; m = (a+b)/2; t = h if not arch else (h-r+np.sqrt(max(0, r*r-(m-x)**2))); s.box((m, y+t/2, z), (w/n-.006, t, .06), P, r=.012, skip='z- y-', jit=.003, grain='y')
@@ -342,7 +347,9 @@ class K:
         """瓦を一枚ずつ葺く。a,b=軒の左右(外から見て) c,d=棟の右左"""
         a, b, c, d = A(a), A(b), A(c), A(d); e = b-a; n = unit(np.cross(e, (d+c)/2-(a+b)/2)); x = unit(e if np.linalg.norm(e) > 1e-6 else c-d); y = np.cross(n, x); H = float(((c+d)/2-(a+b)/2) @ y); o = a
         L = lambda t: ((a-o) @ x)*(1-t/H) + ((d-o) @ x)*t/H; R = lambda t: ((b-o) @ x)*(1-t/H) + ((c-o) @ x)*t/H
-        if s.lo: s.emit([a, b, c, d], [n]*4, [(L(0), 0), (R(0), 0), (R(H), H), (L(H), H)], [(0, 1, 2), (0, 2, 3)], paint.but(surf=TIL), var=.03); return
+        if s.lo:      # 遠目用の一枚板。壁と同じゆがみに乗るように、いくつかに割る(4点だけだと、壁の頭が板を突き抜けて線になる)
+            nu, nv = (1, 1) if s.far else (max(1, int(round(np.linalg.norm(b-a)/2.4))), max(1, int(round(H/2.4)))); u_, v_ = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); u_ = u_.ravel(); v_ = v_.ravel(); q = np.outer((1-u_)*(1-v_), a)+np.outer(u_*(1-v_), b)+np.outer(u_*v_, c)+np.outer((1-u_)*v_, d); k_ = np.arange(nu*(nv+1)).reshape(nu, nv+1)[:, :nv].ravel(); t = v_*H
+            s.emit(q, [n]*len(q), np.stack([L(t)*(1-u_)+R(t)*u_, t], 1), np.concatenate([np.stack([k_, k_+nv+1, k_+nv+2], 1), np.stack([k_, k_+nv+2, k_+1], 1)]), paint.but(surf=TIL), var=.03); return
         if deck:                                                      # 瓦の下地。屋根のたわみに沿うように細かく割る
             nu, nv = max(2, int(np.ceil(np.linalg.norm(b-a)/1.3))), max(2, int(np.ceil(H/1.3))); u_, v_ = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); u_ = u_.ravel(); v_ = v_.ravel(); q = np.outer((1-u_)*(1-v_), a)+np.outer(u_*(1-v_), b)+np.outer(u_*v_, c)+np.outer((1-u_)*v_, d)-n*.026; k_ = np.arange(nu*(nv+1)).reshape(nu, nv+1)[:, :nv].ravel(); s.emit(q, [n]*len(q), np.stack([u_*np.linalg.norm(b-a), v_*H], 1), np.concatenate([np.stack([k_, k_+nv+1, k_+nv+2], 1), np.stack([k_, k_+nv+2, k_+1], 1)]), paint.dim(.55), var=0)
         rows = max(1, int(round(H/te))); te = H/rows; T = []
@@ -371,9 +378,10 @@ class K:
         s.emit(VV, NN, UU, F, paint, raw=True, shade=sh, var=0, lift=.10)
     def ridge(s, a, b, paint=ROOF, r=.13, ln=.62, up=(0, 1, 0)):
         """棟の丸瓦"""
-        a, b = A(a), A(b); d = b-a; L = np.linalg.norm(d); t = d/L; x = unit(np.cross(A(up), t)); u = np.cross(t, x); m = max(1, int(round(L/ln))) if not s.lo else 1
+        a, b = A(a), A(b); d = b-a; L = np.linalg.norm(d); t = d/L; x = unit(np.cross(A(up), t)); u = np.cross(t, x); m = max(1, int(round(L/ln))) if not s.lo else 1 if s.far else max(1, int(round(L/2.4)))      # 遠目用は、屋根の板と同じ割り方にして、たわみをそろえる
         for i in range(m):
-            p0 = a+d*i/m; p1 = a+d*(i+1.10)/m if i < m-1 else b; k = 4 if not s.lo else 3; th = np.linspace(-.25, np.pi+.25, k); r0 = r*(1.12+s.u(-.05, .05)); r1 = r*.94
+            p0 = a+d*i/m; p1 = a+d*(i+(1. if s.lo else 1.10))/m if i < m-1 else b; k = 4 if not s.lo else 3; th = np.linspace(-.25, np.pi+.25, k); r0 = r*(1.12+s.u(-.05, .05)); r1 = r*.94
+            if s.lo: r0 = r1 = r
             ring = lambda p, q: np.array([p+x*np.cos(v)*q+u*np.sin(v)*q*.85 for v in th]); G = np.stack([ring(p0, r0), ring(p1, r1)]); N = np.stack([np.array([x*np.cos(v)+u*np.sin(v) for v in th])]*2); s.grid(G, paint, N=N, shade=np.full((2, k), .96))
             if not s.lo: g2 = np.stack([ring(p0, r0), ring(p0, r0*.6)]); s.grid(g2, paint, N=np.tile(-t, (2, k, 1)), shade=np.full((2, k), .6))
     def gable(s, w, d, y, h, ox=.45, oz=.5, kind='tile', paint=None, trim=TIMB, rafters=True, tw=.56, te=.52, moss=.1, hip=0., ridge=True, soffit=True, th=.055, barge=.24, cut=None, vis=(1, 1)):
@@ -402,7 +410,7 @@ class K:
                 for i in range(m+1): X = lerp(-w/2+.05, w/2-.05, i/m); s.beam((X, ye-.11, q*(Z-.06)), (X, y-.09, q*(D-.05)), .09, .12, trim, r=.012, up=(0, 1, 0), skip='y+')
     def thatch(s, w, d, y, h, ox=.45, oz=.55, T=.34, paint=THATCH, nx=20, courses=4, round_=.55, brow=None, ends=.35, cap=True):
         """茅葺き。棟は x 方向。段々に重ねた茅、厚い軒、ふくらみ。brow: [(x, 側±1, 幅, 高さ)] 窓の上の眉。軒裏の高さを返す関数 under(x,z) を返す"""
-        nz = 2 if s.lo else 6
+        nz = (3 if brow and not s.far else 2) if s.lo else 6
         if s.lo: nx, cap = 5, False
         W = w/2+ox; Z = d/2+oz; k = h/(d/2); yr = y+h+T*.9
         def H(x, z):
@@ -411,9 +419,9 @@ class K:
                 for bx, sd, bw, bh in brow: g = np.exp(-np.abs((x-bx)/bw)**2.6*1.3); q = np.clip(z*sd/Z, 0, 1); v = v + bh*g*sstep(.12, .85, q)
             return v
         xs = np.linspace(-W, W, nx+1)
-        if brow and not s.lo:                                      # 眉のまわりを細かく
-            for bx, _, bw, _ in brow: xs = np.concatenate([xs, bx+np.linspace(-1.5, 1.5, 9)*bw])
-            xs = np.sort(xs); xs = xs[np.concatenate([[True], np.diff(xs) > .16])]; xs[-1] = W; nx = len(xs)-1
+        if brow and not s.far:                                     # 眉のまわりを細かく
+            for bx, _, bw, _ in brow: xs = np.concatenate([xs, bx+np.linspace(-1.5, 1.5, 5 if s.lo else 9)*bw])
+            xs = np.sort(xs); xs = xs[np.concatenate([[True], np.diff(xs) > (.3 if s.lo else .16)])]; xs[-1] = W; nx = len(xs)-1
         ns = lambda x, z: .035*_bump(np.stack([x*.9+s.seed, z*.9, x*0], -1).reshape(-1, 3)).reshape(np.shape(x))*(0 if s.lo else 1); q = np.linspace(-1, 1, nz*2+1); zs = np.sign(q)*np.abs(q)**.9*Z; X, Q = np.meshgrid(xs, zs); top = np.stack([X, H(X, Q)+ns(X, Q), Q], -1)
         if s.lo: s.grid(top, paint, flip=True)
         else:
@@ -445,8 +453,8 @@ class K:
         if smoke: p = s.pt((x, y1+.6, z)); s.smoke.append([*p])
     def base(s, w, d, h=.45, out=.07, paint=STONE, down=1.4, step=.78):
         """石を並べた土台(四周)。down: 地面の下まで"""
+        if s.lo: s.box((0, (h-down)/2+.01, 0), (w+out, h+down+.02, d+out), paint.dim(.72), r=0, skip='y-'); return      # 遠目用は、壁の足もとにすき間が出ないよう、上面まで閉じる
         s.box((0, (h-down)/2-.02, 0), (w+out, h+down-.04, d+out), paint.dim(.72), r=0, skip='y- y+')
-        if s.lo: return
         for (L, W, yaw) in ((w, d, 0), (w, d, np.pi), (d, w, np.pi/2), (d, w, -np.pi/2)):
             with s.at(yaw=yaw):
                 x = -L/2-out
