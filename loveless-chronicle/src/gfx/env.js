@@ -16,7 +16,7 @@ export const U = {
   uNoise: { value: null }, uSurf: { value: null }, uCut: { value: V4() },
   uHeight: { value: null }, uCtrlA: { value: null }, uCtrlB: { value: null }, uTNormal: { value: null },
   // 空だけが使うもの
-  uCloud: { value: V4(.5, 1, 0, 0) }, uCloudLit: { value: V3(1, 1, 1) }, uCloudDark: { value: V3(.6, .65, .75) }, uStars: { value: 0 }, uMoonDir: { value: V3(0, 1, 0) }, uRift: { value: 1 },
+  uCloud: { value: V4(.5, 1, 0, 0) }, uCloudLit: { value: V3(1, 1, 1) }, uCloudDark: { value: V3(.6, .65, .75) }, uStars: { value: 0 }, uMoonDir: { value: V3(0, 1, 0) }, uRift: { value: 1 }, uBow: { value: 0 },
 };
 export const uniforms = extra => ({ ...U, ...extra });
 

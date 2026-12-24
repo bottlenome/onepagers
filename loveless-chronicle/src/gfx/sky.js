@@ -7,7 +7,7 @@ export function makeSky() {
   const m = new THREE.ShaderMaterial({
     uniforms: uniforms({ uInv: { value: new THREE.Matrix4() } }), depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `uniform mat4 uInv; varying vec3 vD; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w; gl_Position=vec4(position.xy,1.,1.); }`,
-    fragmentShader: `${COMMON} varying vec3 vD; uniform vec4 uCloud; uniform vec3 uCloudLit,uCloudDark,uMoonDir; uniform float uStars,uRift;
+    fragmentShader: `${COMMON} varying vec3 vD; uniform vec4 uCloud; uniform vec3 uCloudLit,uCloudDark,uMoonDir; uniform float uStars,uRift,uBow;
       float cl(vec2 p){ return texture(uNoise,p).r*.58+texture(uNoise,p*2.13+vec2(uCloud.y*1.7,.1)).g*.27+texture(uNoise,p*5.1-vec2(uCloud.y*2.,.3)).r*.15; }
       void main(){ if(uPass>.5) discard; vec3 d=normalize(vD); vec3 c=skyBase(d); float up=max(d.y,0.);
         // 太陽と月
@@ -21,6 +21,9 @@ export function makeSky() {
           vec3 cc=mix(uCloudDark,uCloudLit,li*(1.-thick*.35)); cc+=uSunGlow*pow(max(s,0.),7.)*(1.-thick)*.55*day; float hz=smoothstep(.015,.22,d.y); cc=mix(skyBase(d),cc,smoothstep(.0,.30,d.y)*.9+.1); c=mix(c,cc,a*hz*mix(.94,1.,uCloud.z)); }
         // 薄い高い雲
         float hi=texture(uNoise,d.xz/(up+.35)*vec2(.10,.34)+uCloud.y*.35).g; c=mix(c,uCloudLit,smoothstep(.52,.80,hi)*.30*smoothstep(.10,.4,d.y));
+        // 虹: 日の反対側、42度の輪。外に淡い二本めと、あいだの暗い帯
+        if(uBow>.01&&uSunDir.y>.02&&uSunDir.y<.72){ float q=degrees(acos(clamp(-dot(d,uSunDir),-1.,1.))); float t=(q-39.6)/3.4, t2=(q-50.)/4.6; vec3 rb=vec3(0.); if(t>0.&&t<1.) rb=clamp(vec3(1.35-abs(t-.86)*4.2,1.30-abs(t-.52)*4.0,1.30-abs(t-.18)*4.2),0.,1.)*smoothstep(0.,.16,t)*smoothstep(1.,.86,t); if(t2>0.&&t2<1.) rb+=.28*clamp(vec3(1.3-abs(t2-.14)*4.,1.3-abs(t2-.48)*4.,1.3-abs(t2-.82)*4.),0.,1.)*smoothstep(0.,.2,t2)*smoothstep(1.,.8,t2);
+          float lo=smoothstep(-.01,.05,d.y)*mix(1.,.55,smoothstep(.1,.6,d.y)); c+=rb*rb*uBow*lo*.30*(lum(uSunCol)*.35+.25); if(q<39.6) c+=vec3(.05,.05,.045)*uBow*lo*smoothstep(20.,39.6,q); }
         // 裂け目: 空が紙のように破れ、下から白い地が見えている
         if(uRift>.01){ vec3 ax=normalize(vec3(640.,620.,-640.)-uCam); vec3 rt=normalize(cross(ax,vec3(0.,1.,0.))), u2=cross(rt,ax); float z=dot(d,ax); if(z>.45){ vec2 q=vec2(dot(d,rt),dot(d,u2))/z; float ang=.36; q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*q; float y=q.y+.05;
             float path=.055*sin(y*4.3+.6)+.020*sin(y*11.+1.9); float ragL=(texture(uNoise,vec2(y*1.9,.13)).r-.5)*.085+(texture(uNoise,vec2(y*7.,.41)).g-.5)*.022, ragR=(texture(uNoise,vec2(y*1.7,.67)).g-.5)*.095+(texture(uNoise,vec2(y*6.3,.83)).r-.5)*.022;

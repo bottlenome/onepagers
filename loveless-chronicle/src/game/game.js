@@ -85,6 +85,6 @@ export class Game extends Bus {
   // 呼ばれた側が新しく足した予定は、次の回から数える
   timers(w) { const L = this.T, due = []; let j = 0; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.t -= w) <= 0) due.push(e); else L[j++] = e; } L.length = j; for (const e of due) e.f?.(); }
   zoom = 1;   // 望遠で写しているときは、遠くの人も細かく描く
-  draw(dt) { this.zoom = Math.tan(this.eng.camera.fov * Math.PI / 360) / .466; detailStep(); this.eng.render(dt); }
+  draw(dt) { this.weather?.draw(); this.zoom = Math.tan(this.eng.camera.fov * Math.PI / 360) / .466; detailStep(); this.eng.render(dt); }
 }
 const U_UP = new THREE.Vector3(0, 1, 0);
