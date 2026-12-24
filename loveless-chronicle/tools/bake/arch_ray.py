@@ -147,6 +147,17 @@ def _cast(O, D, tmax, nlo, nhi, a, b, V, E1, E2):
     for i in prange(m): T[i], H[i] = _hit(O[i].astype(np.float64), D[i].astype(np.float64), tmax, False, nlo, nhi, a, b, V, E1, E2)
     return T, H
 
+@njit(parallel=True, cache=True, fastmath=True)
+def _open(P, N, D, dist, eps, nlo, nhi, a, b, V, E1, E2):          # dist の内に何もない向きの割合
+    m = len(P); out = np.zeros(m, np.float32); r = len(D)
+    for i in prange(m):
+        n = N[i].astype(np.float64); x, y = _frame(n); o = P[i].astype(np.float64) + n*eps; rot = ((i*0.61803398875) % 1.0)*6.2831853; c, s = np.cos(rot), np.sin(rot); k0 = 0
+        for k in range(r):
+            dx = D[k, 0]*c - D[k, 1]*s; dy = D[k, 0]*s + D[k, 1]*c; t, h = _hit(o, x*dx + y*dy + n*D[k, 2], dist, False, nlo, nhi, a, b, V, E1, E2)
+            if h < 0: k0 += 1
+        out[i] = k0/r
+    return out
+
 def hemi(n):                           # 余弦で重みをつけた半球の向き
     i = np.arange(n) + .5; r = np.sqrt(i/n); t = i*2.399963; return np.stack([r*np.cos(t), r*np.sin(t), np.sqrt(np.maximum(0, 1-i/n))], 1)
 
@@ -156,6 +167,7 @@ class Rays:
         if s.empty: T = np.zeros((1, 3, 3), np.float32) - 1e6
         s.order, *nd = _build(T.mean(1).astype(np.float64), T.min(1).astype(np.float64), T.max(1).astype(np.float64), leaf); T = T[s.order]; s.t = (*nd, T[:, 0].copy(), (T[:, 1]-T[:, 0]).copy(), (T[:, 2]-T[:, 0]).copy())
     def ao(s, P, N, dist=2.5, rays=48, ground=-1e9, gk=.6, eps=.012): return _ao(np.asarray(P, np.float32), np.asarray(N, np.float32), hemi(rays), dist, ground, gk, eps, *s.t)
+    def open(s, P, N, dist=.03, rays=48, eps=.001): return _open(np.asarray(P, np.float32), np.asarray(N, np.float32), hemi(rays), dist, eps, *s.t)
     def light(s, P, N, lights, samples=4, eps=.02, wrap=.15):
         """lights: [(x,y,z,r,g,b,届く距離,大きさ)]"""
         L = np.asarray(lights, np.float64).reshape(-1, 8)

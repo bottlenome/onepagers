@@ -34,10 +34,11 @@ export const FACE = {
 const LEG = [['legL', 'shinL', .088], ['shinL', 'footL', .070], ['legR', 'shinR', .088], ['shinR', 'footR', .070]], axis = new THREE.Vector3(), lq = new THREE.Quaternion(), tv = new THREE.Vector3(), tq = new THREE.Quaternion();
 const swing = (r, s) => { tv.subVectors(r.gp['shin' + s], r.gp['leg' + s]).applyQuaternion(tq.copy(r.gq.hips).invert()); return Math.atan2(tv.z, Math.max(-tv.y, .05)); };
 const lead = f => (r, pq) => { const a = f(swing(r, 'L'), swing(r, 'R')); axis.set(1, 0, 0).applyQuaternion(pq); return lq.setFromAxisAngle(axis, -a); };
+const LEGS = LEG.map(q => [...q, 0]);
 const CHAINS = [
-  { bones: ['skF1', 'skF2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => Math.max(l, r, 0) * .92) }, { bones: ['skB1', 'skB2'], par: 'hips', k: 4, d: 6, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => Math.min(l, r, 0) * .92) },
-  { bones: ['skL1', 'skL2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead(l => l * .55) }, { bones: ['skR1', 'skR2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => r * .55) },
-  ...['L', 'M', 'R'].map(s => ({ bones: ['cp' + s + 1, 'cp' + s + 2, 'cp' + s + 3], par: 'chest', k: .9, d: 3.2, g: 1, w: 1.1, tip: .52, hit: [['hips', 'chest', .165, 1], ...LEG.map(q => [...q, .72])] })),
+  { bones: ['skF1', 'skF2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEGS, lead: lead((l, r) => Math.max(l, r, 0) * .92) }, { bones: ['skB1', 'skB2'], par: 'hips', k: 4, d: 6, g: .9, tip: .34, hit: LEGS, lead: lead((l, r) => Math.min(l, r, 0) * .92) },
+  { bones: ['skL1', 'skL2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEGS, lead: lead(l => l * .55) }, { bones: ['skR1', 'skR2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEGS, lead: lead((l, r) => r * .55) },
+  ...['L', 'M', 'R'].map(s => ({ bones: ['cp' + s + 1, 'cp' + s + 2, 'cp' + s + 3], par: 'chest', k: .9, d: 3.2, g: 1, w: 1.1, tip: .52, hit: [['hips', 'chest', .165, 1], ...LEG.map(q => [...q, .92])] })),
   { bones: ['hrB1', 'hrB2', 'hrB3'], par: 'head', k: 4.5, d: 5, g: .55, w: .5, tip: .16, hit: [['chest', 'neck', .125]] }, { bones: ['hrL1', 'hrL2'], par: 'head', k: 6, d: 6, g: .5, w: .4, tip: .14, hit: [['chest', 'neck', .125]] }, { bones: ['hrR1', 'hrR2'], par: 'head', k: 6, d: 6, g: .5, w: .4, tip: .14, hit: [['chest', 'neck', .125]] },
 ];
 // しまった武器の置き場所: [骨, 位置, 回転(度)]

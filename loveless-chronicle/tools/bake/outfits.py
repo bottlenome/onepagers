@@ -53,12 +53,12 @@ def mage(f):
 @wear('priest', pal('#f3ede0', '#4a86ae', '#dcb45c', '#8a6a4a', '#d9d4c4', '#ffe6a0'))
 def priest(f):
     """白い長衣に青い前垂れ。肩に短い掛け布、腰に鈴"""
-    f.skin(neck=(.35, 1)); f.both(f._legskin, .30, .80); boots(f, .40, slot='main', layer='leather', cuff=.0, trim='trim', tone=.92, ease=((0, .003), (.3, .0035), (.40, .004)), sslot='leather', stone=.7)
+    f.skin(neck=(.35, 1)); f.both(f._legskin, .30, .56); boots(f, .40, slot='main', layer='leather', cuff=.0, trim='trim', tone=.92, ease=((0, .003), (.3, .0035), (.40, .004)), sslot='leather', stone=.7)
     K = f.skirt(1.06, hem(.17, .15, .13), (.225, .235, .245), l0=.004, n=10, amp=.024, slot='main', inner='sub', in_tone=1.0, nu=60, nv=13, m=26); K.band('b', .038, pat=6, pslot='trim', slot='sub'); K.band('b', .007)
     f.top(1.045, 1.43, [(1.0, .008), (1.09, .005), (1.25, .007), (1.42, .006)], lip='t', belt=18); S = lambda: f.sleeve(-.075, .90, eas((.10, .010), (.45, .012), (.70, .026), (.90, .046)), hang=.070, nv=15, nu=22, inner='sub', in_tone=1., lip='b', th=.003).band('b', .030, pat=6, pslot='trim', slot='sub').band('b', .006); f.both(S); f.both(f.sleeve, .60, .985, ((.6, .001), (.75, .004), (.985, .003)), slot='main', tone=.93, nv=7, lip='b')
     f.sash(1.065, .058, .003, slot='sub'); Q = f.panel(1.02, .22, .115, .155, 0, .008, nv=13, nu=8, slot='sub', wave=.003, m=3, amt=.5, point=.0); Q.band('b', .034, pat=8, pslot='sub', slot='trim'); Q.band('l', .009); Q.band('r', .009)
     B = f.panel(1.02, .24, .10, .14, 180, .008, nv=11, nu=6, slot='sub', wave=.003, m=3, amt=.5); B.band('l', .008); B.band('r', .008); B.band('b', .020)
-    st = lambda a: f.strap(path2(f, [(a*.70, 1.355), (a*.60, 1.32), (a*.52, 1.24), (a*.62, 1.13), (a*.62, 1.095)], .002), .046, .003, 0., slot='sub', n=16, pat=0); [st(a) for a in (34, -34)]          # 肩から下がる帯
+    st = lambda a: f.strap(path2(f, [(a*.60, 1.30), (a*.56, 1.27), (a*.52, 1.22), (a*.62, 1.13), (a*.62, 1.095)], .002), .046, .003, 0., slot='sub', n=16, pat=0); [st(a) for a in (34, -34)]          # 肩から下がる帯
     H = lambda a: (np.interp(np.abs(a), [0, 26, 60, 180], [1.285, 1.265, 1.25, 1.19]), 0*a+.235); P = f.poncho(H, .58, gap=.014, ge=.022, nu=52, nv=8, amp=.004, n=12, slot='main', in_slot='sub', in_tone=1., m=18, amt=.7); P.band('b', .024, pat=6, pslot='trim', slot='sub'); P.band('b', .006)
     f.collar(.046, .67, .004, .005, dy=-.008, slot='main', inner='main', open=12).band('t', .008); p, n = f.U(A([0.]), A([1.355]), .016); f.gem(p[0], n[0], .011, .011, .008, cut=10)
     for i in range(8): b = np.radians(i*45+22.5); f.plate(f.flat(p[0]+n[0]*.002, n[0], (np.sin(b), np.cos(b), 0)), [(-.0042, .013), (.0042, .013), (0, .030)], .003, .001, .03, slot='trim', w=f.one(p[0]))
@@ -87,7 +87,7 @@ def hood_down(f, slot, tone=1., s=1.):          # 背に落とした頭巾
 @wear('knight', pal('#3a5c9e', '#2b3040', '#dfba66', '#4e3a2e', '#c9d0dc', '#9fdcff'))
 def knight(f, cape=True):
     """青い外套と陣羽織の板金鎧"""
-    f.skin(neck=(.45, 1), hands=False); pants(f, .50, 'sub', .8, e=.004)
+    f.skin(neck=(.60, 1), hands=False); f.nape(slot='sub', tone=0.8); pants(f, .50, 'sub', .8, e=.004)
     f.top(.98, 1.42, [(1., .004), (1.4, .004)], slot='sub', tone=.85, lip='t', under=70); f.both(f.sleeve, .02, .78, ((0, .002), (.5, .006), (.78, .003)), slot='sub', tone=.85, lip='')
     K = f.skirt(1.03, hem(.60, .54, .58), (.215, .235, .215), l0=.003, n=9, amp=.020, a0=[(0, 26), (1, 40)], a1=[(0, 334), (1, 320)], slot='main', inner='sub', nu=52, nv=12, m=20); K.band('b', .032, pat=3); K.band('l', .012); K.band('r', .012)
     P = f.panel(1.03, .50, .104, .124, 0, .005, nv=11, nu=6, slot='main', wave=.003, m=3, amt=.5, point=.045); P.band('b', .012); P.band('l', .009); P.band('r', .009)
@@ -131,7 +131,7 @@ def archmage(f):
     T = f.top(1.04, neckv(1.24, 1.43, 44, 1.2), [(1.0, .010), (1.09, .006), (1.25, .009), (1.42, .010)], a0=[(1.03, 16), (1.2, 12), (1.3, 12)], a1=[(1.03, 344), (1.2, 348), (1.3, 348)], lip='tlr', belt=14); T.band('l', .018, pat=2, pslot='sub'); T.band('r', .018, pat=2, pslot='sub')
     f.both(lambda: f.sleeve(-.075, .94, eas((.10, .011), (.42, .013), (.66, .036), (.94, .078)), hang=.150, nv=17, nu=24, inner='sub', in_tone=.95, lip='b', th=.003).band('b', .034, pat=7, pslot='trim', slot='main', tone=.62).band('b', .007))
     f.sash(1.060, .072, .003, slot='sub', tone=.85); f.strap(lambda t: f.U(t*360-180, 1.082+0*t, .002), .012, .003, 0., slot='trim', layer='metal', n=44, closed=True); f.strap(lambda t: f.U(t*360-180, 1.036+0*t, .002), .012, .003, 0., slot='trim', layer='metal', n=44, closed=True); p, n = f.U(A([0.]), A([1.06]), .004); f.gem(p[0], n[0], .020, .024, .012, em=.6, cut=10)
-    f.collar(.105, .575, .006, .060, open=38, slot='main', inner='sub', in_tone=.95, back=1.35, nv=8, nu=36, pw=1.7).band('t', .010); Q = f.poncho(lambda a: (np.interp(np.abs(a), [0, 24, 60, 180], [1.315, 1.29, 1.27, 1.21]), 0*a+.16), .57, gap=.016, ge=.026, nu=48, nv=7, a0=16, a1=344, slot='trim', tone=.66, in_slot='sub', ink=None, amp=.0, pat=0); Q.band('b', .020, pat=7, pslot='trim', slot='main', tone=.62); Q.band('b', .006); Q.band('l', .010); Q.band('r', .010)
+    f.collar(.105, .575, .006, .060, bk=.018, open=38, slot='main', inner='sub', in_tone=.95, back=1.35, nv=8, nu=36, pw=1.7).band('t', .010); Q = f.poncho(lambda a: (np.interp(np.abs(a), [0, 24, 60, 180], [1.315, 1.29, 1.27, 1.21]), 0*a+.16), .57, gap=.016, ge=.026, nu=48, nv=7, a0=16, a1=344, slot='trim', tone=.66, in_slot='sub', ink=None, amp=.0, pat=0); Q.band('b', .020, pat=7, pslot='trim', slot='main', tone=.62); Q.band('b', .006); Q.band('l', .010); Q.band('r', .010)
     p, n = f.U(A([0.]), A([1.335]), .012); f.gem(p[0], n[0], .014, .020, .010, em=.7); f.strap(path2(f, [(-17, 1.33), (0, 1.302), (17, 1.33)], .016), .006, .003, n=12, slot='trim', layer='metal')
     def quills():               # 羽根ペンの扇
         b = f.S0+f.an*.052*f.ka+A((-.018, .008, -.030)); w = f.mixw(chest=.35, clavL=.65)
@@ -142,7 +142,7 @@ def archmage(f):
 @wear('paladin', pal('#f4eee2', '#5488c0', '#e6b95e', '#7c5a3e', '#ece9e2', '#ffeeb0'))
 def paladin(f):
     """白と金の鎧。左肩に紙の翼、背に光の輪"""
-    f.skin(neck=(.45, 1), hands=False); pants(f, .50, 'sub', .55, e=.004)
+    f.skin(neck=(.60, 1), hands=False); f.nape(slot='sub', tone=0.9); pants(f, .50, 'sub', .55, e=.004)
     f.top(.98, 1.42, .004, slot='sub', tone=.55, lip='t', under=70); f.both(f.sleeve, .02, .78, ((0, .002), (.5, .006), (.78, .003)), slot='sub', tone=.55, lip='')
     K = f.skirt(1.04, hem(.50, .60, .36), (.215, .235, .265), l0=.003, n=9, amp=.022, a0=[(0, 24), (1, 34)], a1=[(0, 336), (1, 326)], slot='main', inner='sub', in_tone=1., nu=52, nv=12, m=22); K.band('b', .030, pat=6, pslot='trim', slot='sub'); K.band('b', .007); K.band('l', .012); K.band('r', .012)
     P = f.panel(1.03, .42, .100, .125, 0, .006, nv=11, nu=6, slot='sub', wave=.003, m=3, amt=.5, point=.045); P.band('b', .012); P.band('l', .009); P.band('r', .009); q, n = f.HW(A([0.]), A([.70])), 0; c = A((0, .70*f.h, float(q[0])-.008+.012)); w = f.one(c, f.wk)
@@ -166,9 +166,9 @@ def paladin(f):
 @wear('ninja', pal('#353b5c', '#a83a44', '#cbb88c', '#453832', '#9aa0ae', '#b6e8ff'))
 def ninja(f):
     """打ち合わせの上衣と、すその締まった袴。長い赤い襟巻きが二すじ流れる"""
-    f.skin(neck=(.35, 1), arm=(.05, .72), hands=False); f.both(f.trouser, .37, 1.04, ((.37, .002), (.41, .012), (.52, .030), (.70, .026), (.90, .010), (1.05, .003)), slot='main', tone=.84, stack=1.6, amt=1.25)
+    f.skin(neck=(.46, 1), arm=(.27, .72), hands=False); f.both(f.trouser, .37, 1.04, ((.37, .002), (.41, .012), (.52, .030), (.70, .026), (.90, .010), (1.05, .003)), slot='main', tone=.84, stack=1.6, amt=1.25)
     f.both(lambda: f.boot(.41, slot='sub', layer='cloth', tone=.62, cuff=0, wrinkle=.3, ease=((0, .0025), (.1, .003), (.41, .005)), sslot='leather', extra=lambda K: [K.line([(-20, .12+.030*i), (180, .132+.030*i), (380, .15+.030*i)], .0020, -.0018) for i in range(10)])); f.both(lambda: [f.strap(lambda t: f.G(t*360+30, 0*t+y, .0058), .012, .0025, 0., slot='trim', layer='cloth', n=18, closed=True, weight=f.wl, tone=.9) for y in (.375, .135)])
-    f.top(1.0, 1.42, .003, slot='leather', layer='cloth', tone=.7, lip='t', under=60, pat=25); f.both(lambda: f.sleeve(-.05, .30, ((-.05, .001), (.3, .003)), nv=8, slot='leather', layer='cloth', tone=.7, lip='b', pat=25, ink=None))
+    f.top(1.0, 1.42, .003, slot='leather', layer='cloth', tone=.7, lip='t', under=60, pat=25); f.both(lambda: f.sleeve(-.05, .30, ((-.05, -.016), (.04, .001), (.3, .003)), nv=8, slot='leather', layer='cloth', tone=.7, lip='b', pat=25, ink=None))
     W1 = f.top(1.02, lambda a: np.interp((A(a)+180) % 360-180, [-180, -60, -34, 0, 34, 60, 180], [1.42, 1.42, 1.38, 1.26, 1.14, 1.10, 1.10]), [(1.0, .009), (1.09, .006), (1.42, .007)], lift=lambda a, v: -.0055*ss(-2, 12, a)*(np.abs(a) < 90), a0=-180, a1=56, slot='main', lip='tr', belt=8); W2 = f.top(1.02, lambda a: np.interp((A(a)+180) % 360-180, [-180, -60, -34, 0, 34, 60, 180], [1.42, 1.10, 1.14, 1.26, 1.38, 1.42, 1.42]), [(1.0, .013), (1.09, .010), (1.42, .010)], a0=-56, a1=180, slot='main', lip='tl', belt=8)
     [x.band('t', .020, slot='trim', th=.0035) for x in (W1, W2)]; f.both(lambda: f.sleeve(-.075, .14, ((-.075, -.012), (-.02, .0), (.05, .009), (.14, .012)), nv=6, nu=18, slot='main', lip='b', amt=.5).band('b', .012, slot='trim'))
     f.sash(1.055, .085, .004, slot='sub', tone=.95, amt=1.2); f.strap(lambda t: f.U(t*360-180, 1.055+0*t, .002), .012, .003, 0., slot='trim', layer='cloth', n=44, closed=True); f.bow(*[x[0] for x in f.U(A([168.]), A([1.055]), .010)], L=.060, w=.050, slot='sub', tails=.20, tw=.040, droop=.4, z=-.03)
@@ -198,7 +198,7 @@ def sage(f):
 @wear('rune_knight', pal('#37506c', '#7c3040', '#cdd3de', '#3c332f', '#727e90', '#62ecff'))
 def rune_knight(f):
     """左右の違う鎧。左腕の大きな籠手と、鎧を走る光る文字"""
-    f.skin(neck=(.45, 1), hands=False); pants(f, .50, 'main', .55, e=.005)
+    f.skin(neck=(.60, 1), hands=False); f.nape(slot='main', tone=0.5); pants(f, .50, 'main', .55, e=.005)
     f.top(.98, 1.42, .004, slot='main', tone=.5, lip='t', under=70); f.both(f.sleeve, .02, .80, ((0, .002), (.5, .006), (.8, .003)), slot='main', tone=.5, lip='')
     rag = lambda y, k=.05: (lambda a: y+k*np.abs(((A(a)/23) % 2)-1)+.03*np.sin(D2(A(a)*3)))
     K = f.skirt(1.04, lambda a: np.interp(A(a) % 360, [20, 90, 180, 260, 330], [.72, .56, .44, .56, .80])+.045*np.abs(((A(a)/19) % 2)-1), (.205, .225, .250), l0=.003, n=9, amp=.022, a0=[(0, 20), (1, 28)], a1=[(0, 340), (1, 322)], slot='sub', inner='sub', in_tone=.6, nu=64, nv=11, m=20)
@@ -207,10 +207,10 @@ def rune_knight(f):
     glow = lambda P, w=.0048, l=.0072, W=None, n=16: f.strap(P if callable(P) else path2(f, P, l), w, .0012, 0., slot='glow', layer='none', gloss=0., em=.95, n=n, weight=W)
     glow([(0, 1.33), (0, 1.20), (0, 1.09)]); [glow([(0, 1.255), (sd*16, 1.225), (sd*24, 1.17), (sd*20, 1.11)]) for sd in (1, -1)]; [glow([(sd*30, 1.31), (sd*44, 1.26), (sd*40, 1.18)], .0035) for sd in (1, -1)]; p, n = f.U(A([0.]), A([1.255]), .004); f.gem(p[0], n[0], .013, .017, .008, em=.9)
     f.onside(1, tassets, f, 50, 1.012, 3, .072); f.onside(-1, tassets, f, 58, 1.008, 2, .056)
-    f.belt(1.045, .034); f.onside(1, lambda: (f.pauldron(.112, 3, r=.082, bulge=.018, tuck=.026, th=.0045), [f.blade(f.cup(.012, .082*f.ka**.75, .060*f.ka**.75, .018)(A([x]), A([.030]), A([.004]))[0][0], A((.45, .80, z_)), A((-.6, .5, 0)), L, .052, 'leaf', slot='metal', layer='metal', gloss=.9, weight=f.shw, nu=2, nv=5, ink=None, fold=.45, bend=-.35, th=.007, rib=0) for x, z_, L in ((-.038, -.55, .13), (0, 0, .17), (.038, .45, .13))])); f.onside(-1, f.pauldron, .080, 2, r=.066)
+    f.belt(1.045, .034); f.onside(1, lambda: (f.pauldron(.112, 3, r=.082, bulge=.018, tuck=.026, th=.0045), [f.blade(f.cup(.012, .082*f.ka**.75, .060*f.ka**.75, .018)(A([x]), A([.030]), A([.004]))[0][0], A((dx, 1., -.12)), A((-.30, .10, 1)), L, .058, 'leaf', slot=sl, layer='metal' if sl == 'metal' else 'none', gloss=.9, em=0 if sl == 'metal' else .55, weight=f.shw, nu=2, nv=5, ink=None, fold=.30, bend=.25, th=.009, rib=0) for x, dx, L, sl in ((-.030, .25, .20, 'metal'), (-.004, .62, .25, 'metal'), (.022, 1.05, .20, 'metal'), (-.016, .45, .15, 'glow'), (.010, .85, .14, 'glow'))])); f.onside(-1, f.pauldron, .080, 2, r=.066)
     def big():
         G = gauntlet(f, big=1.55, t0=.56); S = f.armS(0, .74, .020); f.rimplate(S, [(-.040, .095), (0, .125), (.040, .095), (.044, 0), (.030, -.080), (0, -.100), (-.030, -.080), (-.044, 0)], rim=.005, slot='main', layer='metal', gloss=.7, w=lambda p: f.wa(f.armt(p)), dome=.008); W = lambda p: f.wa(f.armt(p)); q = lambda P: (lambda t: S(np.interp(t, np.linspace(0, 1, len(P)), [a[0] for a in P]), np.interp(t, np.linspace(0, 1, len(P)), [a[1] for a in P]), 0*t+.0125)); glow(q([(0, .095), (0, .02), (0, -.07)]), .0045, W=W); [glow(q([(0, y), (sd*.016, y-.012), (sd*.026, y+.006)]), .0035, W=W, n=6) for y in (.055, .015, -.025) for sd in (1, -1)]
-        for i in range(3): p, n = f.M(A([0.]), A([.60+.07*i]), .030); f.blade(p[0], f.an*.75-f.ad*.65, f.ad, .100-.018*i, .044, 'leaf', slot='metal', layer='metal', gloss=.9, weight=W, nu=2, nv=4, ink=None, fold=.45, th=.007)
+        for i in range(3): p, n = f.M(A([0.]), A([.60+.07*i]), .030); f.blade(p[0], f.an*.85-f.ad*.60, A((0, 0, 1.)), .135-.022*i, .050, 'leaf', slot='metal', layer='metal', gloss=.9, weight=W, nu=2, nv=4, ink=None, fold=.30, th=.008, bend=.2); f.blade(p[0]+f.ad*.012+A((0, 0, .004)), f.an*.8-f.ad*.65, A((0, 0, 1.)), .080-.012*i, .026, 'leaf', slot='glow', layer='none', em=.55, weight=W, nu=2, nv=3, ink=None, fold=.3, bend=.2)
     f.onside(1, big); f.onside(-1, gauntlet, f, tone=.92); f.collar(.056, .665, .010, .022, dy=-.010, slot='metal', layer='metal', inner='main', in_tone=.5, gloss=.9).band('t', .008, layer='metal', gloss=.9)
     C = f.cape(.34, (100, 168), 1.408, .016, w1=(.36, .10), n=6, amp=.026, slot='sub', in_slot='sub', in_tone=.6, nu=26, nv=17, cut=lambda u: .16*(u < 0)*np.abs(u)+.055*np.abs(((u*7) % 2)-1), m=14)
 
@@ -306,7 +306,7 @@ def sion(f):
 @wear('heath', pal('#7a5a88', '#4a4048', '#b0834a', '#4a3a34', '#8a7a6e', '#d9b2ff'), 'C')
 def heath(f):
     """百年待った騎士。錆びた全身鎧に、ヒースの花が根づいている"""
-    f.skin(neck=(.30, .9), hands=False); pants(f, .50, 'sub', .7, e=.005); f.top(.98, 1.42, .005, slot='sub', tone=.6, lip='t', under=70); f.both(f.sleeve, .02, .80, ((0, .003), (.5, .008), (.8, .004)), slot='sub', tone=.6, lip='')
+    pants(f, .50, 'sub', .7, e=.005); f.top(.98, 1.42, .005, slot='sub', tone=.6, lip='t', under=70); f.collar(.075, .60, .004, .003, slot='sub', tone=.55); f.both(f.sleeve, .02, .80, ((0, .003), (.5, .008), (.8, .004)), slot='sub', tone=.6, lip='')
     K = f.skirt(1.04, torn(.46, .11, 22, 4), (.270, .285, .290), l0=.003, n=9, amp=.026, a0=[(0, 16), (1, 28)], a1=[(0, 344), (1, 332)], slot='main', inner='sub', in_tone=.7, nu=62, nv=11, m=16, tone=.86)
     plates(f, 'metal', 'trim', tone=.88); cuirass(f, neckv(1.345, 1.425, 46, 1.6), rslot='trim', tone=.90, etch=False, ridge=.012, k=1.25); f.both(tassets, f, 52, 1.010, 4, .078, tone=.9); f.belt(1.045, .046, l=.003, size=1.5, tone=.8)
     f.both(lambda: f.pauldron(.122, 4, r=.094, bulge=.022, tuck=.030, th=.005, tone=.9, ridge=.006)); f.both(gauntlet, f, tone=.88, big=1.35); f.collar(.075, .640, .012, .030, slot='metal', layer='metal', inner='sub', in_tone=.5, gloss=.8, dy=-.014, tone=.9).band('t', .010, layer='metal', gloss=.8)
@@ -425,14 +425,13 @@ def king(f):
     C = f.skirt(1.055, hem(.08, .07, .06), (.250, .270, .290), l0=.006, n=10, amp=.026, a0=[(0, 18), (1, 38)], a1=[(0, 342), (1, 322)], slot='main', inner='sub', in_tone=.8, nu=58, nv=13, m=24, pat=23, pslot='trim', pk=.42); C.band('l', .030, slot='sub', tone=1.0); C.band('r', .030, slot='sub', tone=1.0); C.band('b', .040, slot='sub', tone=1.0)
     T = f.top(1.04, neckv(1.20, 1.43, 46, 1.2), [(1.0, .011), (1.09, .008), (1.25, .010), (1.42, .010)], a0=[(1.03, 18), (1.2, 13), (1.3, 13)], a1=[(1.03, 342), (1.2, 347), (1.3, 347)], lip='tlr', belt=14, pat=23, pslot='trim', pk=.42); T.band('l', .016); T.band('r', .016); f.both(lambda: f.sleeve(-.075, .92, eas((.10, .011), (.45, .014), (.68, .030), (.92, .056)), hang=.09, nv=16, nu=22, slot='main', inner='sub', in_tone=.9, lip='b', pat=23, pslot='trim', pk=.42).band('b', .036, slot='sub')); f.both(f.sleeve, .60, .985, ((.60, .001), (.75, .004), (.985, .003)), slot='trim', tone=.9, nv=7, lip='b')
     f.sash(1.058, .050, .003, slot='trim', tone=.95); p, n = f.U(A([0.]), A([1.058]), .004); f.gem(p[0], n[0], .018, .018, .011, slot='main', em=.05, cut=10); C2 = f.cape(.05, 104, 1.405, .018, w1=.44, n=7, slot='main', in_slot='sub', in_tone=.9, amp=.026, nv=17, back=.22); C2.band('b', .050, slot='sub'); C2.band('l', .036, slot='sub'); C2.band('r', .036, slot='sub')
-    wh = dict(slot='raw', tone=A((.93, .91, .87)), weight=f.wt); f.fur(lambda t: f.U(-176+352*t, 1.385+.020*np.cos(D2(-176+352*t))-.045*np.exp(-((np.abs(-176+352*t))/34)**2), .018), .040, 70, .050, rows=3, **wh)
-    for i in range(18): a = -170+340*(i+.5)/18; q, m = f.U(A([a]), A([1.352+.020*np.cos(D2(a))-.045*np.exp(-(abs(a)/34)**2)]), .058); f.blade(q[0], (0, -1, 0), m[0], .024, .009, 'leaf', slot='raw', tone=A((.16, .14, .16)), weight=f.wt, nu=2, nv=3, ink=None)
+    wh = dict(slot='raw', tone=A((.93, .91, .87)), weight=f.wt); f.fur(lambda t: f.U(-176+352*t, 1.385+.020*np.cos(D2(-176+352*t))-.045*np.exp(-((np.abs(-176+352*t))/34)**2), .018), .040, 70, .050, rows=4, spots=5, spread=1.5, **wh)
     f.strap(path2(f, [(-58, 1.385), (-30, 1.29), (0, 1.245), (30, 1.29), (58, 1.385)], .050), .014, .005, n=22, slot='trim', layer='metal', weight=f.wt); p, n = f.U(A([0.]), A([1.235]), .034); f.gem(p[0], n[0], .017, .021, .011, slot='main', em=.05, cut=10)
 
 @wear('scholar', pal('#5b5470', '#e6dcc2', '#b98e4a', '#5a4030', '#c9b27a', '#ffe6a0'), 'AB')
 def scholar(f):
     """学者の長衣。胸に二すじの白い帯、腰に本と巻物"""
-    f.skin(neck=(.35, 1)); pants(f, .20, 'leather', .8, e=.006); boots(f, .28, slot='leather', cuff=0, trim=None, tone=.8, ease=((0, .003), (.28, .005))); shirt(f, 'sub', .97, .005); I = f.skirt(1.045, hem(.42, .40, .38), (.198, .208, .214), l0=.003, slot='sub', n=9, amp=.016, inner='sub', in_tone=.7, nu=46, nv=8, m=16); I.band('b', .016, slot='trim')
+    f.skin(neck=(.35, 1)); pants(f, .20, 'leather', .8, e=.006); boots(f, .28, slot='leather', cuff=0, trim=None, tone=.8, ease=((0, .003), (.28, .005))); shirt(f, 'sub', .97, .005, fr=38); I = f.skirt(1.045, hem(.42, .40, .38), (.198, .208, .214), l0=.003, slot='sub', n=9, amp=.016, inner='sub', in_tone=.7, nu=46, nv=8, m=16); I.band('b', .016, slot='trim')
     C = f.skirt(1.05, hem(.22, .19, .17), (.228, .242, .256), l0=.005, n=9, amp=.024, a0=[(0, 20), (1, 38)], a1=[(0, 340), (1, 322)], in_slot='trim', in_tone=.7, nu=54, nv=12, m=22); C.band('b', .024, slot='trim'); T = f.top(1.035, neckv(1.16, 1.43, 54, 1.1), [(1.0, .012), (1.09, .009), (1.25, .011), (1.42, .010)], a0=[(1.03, 22), (1.2, 17), (1.35, 16)], a1=[(1.03, 338), (1.2, 343), (1.35, 344)], lip='tlr', belt=14)
     for S in (C, T): [S.band(e, .034, slot='sub', tone=1.0) for e in 'lr']; [S.band(e, .008) for e in 'lr']
     f.both(lambda: f.sleeve(-.075, .88, eas((.10, .012), (.45, .015), (.66, .030), (.88, .050)), hang=.085, nv=15, nu=22, slot='main', inner='trim', in_tone=.7, lip='b').band('b', .024, slot='trim')); f.sash(1.045, .044, .004, slot='trim', tone=.85); f.collar(.040, .668, .004, .008, dy=-.008, slot='sub', inner='sub', open=16); p, n = f.U(A([0.]), A([1.385]), .012); f.bow(p[0], n[0], L=.034, w=.026, slot='trim', tails=.065, tw=.018, droop=.3, weight=f.one(p[0]))

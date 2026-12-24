@@ -36,7 +36,7 @@ def hat_mage(f):
     ln = lambda z: .058+.26*z; c = lambda G, a, t: G
     def brim(G, a, t): x, z = G[..., 0], G[..., 2]; u = 1-t; G[..., 1] = ln(z)+.004+u*(.012*np.cos(D2(a*2+25))-.030*(1-.55*np.cos(D2(a)))+.011*np.sin(D2(a*3+40)))-u*u*.012; return G
     B = f.rev([(.235, 0), (.205, 0), (.168, 0), (.132, 0), (.1135, 0)], 40, fn=brim, slot='main', inner='sub', in_tone=.95, lip='b', th=.004, out=(0, -.5, -.012)); B.band('b', .012, slot='trim')
-    P = A([(0, .060, -.013), (0, .100, -.016), (0, .145, -.024), (.004, .195, -.044), (.014, .238, -.080), (.030, .262, -.128), (.046, .258, -.176), (.056, .232, -.212)]); r = [.1105, .1020, .0850, .0640, .0440, .0270, .0150, .0050]; n = 17; t = np.linspace(0, 1, n); T = np.linspace(0, 1, len(P)); Q = np.stack([CubicSpline(T, P[:, j])(t) for j in range(3)], 1); R = np.interp(t, T, r); tg = unit(np.gradient(Q, axis=0)); X = unit(np.cross(tg, (0, 0, 1.))*A((-1, -1, -1))); X = unit(np.where((X*A((1, 0, 0))).sum(1, keepdims=True) < 0, -X, X)); Z = np.cross(X, tg); a = D2(np.linspace(-180, 180, 37)); crease = 1+.055*np.abs(((t*7.5) % 2)-1)*ss(.12, .3, t)*ss(1, .85, t); G = Q[:, None]+X[:, None]*(np.sin(a)[None, :, None]*(R*crease)[:, None, None]*.90)+Z[:, None]*(np.cos(a)[None, :, None]*(R*crease)[:, None, None]); G[0, :, 1] = ln(G[0, :, 2])+.004; f.sheet(G, True, f.wt, slot='main', solid=False, lip='', out=(0, .10, -.02), ink=None)
+    P = A([(0, .060, -.013), (0, .100, -.016), (0, .145, -.024), (-.006, .192, -.036), (-.030, .236, -.056), (-.074, .262, -.078), (-.120, .256, -.098), (-.152, .226, -.112)]); r = [.1105, .1020, .0850, .0650, .0460, .0300, .0170, .0050]; n = 17; t = np.linspace(0, 1, n); T = np.linspace(0, 1, len(P)); Q = np.stack([CubicSpline(T, P[:, j])(t) for j in range(3)], 1); R = np.interp(t, T, r); tg = unit(np.gradient(Q, axis=0)); X = [A((1., 0, 0))]; [X.append(unit(X[-1]-tg[i]*(X[-1] @ tg[i]))) for i in range(1, n)]; X = A(X); Z = np.cross(X, tg); a = D2(np.linspace(-180, 180, 37)); crease = 1+.10*(np.abs(((t*7.5) % 2)-1)-.5)*ss(.16, .34, t)*ss(1, .85, t); G = Q[:, None]+X[:, None]*(np.sin(a)[None, :, None]*(R*crease)[:, None, None]*.90)+Z[:, None]*(np.cos(a)[None, :, None]*(R*crease)[:, None, None]); G[0, :, 1] = ln(G[0, :, 2])+.004; f.sheet(G, True, f.wt, slot='main', solid=False, lip='', out=(0, .10, -.02), ink=None)
     f.strap(lambda q: (lambda aa: (np.stack([np.sin(aa)*.1015, ln(-.012+np.cos(aa)*.1125)+.020, -.012+np.cos(aa)*.1125], -1), unit(np.stack([np.sin(aa), 0*aa+.25, np.cos(aa)], -1))))(q*TAU), .030, .003, .0008, slot='sub', layer='cloth', n=41, closed=True, weight=f.wt, pat=8, pslot='trim'); p = A((.054, ln(.080)+.021, .086)); n_ = unit(A((.55, .2, .8))); f.gem(p, n_, .013, .016, .009, em=.5)
     f.blade(p+A((.012, -.002, -.010)), (.55, .75, -.65), (.9, .1, .35), .190, .046, 'feather', slot='sub', bend=-.6, nu=4, nv=9, fold=.1, ink=None); f.blade(p+A((.014, -.006, -.014)), (.75, .50, -.75), (.8, .3, .3), .140, .036, 'feather', slot='trim', bend=-.5, nu=4, nv=8, fold=.1, ink=None)
     e = P[-1]; f.tube([e, e+A((.004, -.030, -.006)), e+A((.004, -.058, -.004))], .0016, 'trim', 'metal', k=4, gloss=.9); o = e+A((.004, -.078, -.004))
@@ -44,13 +44,13 @@ def hat_mage(f):
 
 @gear(cut=(.060, .22, 1.07, .03))
 def cap_priest(f):
-    """金の日輪をつけた白い帽子。うしろに二すじの帯"""
-    ln = lambda a: .066+.020*np.cos(D2(a)); w = lambda G, a, t: np.stack([G[..., 0], G[..., 1]+ln(a)*(1-t)*1.+.0*a, G[..., 2]-.012*t], -1)
-    B = f.rev([(.1100, .0), (.1110, .016), (.1150, .046), (.1210, .080), (.1235, .100), (.1160, .112), (.085, .119), (.045, .122), (.001, .123)], 40, sx=.905, fn=lambda G, a, t: np.stack([G[..., 0], G[..., 1]+ln(a)*(1-.35*t)+.010*np.cos(D2(a*4))*ss(.35, .55, t)*ss(1, .7, t), G[..., 2]-.010*t], -1), slot='main', lip='b', th=.004, out=(0, .08, -.012), inner=None); B.band('b', .034, slot='sub', pat=6, pslot='trim'); B.band('b', .006, slot='trim'); 
-    f.strap(lambda q: (lambda aa: (np.stack([np.sin(D2(aa))*.1125*.905, .036+ln(aa), -.012+np.cos(D2(aa))*.1125], -1), unit(np.stack([np.sin(D2(aa)), 0*aa+.05, np.cos(D2(aa))], -1))))(q*360-180), .006, .003, .0008, slot='trim', layer='metal', n=41, closed=True, weight=f.wt)
-    p = A((0, .140, .1080)); n = unit(A((0, .05, 1)))
-    for i in range(12): b = i*TAU/12; f.blade(p, (np.sin(b), np.cos(b), 0), n, .036 if i % 3 == 0 else .024, .010, 'leaf', slot='trim', layer='metal', gloss=.9, nu=2, nv=3, ink=None, fold=.2)
-    f.gem(p+n*.001, n, .011, .011, .008, em=.4)
+    """前とうしろが高くとがる白い帽子。金の日輪と、うしろの二すじの帯"""
+    ln = lambda a: .064+.018*np.cos(D2(a)); a = np.linspace(-180, 180, 49); nv = 9; t = np.linspace(0, 1, nv); aa, tt = np.meshgrid(a, t); c, s_ = np.cos(D2(aa)), np.sin(D2(aa)); pk = np.abs(c)**1.5*np.exp(-(np.abs(s_)/.80)**4); H = .062+np.where(c > 0, .100, .078)*pk; R = 1+.10*np.sin(np.pi*np.minimum(tt*1.1, 1))-.10*tt**2; dz = np.where(c > 0, 1-.50*tt**1.6, 1-.55*tt**1.6); sx = 1-.18*tt**2; G = np.stack([s_*.1015*R*sx, ln(aa)+H*tt, -.012+c*.1115*R*dz], -1)
+    S = f.sheet(G, True, f.wt, slot='main', inner='sub', in_tone=.8, lip='bt', th=.003, out=(0, .08, -.012), ink=None, solid=False); S.band('t', .0065, slot='trim', layer='metal', gloss=.9); S.band('b', .032, slot='sub', pat=6, pslot='trim'); S.band('b', .005, slot='trim')
+    top = G[-1]; fl = np.stack([top*A((.97, 1, .97))-A((0, .010, 0)), np.stack([top[:, 0]*.45, np.full(49, ln(90.)+.052), -.012+(top[:, 2]+.012)*.30], -1)]); f.sheet(fl, True, f.wt, slot='sub', lip='', out=(0, 0, -.012), ink=None, solid=False, tone=.8); f.dome(lambda a: .115+.0*a, 1.02, nu=24, nv=4, slot='sub', lip='', tone=.75)
+    p = A((0, ln(0.)+.082, -.012+.1115*1.045*(1-.5*.50**1.6)+.0035)); n = unit(A((0, .26, 1)))
+    for i in range(12): b = i*TAU/12; f.blade(p, (np.sin(b), np.cos(b), 0), n, .034 if i % 3 == 0 else .022, .0095, 'leaf', slot='trim', layer='metal', gloss=.9, nu=2, nv=3, ink=None, fold=.2)
+    f.gem(p+n*.001, n, .0105, .0105, .008, em=.4)
     for sd in (1, -1): t = np.linspace(1, 0, 8); u = np.linspace(-1, 1, 4); uu, tt = np.meshgrid(u, t); G = np.stack([sd*(.026+.016*tt)+uu*.0165*(1+.35*tt), .062-.215*tt, -.128-.012*np.sin(tt*2.6)-.006*uu*uu], -1); S = f.sheet(G, False, f.wt, slot='sub', inner='sub', lip='blr', th=.002, out=(0, 0, 0), ink=None, solid=False); S.band('b', .022, slot='trim', pat=6, pslot='sub'); S.band('l', .004); S.band('r', .004)
 
 @gear(cut=(.045, .30, 1.20, .05))
@@ -58,7 +58,7 @@ def circlet(f):
     """細い金の輪。ひたいに雫の石"""
     y = lambda a: .046+.034*np.cos(D2(a)); f.ring(y, 1.225, .0085, .0032, slot='trim', layer='metal', gloss=.95, n=49); p, n = f.Y(A([0.]), A([.076]), 1.235); p, n = p[0], n[0]; f.gem(p+n*.001, n, .0085, .0125, .008, em=.5); [f.blade(p, (sd*1., q, 0), n, L, .012, 'leaf', slot='trim', layer='metal', gloss=.95, nu=2, nv=5, ink=None, fold=.2, bend=.5) for sd in (1, -1) for q, L in ((.32, .046), (-.12, .034), (.75, .030))]; f.stud(p-A((0, .019, -.001)), n, .0035, .003, slot='trim'); q, m = f.Y(A([0.]), A([.046]), 1.25); f.gem(q[0]+A((0, .004, .002)), m[0], .0042, .0062, .005, em=.5)
 
-def shell(f, tone=1., slot='metal', rslot='trim', k=1.20, plume=None, eyes=True):          # 面頬つきの兜
+def shell(f, tone=1., slot='metal', rslot='trim', k=1.20, plume=None, eyes=True, neck=1.):          # 面頬つきの兜
     kw = dict(layer='metal', gloss=.9); D = f.dome(lambda a: .040-.085*ss(70, 118, np.abs(a)), k, nu=40, nv=10, slot=slot, tone=tone, lip='b', th=.004, **kw); D.band('b', .009, slot=rslot, **kw)
     t = np.linspace(0, 1, 17); q = lambda t: 62-128*t
     f.strap(lambda t: (lambda e: f.E(np.where(e <= 90, 0., 180.), np.where(e <= 90, e, 180-e), k))(30+128*t), .020, .0075, .0, slot=rslot, layer='metal', gloss=.9, n=18, weight=f.wt)          # 中央の稜
@@ -73,9 +73,14 @@ def shell(f, tone=1., slot='metal', rslot='trim', k=1.20, plume=None, eyes=True)
         p, n = f.Y(A([sd*86.]), A([.018]), k*1.03); f.stud(p[0], n[0], .013, .007, slot=rslot, tone=1.05)
         if eyes: q, m = f.Y(A([sd*20.]), A([.0015]), 1.105); f.blade(q[0]-A((sd*.017, .0015, 0)), (sd, .16, 0), m[0], .034, .0085, 'leaf', slot='glow', layer='none', em=1., nu=2, nv=4, ink=None)
     for i in range(3): y0 = -.050-.022*i; a = np.linspace(82, 278, 21); t = np.linspace(0, 1, 3); aa, tt = np.meshgrid(a, t); yy = y0-.030+.034*tt; rr = 1+.05*i+.10*(1-tt)*(-np.cos(D2(aa))*.6+.4); m = np.sqrt(np.clip(1-((y0+.04-.024)/(R0[1]*k*1.5))**2, .2, 1)); G = np.stack([np.sin(D2(aa))*R0[0]*k*m*rr, yy, C0[2]+np.cos(D2(aa))*R0[2]*k*m*rr], -1); S = f.sheet(G, False, f.wt, slot=slot, tone=tone*.95, lip='blr', th=.003, out=(0, y0, -.012), ink=None, solid=False, inner=slot, in_tone=.5, **kw); S.band('b', .005, slot=rslot, **kw)          # うなじの重ね板
-    if plume:
-        rg = np.random.default_rng(4)
-        for i in range(13): t = i/12; e = 52+92*t; q, n = f.E(A([0. if e <= 90 else 180.]), A([e if e <= 90 else 180-e]), k*1.045); L = .150+.075*np.sin(np.pi*min(t*.8+.25, 1)); d = unit(n[0]*.85+A((0, .25, -.85))); [f.blade(q[0]+A((x, 0, 0)), unit(d+A((x*9, 0, rg.uniform(-.1, .1)))), unit(A((1 if x >= 0 else -1, .25, 0))), L*(1 if x == 0 else .88), .052, 'feather', slot=plume, bend=-1.25*(1 if x >= 0 else 1), curl=-.28, nu=2, nv=7, fold=.18, ink=None, tone=1.08-.03*(i % 3)) for x in ((0, .006, -.006) if i % 2 == 0 else (.004, -.004))]
+    if plume:                      # 稜にそって立ち、うしろへ流れる房
+        rg = np.random.default_rng(4); m = 15
+        for i in range(m):
+            t = i/(m-1); e = 58+104*t; q, n = f.E(A([0. if e <= 90 else 180.]), A([e if e <= 90 else 180-e]), k*1.04); L = .120+.130*np.sin(np.pi*min(t*.62+.22, 1)); d = unit(n[0]*(1-.35*t)+A((0, .30, -.55-.5*t)))
+            for x in (0, .010, -.010): j = rg.uniform(-.06, .06); f.blade(q[0]+A((x*.7, -.004, 0)), unit(d+A((x*7+j, j, 0))), A((0, -d[2], d[1])), L*(1.05 if x == 0 else .86), .030, 'feather', slot=plume, bend=.95+.25*t, nu=2, nv=8, fold=-.25, ink=None, tone=(1.10, .96, 1.02)[i % 3]*(1 if x == 0 else .93))
+        f.strap(lambda t: (lambda e: f.E(np.where(e <= 90, 0., 180.), np.where(e <= 90, e, 180-e), k*1.03))(50+118*t), .016, .012, 0., slot=rslot, layer='metal', gloss=.9, n=16, weight=f.wt)
+    if neck:                       # 首をおおう鎖かたびら
+        a = np.linspace(-180, 180, 31); t = np.linspace(0, 1, 6); aa, tt = np.meshgrid(a, t); r = np.interp(tt, [0, .22, .45, 1], [.094*neck, .078*neck, .0715*neck, .086]); G = np.stack([np.sin(D2(aa))*r*1.02, -.186+.134*tt, -.014-.010*(1-tt)+np.cos(D2(aa))*r], -1); f.sheet(G, True, f.wt, slot='metal', layer='scale', tone=.50, lip='b', th=.003, out=(0, -.1, -.014), ink=None, solid=False, inner='metal', in_tone=.25, gloss=.5)
 
 @gear(hide=('hair', 'face'))
 def helm_knight(f): shell(f, plume='main', eyes=False)
@@ -84,11 +89,11 @@ def helm_dark(f):
     shell(f, tone=.86)
     for sd in (1, -1):
         p, n = f.E(A([sd*66.]), A([34.]), 1.20); q = A((sd, 1, 1)); b = p[0]; f.tube([b, b+A((.038, .026, .006))*q, b+A((.080, .070, .014))*q, b+A((.094, .130, .004))*q, b+A((.076, .185, -.020))*q], [.0225, .0200, .0160, .0095, .0015], 'trim', 'bone', k=9, n=18, tone=.92, bump=.05); f.tube([b-n[0]*.004, b+n[0]*.010], [.030, .026], 'metal', 'metal', k=10, n=4, gloss=.9)
-    for i, a in enumerate((-40, -20, 0, 20, 40)): p, n = f.Y(A([a*1.]), A([.055]), 1.245); f.blade(p[0]-n[0]*.004, A((np.sin(D2(a))*.35, 1, np.cos(D2(a))*.10)), n[0], .078 if a == 0 else .054 if abs(a) == 20 else .040, .026, 'leaf', slot='metal', layer='metal', gloss=.9, nu=2, nv=4, ink=None, fold=.35, th=.004, tone=.9)
+    for i in range(5): e = 44+27*i; q, n = f.E(A([0. if e <= 90 else 180.]), A([e if e <= 90 else 180-e]), 1.225); f.blade(q[0]-n[0]*.006, unit(n[0]*.55+A((0, .35, -.9))), A((1, 0, 0)), (.075, .100, .110, .095, .070)[i], .042, 'leaf', slot='metal', layer='metal', gloss=.9, nu=2, nv=5, ink=None, fold=.06, th=.005, tone=.86)
 @gear(hide=('hair', 'face'))
 def helm_heath(f):
     """錆びた王冠のような兜。ヒースがひと枝"""
-    shell(f, tone=.88, k=1.24); f.ring(.066, 1.265, .022, .005, slot='trim', layer='metal', gloss=.8, n=41)
+    shell(f, tone=.88, k=1.24, neck=1.22); f.ring(.066, 1.265, .022, .005, slot='trim', layer='metal', gloss=.8, n=41)
     for i in range(12): a = i*30.; p, n = f.Y(A([a]), A([.070]), 1.27); L = (.118, .062, .084, .062)[i % 4] if i else .150; f.blade(p[0]-n[0]*.003, A((np.sin(D2(a))*.16, 1, np.cos(D2(a))*.16)), n[0], L, .024, 'leaf', slot='trim', layer='metal', gloss=.8, nu=2, nv=5, ink=None, fold=.3, th=.004, tone=.95)
     rg = np.random.default_rng(3)
     for a, L, dx in ((68, .13, .5), (84, .16, .9), (100, .11, 1.2), (56, .10, .2)):
@@ -134,10 +139,13 @@ def kerchief(f):
     y = lambda a: np.interp(np.abs(A(a)), [0, 20, 50, 80, 110, 150, 180], [.108, .104, .078, .030, -.030, -.066, -.070]); a = np.linspace(-180, 180, 49); nv = 11; t = np.linspace(0, 1, nv); k = 1.145; low = y(a); aa = np.repeat(a[None], nv, 0); e0 = np.degrees(np.arcsin(np.clip((np.maximum(low, C0[1]-.02)-C0[1])/(R0[1]*k), -1, 1))); yy = np.zeros((nv, 49)); G = np.zeros((nv, 49, 3))
     for j in range(nv): u = t[j]; lo = low*(1-u)+.1345*u; m = np.sqrt(np.clip(1-((np.maximum(lo, .024)-.024)/(R0[1]*k))**2, 0, 1))*np.where(lo < .024, np.interp(lo, [-.075, -.03, .024], [.86, .98, 1.]), 1.); kk = k*(1+.018*np.sin(D2(a*9))*(1-u)*ss(60, 120, np.abs(a))); G[j] = np.stack([np.sin(D2(a))*R0[0]*kk*m, lo, C0[2]+np.cos(D2(a))*R0[2]*kk*m], -1)
     S = f.sheet(G, True, f.wt, slot='sub', lip='b', out=C0, ink=None, solid=False, pat=24, pslot='trim', pk=.5); S.band('b', .012, slot='trim', tone=.98); c = A((0, -.060, C0[2]-R0[2]*k*.90)); f.bow(c, (0, 0, -1), L=.040, w=.032, slot='sub', knot=1.2, weight=f.wt); [f.blade(c+A((0, 0, -.004)), (sd*.35, -1, -.15), (0, 0, -1), .095, .034, 'slab', slot='sub', bend=.2, nu=3, nv=6, ink=None) for sd in (1, -1)]
-@gear(cut=(-.30, 0, 1.17, .02))
+@gear(hide=('hair', 'face'))
 def hood(f):
-    """目深にかぶった頭巾"""
-    a = np.linspace(-1, 1, 33); t = np.linspace(0, 1, 15); aa, tt = np.meshgrid(a, t); th = aa*np.pi*.76; r = .118+.020*tt*(1-tt)*4; x = np.sin(th)*r*(.98-.10*tt**2); y0 = .030+np.cos(th)*(.122+.012*np.sin(np.pi*tt)); y = np.where(np.cos(th) < 0, .030+np.cos(th)*.205, y0); z = .098-.225*np.sin(tt*np.pi/2)**.9*(.55+.45*np.clip(np.cos(th)*1.4+.6, 0, 1))+.012*np.cos(th); x = x*(1-.42*tt**3*np.clip(np.cos(th)+.4, 0, 1)); G = np.stack([x, y, z], -1); G = np.transpose(G, (0, 1, 2)); S = f.sheet(G, False, f.wt, slot='main', inner='main', in_tone=.55, lip='blr', th=.004, out=(0, .02, -.02), ink=None, solid=False); S.band('b', .012, slot='trim')
+    """目深にかぶった頭巾。中は影で、目の光だけが見える"""
+    zf, zb = .118, -.158; t = np.linspace(0, 1, 15); z = zf+(zb-zf)*np.sin(t*np.pi/2)**1.0; u = np.linspace(-1, 1, 37); uu, tt = np.meshgrid(u, t); zz = np.repeat(z[:, None], 37, 1); bk = np.sqrt(np.clip(1-(np.minimum(zz+.020, 0)/(zb+.020))**2, 0, 1)); w = np.interp(zz, [-.02, .05, zf], [.116, .106, .080])*bk; H = np.interp(zz, [-.16, -.13, -.07, -.01, .06, zf], [.045, .092, .126, .134, .124, .098]); au = np.abs(uu); th = np.minimum(au/.5, 1)*np.pi/2*np.sign(uu); lo = np.clip((au-.5)/.5, 0, 1); pin = np.interp(zz, [-.02, .05, zf], [0, .12, .46]); wav = .004*np.sin(tt*9+au*5)*ss(.1, .4, tt)
+    x = np.sin(th)*w*(1-pin*lo**1.3)+np.sign(uu)*bk*np.interp(zz, [-.02, zf], [.040, .0])*lo**2; y = .022+np.cos(th)*H-.205*lo; y = np.where(lo > 0, .022-.205*lo, .022+np.cos(th)*H); G = np.stack([x+np.sign(uu)*wav, y, zz-.030*lo*(zz > .05)*np.interp(zz, [.05, zf], [0, 1])], -1); S = f.sheet(G, False, f.wt, slot='main', inner='main', in_tone=.30, lip='blr', th=.005, out=(0, .0, -.02), solid=False, ink=lambda K: [K.line([(.12*i+.04, q*.98), (.12*i+.10, q*.5), (.12*i+.02, 0)], .0040, .0016 if i % 2 else -.0018) for i in range(7) for q in (1, -1)], co=(uu, tt), wrap=0, px=.0022); S.band('b', .010, slot='trim')
+    a, y = np.meshgrid(np.linspace(-80, 80, 15), np.linspace(-.125, .085, 10)); f.sheet(np.stack([np.sin(D2(a))*.086, y, .010+np.cos(D2(a))*.052*np.sqrt(np.clip(1-(y/.17)**2, .1, 1))], -1), False, f.wt, slot='raw', tone=A((.030, .026, .045)), layer='none', lip='', out=(0, 0, -.1), ink=None, solid=False)
+    for sd in (1, -1): f.blade((sd*.021, -.010, .0625), (sd, .13, -.25), (sd*.2, 0, 1), .030, .0085, 'leaf', slot='glow', layer='none', em=1., nu=2, nv=5, ink=None)
 @gear()
 def mask(f):
     """鼻から下をおおう布"""
@@ -145,9 +153,9 @@ def mask(f):
 @gear()
 def glasses(f):
     """丸めがね"""
-    c = (.0375, -.0115); o = f.face(A([np.degrees(np.arctan2(c[0], .10))]), A([c[1]]), 13.)[0]; o = A((c[0], c[1], o[2])); kw = dict(slot='trim', layer='metal', gloss=.95)
-    for sd in (1, -1): q = o*A((sd, 1, 1)); ax = unit(A((sd*.22, .04, 1))); f.ringbar(q, ax, .0225, .00165, w=f.wt, m=28, k=5, **{**kw}); f.tube([q+A((sd*.0215, .004, -.004)), A((sd*.078, .000, .040)), A((sd*.0825, .002, -.004)), A((sd*.083, -.010, -.020))], .0013, 'trim', 'metal', k=4, n=12, gloss=.95)
-    f.tube([o*A((1, 1, 1))+A((-.0215, .003, .004)), A((0, c[1]+.006, o[2]+.008)), o*A((-1, 1, 1))+A((.0215, .003, .004))], .0013, 'trim', 'metal', k=4, n=8, gloss=.95)
+    c = (.0375, -.0115); o = f.face(A([np.degrees(np.arctan2(c[0], .10))]), A([c[1]]), 9.5)[0]; o = A((c[0], c[1], o[2])); kw = dict(slot='trim', layer='metal', gloss=.95)
+    for sd in (1, -1): q = o*A((sd, 1, 1)); ax = unit(A((sd*.22, .04, 1))); f.ringbar(q, ax,   .0222, .00118, w=f.wt, m=28, k=5, **{**kw}); f.tube([q+A((sd*.0215, .004, -.004)), A((sd*.078, .000, .040)), A((sd*.0825, .002, -.004)), A((sd*.083, -.010, -.020))], .0010, 'trim', 'metal', k=4, n=12, gloss=.95)
+    f.tube([o*A((1, 1, 1))+A((-.0215, .003, .004)), A((0, c[1]+.006, o[2]+.008)), o*A((-1, 1, 1))+A((.0215, .003, .004))], .0011, 'trim', 'metal', k=4, n=8, gloss=.95)
 @gear()
 def flower_(f):
     """リラの花房の髪飾り(四弁)"""
