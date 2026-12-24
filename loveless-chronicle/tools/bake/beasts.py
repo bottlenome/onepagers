@@ -7,6 +7,7 @@ from sdf import *
 from numba import njit
 from scipy.spatial import cKDTree
 SL = dict(main=1, sub=2, trim=3, hair=4, skin=5, leather=6, metal=7, glow=8); SF = dict(none=0, cloth=1, leather=2, metal=3, wood=4, brick=5, tile=6, plaster=7, stone=8, bark=9, scale=10, fur=11, bone=12, soil=13, paper=14, hair=15)
+SF_ = {v: k for k, v in SF.items()}
 INK, PAPER, IVORY, TOOTH = '#15121d', '#efe6d2', '#d9cbab', '#f0e8d4'
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 nz = lambda v: A3(v)/max(float(np.linalg.norm(v)), 1e-9)
@@ -236,7 +237,7 @@ class Bst:
             for q in L: f.append(q['f']+o); o += len(q['v'])
             out[k] = {j: np.concatenate([q[j] for q in L]) for j in 'vncmbw'}; out[k]['f'] = np.concatenate(f)
         for p in out.values(): p['skel'] = s.name
-        s.meta['tips'] = {b[0]: [round(float(x), 4) for x in b[3]-b[2]] for b in s.bones if b[3] is not None}; out[next(iter(out))]['meta'] = s.meta; nt = {k: len(m['f']) for k, m in out.items()}; print(s.name, nt, sum(nt.values()), 'tris', round(time.time()-t0, 1), 's', flush=True); return out, s.skel()
+        s.meta['tips'] = {b[0]: [round(float(x), 4) for x in b[3]-b[2]] for b in s.bones if b[3] is not None}; out[next(iter(out))]['meta'] = s.meta; nt = {k: len(m['f']) for k, m in out.items()}; os.environ.get('TRI') and print([(SF_[int(m[0])], len(f)) for g_ in G.values() for f, m in zip(g_.f, [x[0] for x in g_.m])]); print(s.name, nt, sum(nt.values()), 'tris', round(time.time()-t0, 1), 's', flush=True); return out, s.skel()
     def ink(s, M, q, keep):                   # 筆の跡を面に貼る
         V = [keep[n] for n in ([q['on']] if isinstance(q['on'], str) else q['on'])]; o = 0; vv, ff, nn, ww = [], [], [], []
         for a in V: vv.append(a[0]); ff.append(a[1]+o); nn.append(a[2]); ww.append(a[3]); o += len(a[0])

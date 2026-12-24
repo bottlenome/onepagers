@@ -287,6 +287,15 @@ def encode_true(x, path, kbps, ceil=-1.3):
     return y
 
 
+def settle(x, a, b, span=.10):
+    """ループの両端を同じだけ後ろへずらし、復号した波形どうしがいちばん近い所でつなぐ
+    (圧縮のしかたが1周目と2周目でわずかに違うことがあるため。ずれは最大 span 秒)"""
+    i, j, n = int(round(a * SR)), int(round(b * SR)), int(span * SR)
+    d = np.abs(x[:, i:i + n + 2] - x[:, j:j + n + 2]).max(0)
+    k = int(np.argmin(np.maximum(d[:-1], d[1:])))              # 隣り合う2標本とも近い所
+    return round((i + k) / SR, 6), round((j + k) / SR, 6)
+
+
 def decode(path, ch=2):
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-"],
                        capture_output=True, check=True)

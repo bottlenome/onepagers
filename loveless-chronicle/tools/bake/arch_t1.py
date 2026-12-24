@@ -1,6 +1,6 @@
 """始まりの町の家並み。白壁と木組み、茅と素焼き瓦"""
 from arch_shop import *
-CR = '#f1e4c9'; TC = '#b8613f'; WD = '#6b4a36'
+CR = '#f1e4c9'; TC = '#b8613f'; WD = '#8a6448'
 P1 = {1: CR, 2: TC, 3: WD, 4: '#d8563f'}
 FLW = ['#e0596a', '#f2c14e', '#f4efe4']
 SH_G = Paint(WOOD, '#6f8a6a', var=.08); SH_B = Paint(WOOD, '#5f7f92', var=.08); SH_R = Paint(WOOD, '#a8584a', var=.08)
@@ -46,12 +46,12 @@ def _(b):
 def _(b):
     W, D = 8.2, 7.4
     y, w2, d2 = block(b, W, D, [3.15, 2.45], {
-        (0, 'f'): [gap(-1.85, 3.1, 2.4), door(1.75, 1.6, 2.45, arch=True, stone=STONE, lit=True, paint=Paint(WOOD, '#5b3b2c', var=.08))],
+        (0, 'f'): [gap(-1.85, 3.1, 2.4), door(1.75, 1.6, 2.45, arch=True, stone=STONE, lit=True, paint=Paint(WOOD, '#84583e', var=.08))],
         (1, 'f'): [win(-2.6, .95, 1.2, y=.72, shutters=SH_B), win(0, 1.5, 1.2, y=.72, cross=(2, 1), lit=True), win(2.6, .95, 1.2, y=.72, shutters=SH_B)],
         (0, 'l'): [win(-1.6, .85, 1.0, y=1.2), win(1.4, .85, 1.0, y=1.2)], (1, 'l'): [win(-1.9, .9, 1.1), win(1.0, .9, 1.1)], (0, 'b'): [win(1.4, .9, 1.0)], (1, 'b'): [win(-1.6, .9, 1.1), win(1.6, .9, 1.1)], (1, 'r'): [win(1.6, .9, 1.1)]}, base=.3, jet=.34, style='cross', stone=True, low=BRICKS, solid=False)
     gabled(b, w2, d2, y, 3.9, ridge='z', gw=(win(0, 1.0, 1.15, y=.85, box=FLW), win(0, .8, 1.0, y=.8)), gstyle='posts', moss=.10, solid=False)
     f = d2/2
-    with b.at(0, y+2.62, f+.07): b.prism(circ(.55, 18), -.02, .05, Paint(WOOD, '#5a3f33', us=1.5), r=.02); b.on((0, 0, .05), 'icon', 'swords', .84, GOLD, .03)
+    with b.at(0, y+2.62, f+.07): b.prism(circ(.55, 18), -.02, .05, Paint(WOOD, '#6b4a3a', us=1.5), r=.02); b.on((0, 0, .05), 'icon', 'swords', .84, GOLD, .03)
     for x in (-3.65, 3.65): b.banner(x, y-.18, .72, 2.0, z=f+.12, icon='shield')
     with b.at(0, 0, D/2):
         stall(b, -3.38, -.32, .30, 2.4, 2.0, goods=('book', 'mix', 'book'), front=[lambda b: books(b, 3), lambda b: bookup(b, 4), candle, lambda b: books(b, 2)], cz=1.5, cloth=Paint(CLO, '#35507a'))
@@ -76,9 +76,8 @@ def _(b):
 @mesh('t1_shop', pal={**P1, 1: '#ecd8b2', 4: '#c98a2e'}, warp=dict(H=6.6, eave=3.2, w=8, flare=.03, wob=.05, sag=.18), rays=40)
 def _(b):
     W, D = 8.0, 5.8; y, w2, d2 = block(b, W, D, [2.95], {(0, 'f'): [gap(-1.35, 4.0, 2.35), door(2.55, 1.2, 2.25, paint=Paint(WOOD, '#7a8f5a', var=.08))], (0, 'l'): [win(.2, 1.0, 1.05, shutters=SH_R)], (0, 'r'): [win(-.4, 1.0, 1.05, shutters=SH_R, box=FLW)], (0, 'b'): [win(-1.8, .9, 1.0), win(1.8, .9, 1.0)]}, base=.28, style='brace', solid=False)
-    gabled(b, w2, d2, y, 3.15, kind='thatch', gw=(win(0, .75, .9, y=.7), win(0, .75, .9, y=.7)), ox=.55, oz=.7, brow=[(-1.2, 1, 1.5, .85)], solid=False)
-    dormer(b, -1.2, d2/2-.28, y+.42, 1.35, .95, 1.6, .35, kind='rect', paint=THATCH.but(slot=0)) if False else None
-    with b.at(-1.2, y+.30, d2/2-.02): b.panel(1.5, .95, [], WALL, y0=-.3, step=2); b.window(0, .02, .95, .72, depth=-.02)
+    gabled(b, w2, d2, y, 3.15, kind='thatch', gw=(win(0, .75, .9, y=.7), win(0, .75, .9, y=.7)), ox=.55, oz=.7, brow=[(-1.2, 1, 1.35, .95)], solid=False)
+    browwin(b, -1.2, d2/2-.02, y+.12, 1.1, .78)
     b.chimney(2.7, -1.2, y+1.0, y+4.1, .75, .7)
     with b.at(0, 0, D/2):
         stall(b, -3.33, .63, .28, 2.35, 2.0, goods=('potion', 'mix', 'jar'), front=[tray(['#c8452f']), tray(['#8fae3f', '#e0b23c']), lambda b: [b.on((q*.12, 0, 0), bottle, .24, GLASSC[q+1]) for q in (-1, 0, 1)], tray(['#c98f4e'])], cz=1.55)
@@ -90,10 +89,10 @@ def _(b):
         # 軒に吊った玉葱と薬草
         if not b.lo:
             for x in np.linspace(-3.0, .3, 6): b.tube([(x, 2.62, -.18), (x, 2.40, -.18)], .006, ROPE, seg=3); [b.ball((x+b.u(-.05, .05), 2.38-k*.07, -.18+b.u(-.04, .04)), .05, Paint(PLA, b.pick(['#c98a4a', '#a8452f', '#e4d2a8']), gloss=.3), sub=0) for k in range(4)]
-    b.ivy(2.0, .5, 3.9, 3.0, 20, z=D/2+.10); solidbox(b, W, D, 3.25, -3.33, .63, 2.0); b.wall(0, 0, 4.4, 2.1, 0, 3.2, y+1.8)
+    b.on((W/2, 0, 0, np.pi/2), 'ivy', -.4, .4, 2.6, 3.0, 26, z=.10); solidbox(b, W, D, 3.25, -3.33, .63, 2.0); b.wall(0, 0, 4.4, 2.1, 0, 3.2, y+1.8)
     b.mark('side', 3.0, 0, D/2+1.4, 0)
 
-@mesh('t1_mayor', pal={**P1, 1: '#f3ead6', 2: '#7a5a62', 3: '#57463c', 4: '#b79adf'}, warp=dict(H=9.6, eave=5.6, w=9, flare=.02, wob=.035, sag=.08), rays=40)
+@mesh('t1_mayor', pal={**P1, 1: '#f3ead6', 2: '#7a5a62', 3: '#75604f', 4: '#b79adf'}, warp=dict(H=9.6, eave=5.6, w=9, flare=.02, wob=.035, sag=.08), rays=40)
 def _(b):
     W, D = 8.4, 6.8; y, w2, d2 = block(b, W, D, [2.9, 2.5], {
         (0, 'f'): [win(-2.7, 1.5, 1.3, cross=(2, 1), shutters=None, box=['#b79adf', '#f4efe4']), door(0, 1.35, 2.35, arch=True, stone=STONE, paint=Paint(WOOD, '#3f6a5e', var=.06), lit=False, step=False), win(2.7, 1.5, 1.3, cross=(2, 1), box=['#b79adf', '#f4efe4'])],
@@ -112,10 +111,10 @@ def _(b):
         for q in (-1, 1): b.bush(q*2.7, .35, .55, .62, flower='#b79adf'); b.bush(q*3.7, .30, .45, .5)
     b.ivy(-4.1, .6, -3.6, 5.2, 14, z=D/2+.12)
 
-@mesh('t1_toma', pal={**P1, 1: '#efe0c4', 3: '#7d5a3e'}, warp=dict(H=5.6, eave=2.9, w=6, flare=.05, wob=.05, sag=.14, lean=(.004, 0)), rays=44)
+@mesh('t1_toma', pal={**P1, 1: '#efe0c4', 3: '#9a7450'}, warp=dict(H=5.6, eave=2.9, w=6, flare=.05, wob=.05, sag=.14, lean=(.004, 0)), rays=44)
 def _(b):
     W, D = 5.8, 4.8; y, w2, d2 = block(b, W, D, [2.55], {(0, 'f'): [door(-1.25, 1.2, 2.15, arch=True, stone=STONE, paint=Paint(WOOD, '#6f8a9a', var=.08)), win(1.35, 1.25, 1.05, cross=(1, 1), box=FLW, shutters=SH_B)], (0, 'l'): [win(0, .9, 1.0)], (0, 'r'): [win(0, .9, 1.0, box=FLW)], (0, 'b'): [win(0, .9, .95)]}, base=.25, style='arch')
-    gabled(b, w2, d2, y, 2.75, kind='thatch', gw=(win(0, .6, .7, y=.6), win(0, .6, .7, y=.6)), ox=.5, oz=.65, brow=[(-1.2, 1, 1.0, .45)]); b.chimney(1.7, -.6, y+1.2, y+3.7, .7, .7); b.lantern(-2.1, 2.05, D/2, arm=.28)
+    gabled(b, w2, d2, y, 2.75, kind='thatch', gw=(win(0, .6, .7, y=.6), win(0, .6, .7, y=.6)), ox=.5, oz=.65, brow=[(-1.25, 1, 1.0, .5)]); b.chimney(1.7, -.6, y+1.2, y+3.7, .7, .7); b.lantern(-2.1, 2.05, D/2, arm=.28)
     b.ivy(-2.8, .3, -1.95, 2.7, 16, z=D/2+.10); 
     with b.at(-2.55, 0, D/2+.42): pot(b, .2, .36, plant='#e58aa0')
     with b.at(2.6, 0, D/2+.38): barrel(b, .27, .78, water=True)
@@ -124,8 +123,8 @@ def _(b):
 def _(b):
     """茅葺きの平屋"""
     W, D = 7.4, 5.4; y, w2, d2 = block(b, W, D, [2.6], {(0, 'f'): [win(-2.35, 1.05, 1.05, shutters=SH_G, box=FLW), door(-.35, 1.2, 2.15, arch=True, stone=STONE), win(2.0, 1.25, 1.05, cross=(1, 1), shutters=SH_G, box=FLW)], (0, 'l'): [win(0, .95, 1.0)], (0, 'r'): [win(-1.1, .9, 1.0)], (0, 'b'): [win(-1.6, .9, 1.0), door(1.4, 1.1, 2.1)]}, base=.32, style='brace')
-    gabled(b, w2, d2, y, 3.1, kind='thatch', gw=(win(0, .8, .9, y=.65), win(0, .7, .8, y=.7)), ox=.55, oz=.65, brow=[(1.4, 1, 1.2, .80)])
-    with b.at(1.4, y+.28, d2/2+.0): b.panel(1.35, .9, [], WALL, y0=-.3, step=2); b.window(0, .03, .85, .68, depth=-.02)
+    gabled(b, w2, d2, y, 3.1, kind='thatch', gw=(win(0, .8, .9, y=.65), win(0, .7, .8, y=.7)), ox=.55, oz=.65, brow=[(1.4, 1, 1.15, .90)])
+    browwin(b, 1.4, d2/2-.02, y+.12, .95, .72)
     # 石の煙突を妻側に
     with b.at(-w2/2-.25, 0, -.3): b.box((0, 1.4, 0), (.75, 3.6, 1.5), BRICKS, r=.05, top=(.95, .62), skip='y-'); b.chimney(.05, 0, 3.1, y+3.7, .62, .78); b.wall(0, 0, .4, .75, 0, 0, 5)
     with b.at(3.2, 0, D/2+.45): barrel(b, .28, .8)
@@ -177,11 +176,11 @@ def _(b):
         r = np.interp(y+.5, [3.1, 5.6, 8.1], [2.84, 2.42, 2.12])
         with b.at(0, 0, 0, a): 
             with b.at(0, 0, r-.03): b.window(0, y, w, 1.0, depth=-.03)
-    with b.at(0, 0, 2.93): b.door(0, 1.35, 2.3, arch=True, stone=STONE, y=0, depth=.05, paint=Paint(WOOD, '#7c4f35')); b.lantern(1.25, 2.2, 0)
+    with b.at(0, 0, 2.93): b.door(0, 1.35, 2.3, arch=True, stone=STONE, y=0, depth=.05, paint=Paint(WOOD, '#9a6442')); b.lantern(1.25, 2.2, 0)
     b.post(0, 0, 3.05, -1, 10)
     with b.at(1.75, 0, 3.0, .5): sack(b); b.post(0, 0, .25, 0, .5)
     with b.at(2.25, 0, 2.7, 1.5): sack(b, .22, .46, '#c4ac82')
-@mesh('t1_sail', pal={3: '#7b5a41'})
+@mesh('t1_sail', pal={3: '#9a7452'})
 def _(b):
     """風車の羽根。軸は z、中心が原点"""
     b.lathe([(0, 0), (.24, .0), (.26, .12), (.20, .24), (0, .30)], TIMB, seg=10, c=(0, 0, 0)) if False else b.tube([(0, 0, -.12), (0, 0, .22)], [.27, .22], TIMB, seg=10)
@@ -190,12 +189,11 @@ def _(b):
             b.beam((0, .1, .10), (0, 5.6, .10), .17, .15, TIMB, r=.03, up=(0, 0, 1), top=(.6, .6)); L = 4.3; y0 = 1.15
             for x in (.12, .62, 1.12): b.beam((x, y0, .10+.05*x), (x, y0+L, .10+.05*x), .05, .05, TIMB, r=.01, up=(0, 0, 1))
             for k in range(9 if not b.lo else 3): yy = y0+L*k/(8 if not b.lo else 2); b.beam((-.12, yy, .10), (1.18, yy, .17), .05, .05, TIMB, r=.01, up=(0, 0, 1))
-            P = [[(x, y0+L*j/8, .15+.05*x+.05*np.sin(j/8*np.pi)*np.sin(x/1.15*np.pi)) for x in (.08, .45, .8, 1.14)] for j in range(9)]; b.grid(P, Paint(CLO, '#eee0c0', var=.05, slot=FLAP), flip=False, both=True, flap=np.array([[.05, .16, .16, .1]]*9))
-def brazier(b, k=1.9): b.lathe([(.12, 0), (.16, .05), (.30, .18), (.34, .28), (.28, .28), (.0, .2)], BRASS, seg=10); fire(b, 0, .2, 0, .75, 5); b.light(0, .7, 0, '#ffae5c', k, 10, 1, 1)
-@mesh('t1_job', pal={4: '#5a4f86', 3: '#6b4d38'}, rays=48, aod=3.)
+            nj = 8 if not b.lo else 1; P = [[(x, y0+L*j/nj, .15+.05*x+.05*np.sin(j/nj*np.pi)*np.sin(x/1.15*np.pi)) for x in ((.08, .45, .8, 1.14) if not b.lo else (.08, 1.14))] for j in range(nj+1)]; b.grid(P, Paint(CLO, '#eee0c0', var=.05, slot=FLAP), flip=False, both=True, flap=np.array([[.05, .16, .16, .1] if not b.lo else [0, 0]]*(nj+1)))
+@mesh('t1_job', pal={4: '#5a4f86', 3: '#8a6748'}, rays=48, aod=3.)
 def _(b):
     """転職場: 柱に囲まれた円い石舞台。+z が入口、奥(-z)に本の台"""
-    R = 5.6; ML = Paint(ROC, '#cfc6b4', var=.05, us=.6, dirt=.3)
+    b.tiny = .95; R = 5.6; ML = Paint(ROC, '#cfc6b4', var=.05, us=.6, dirt=.3)
     for k, (r, y) in enumerate(((R+.75, .15), (R+.38, .30), (R, .45))): b.lathe([(r+.03, -.6), (r+.03, y-.03), (r, y)] + [(r-.42, y+.002)], ML.dim(.94-.03*(k % 2)), seg=40, sharp=20, losg=14)
     # 舞台の敷石: 輪ごとに切った扇形
     rings = [(0, 1.05, 1), (1.05, 2.15, 9), (2.15, 3.35, 14), (3.35, 4.5, 19), (4.5, R-.0, 24)]
@@ -243,9 +241,9 @@ def _(b):
         b.beam((q*3.6, 3.1, 0), (q*2.1, 4.25, 0), .22, .24, TIMB, r=.03, bend=.16); b.beam((q*4.1, 2.6, 0), (q*4.6, 4.3, 0), .14, .16, TIMB, r=.02)
         b.lantern(q*2.85, 3.45, 0, arm=0, post=True, size=1.35, k=2.4, rng=11); b.tube([(q*2.85, 4.2, 0), (q*2.85, 3.68, 0)], .012, IRON, seg=3)
     b.beam((-4.9, 4.42, 0), (4.9, 4.42, 0), .30, .34, TIMB, r=.04, bend=-.10); b.gable(9.6, 1.5, 4.62, .85, ox=.25, oz=.35, tw=.34, te=.32, moss=.3, rafters=True, barge=.18)
-    with b.at(0, 4.05, .0): b.prism(circ(.46, 16), -.06, .06, Paint(WOOD, '#7d5a3e', us=1.4), r=.02, back=True); b.on((0, 0, .06), 'icon', 'leaf', .62, GOLD, .025); b.on((0, 0, -.06, np.pi), 'icon', 'leaf', .62, GOLD, .025)
+    with b.at(0, 4.05, .0): b.prism(circ(.46, 16), -.06, .06, Paint(WOOD, '#9a7450', us=1.4), r=.02, back=True); b.on((0, 0, .06), 'icon', 'leaf', .62, GOLD, .025); b.on((0, 0, -.06, np.pi), 'icon', 'leaf', .62, GOLD, .025)
     for q in (-1, 1): b.ivy(q*3.75-.5, .3, q*3.75+.5, 3.2, 12, z=.62); b.on((0, 0, 0, np.pi), 'ivy', -q*3.75-.5, .2, -q*3.75+.5, 2.6, 8, z=.62)
-@mesh('ringbench', pal={3: '#7b5a41'})
+@mesh('ringbench', pal={3: '#9a7452'})
 def _(b):
     """木をかこむ円い腰かけ(内径 1.0m)"""
     n = 10
@@ -257,7 +255,7 @@ def _(b):
     b.lathe([(1.12, 0), (1.10, .16), (0, .22)], SOIL, seg=14)
     for i in range(3): b.wall(0, 0, 1.70*.72, 1.70*.72, i*np.pi/6, 0, .42)
     for i, a in enumerate((.3, 1.6, 2.9, 4.2)): b.mark(f'seat{i}', 1.55*np.sin(a), 0, 1.55*np.cos(a), a)
-@mesh('teatable', pal={3: '#8a6748', 4: '#e9dfca'})
+@mesh('teatable', pal={3: '#a98058', 4: '#e9dfca'})
 def _(b):
     """トマの庭の卓。ふたり分の茶碗"""
     table(b, 1.05, round_=True, h=.70, cloth=CLOTH)

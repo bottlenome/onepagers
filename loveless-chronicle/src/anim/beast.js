@@ -34,7 +34,7 @@ export function pose(base, o = {}) {
 }
 const BACK = 'END', clips = new Map();
 export function clip(body, name, st) {
-  const key = body + '|' + name + '|' + st; let c = clips.get(key); if (c) return c; const B = BODY[body], a = B.acts[name], b = stance(body, st), T = [], K = []; let p = b.slice(); if (!a.k.length || a.k[0][0] > 0) { T.push(0); K.push(p); }
+  const key = body + '|' + name + '|' + st; let c = clips.get(key); if (c) return c; const B = BODY[body], a = (B.acts || B.x || {})[name] || FX[name], b = stance(body, st), T = [], K = []; let p = b.slice(); if (!a.k.length || a.k[0][0] > 0) { T.push(0); K.push(p); }
   for (const [t, o] of a.k) { p = o === BACK ? b.slice() : pose(p, o); T.push(t); K.push(p); }
   const m = T.length, M = K.map((k, i) => { const r = new Float32Array(N), at = (x, y) => (y - x); if (i > 0 && i < m - 1) for (let j = 0; j < N; j++) { const d0 = (k[j] - K[i - 1][j]) / Math.max(T[i] - T[i - 1], 1e-3), d1 = (K[i + 1][j] - k[j]) / Math.max(T[i + 1] - T[i], 1e-3); r[j] = d0 * d1 <= 0 ? 0 : Math.sign(d0) * Math.min(Math.abs(d0) * 2, Math.abs(d1) * 2, Math.abs(d0 + d1) / 2); } return r; });
   c = { ...a, name, T, K, M }; delete c.k; clips.set(key, c); return c;
@@ -71,13 +71,31 @@ class Chain {
 }
 Chain.prototype.r = .03;
 
+// 翼: 骨ごとに「たたむ」「半ば」「ひらく」の向き [先の向き, 膜の表の向き] を左の翼で書く(cfg.fold / half / open。open がなければ造形のまま)。前ぶちの指がいちばん外・下
+function makeWings(cf, ix, par, tip) {
+  const out = []; for (const sd of [1, -1]) {
+    const s = sd > 0 ? 'L' : 'R', r = []; for (const k of 'abcdefgh') if (ix['w' + k + s] !== undefined) r.push([k, ix['w' + k + s]]); if (!r.length) continue; const mir = a => V(a[0] * sd, a[1], a[2]), nb = cf.wingN || {}, bind = {}, up = i => r.find(q => q[1] === par[i]), dirs = P => { const w = {}, o = {}; for (const [k, i] of r) { const pw = up(i) ? w[up(i)[0]] : Q(); w[k] = P?.[k] ? frame(mir(P[k][0]), mir(P[k][1]), Q()).multiply(bind[k].clone().invert()) : pw.clone(); o[k] = pw.clone().invert().multiply(w[k]); } return o; };
+    for (const [k, i] of r) bind[k] = frame(tip(i).clone(), mir(nb[k] || nb.all || [0, 1, 0]), Q()); const fo = dirs(cf.fold), op = dirs(cf.open), hf = cf.half && dirs(cf.half), dep = i => { let d = 0; while (up(i)) { d++; i = par[i]; } return d; }; out.push({ sd, r: r.map(([k, i], j) => ({ k, i, f: fo[k], h: hf?.[k], o: op[k], d: dep(i), j })) });
+  } return out;
+}
+function poseWings(b, cf, e, lq) {
+  for (const W of b.wings) { const q = C[W.sd > 0 ? 'wl' : 'wr'].i, o = clamp(e[q], 0, 1.2); for (const w of W.r) { const j = w.d, oo = clamp(o * (1.25 - .12 * j), 0, 1); if (!w.h) qa.copy(w.f).slerp(w.o, smooth(oo)); else if (oo < .5) qa.copy(w.f).slerp(w.h, oo * 2); else qa.copy(w.h).slerp(w.o, oo * 2 - 1); const ph = TAU * b.wph - (j + (w.j - j) * .12) * (cf.flap?.lag ?? .55), am = (b.wa || 0) * (j === 0 ? 1 : cf.flap?.out ?? .42), up = Math.sin(ph) * am + (j === 0 ? e[q + 1] : e[q + 1] * (cf.flap?.curl ?? .12)); qe(e[q + 3] * (j ? .3 : 1) + (j === 0 ? Math.cos(ph) * am * .25 : 0), W.sd * (j ? 0 : -e[q + 2]), W.sd * up, qb); lq[w.i].copy(qb).multiply(qa); } }
+}
+function makeChains(cf, ix, par, J, B, has, tip) {
+  const out = []; for (const c of cf.chains || []) for (const s of c.pair ? ['L', 'R'] : ['']) { let r = []; if (ix[c.b + '1' + s] !== undefined) for (let i = 1; ix[c.b + i + s] !== undefined; i++) r.push(ix[c.b + i + s]); else if (ix[c.b + s] !== undefined) r = [ix[c.b + s]]; if (!r.length || !r.some(i => has.has(i))) continue; const LL = r.map((i, j) => j < r.length - 1 ? V().subVectors(J[r[j + 1]], J[i]) : tip(i)), q = new Chain(c, r.map(i => B[i]), LL, V().subVectors(J[r[0]], J[par[r[0]]])); q.ids = r; q.pi = par[r[0]]; q.sd = s === 'R' ? -1 : 1; out.push(q); } return out;
+}
+function poseChain(q, b, e) {
+  const nB = q.B.length, t = C.t.i; for (let i = 0; i < nB; i++) { const sw = q.sway, y = sw ? sw[0] * D * Math.sin(b.t * sw[1] - i * sw[2]) * (.4 + .6 * i / nB) * (b.dead ? 0 : 1) : 0; if (q.pose === 't') qe((i ? e[t + 2] / Math.max(nB - 1, 1) : e[t]) + (q.curve?.[i] || 0) * D, -(i ? e[t + 3] / Math.max(nB - 1, 1) : e[t + 1]) + y, 0, q.tq[i]); else if (q.pose === 'b') { const w = i ? .5 : 1; q.ax ? q.tq[i].setFromAxisAngle(axb.set(q.ax[0], q.ax[1] * q.sd, q.ax[2] * q.sd), e[C.b.i] * w) : qe(-e[C.b.i] * w, 0, 0, q.tq[i]); } else if (q.pose) q.pose(b, e, q, i, q.tq[i]); else qe(sw && sw[3] ? y : 0, sw && sw[3] ? 0 : y, 0, q.tq[i]); }
+}
+const axb = V();
+
 // 歩調: 足ごとのずれ [前左 前右 後左 後右]
 const GAIT4 = [[.25, .75, 0, .5], [.5, 1, 0, .5], [.45, .57, 0, .12]];
 const tg = new Float32Array(N), ac = new Float32Array(N), G0 = { lift: .16, stride: 1, bob: 1, roll: 1, sway: 1, toe: 34, trot: .62, run: 1.7, duty: [.66, .50, .32] };
 
 export class Beast {
   constructor(make, more) {
-    const o = typeof make === 'string' ? { beast: make, ...more } : make, cf = BODY[o.beast]; if (!cf) throw new Error('知らない魔物: ' + o.beast); if (cf.make) return cf.make(o);
+    const o = typeof make === 'string' ? { beast: make, ...more } : make, cf = BODY[o.beast]; if (!cf) throw new Error('知らない魔物: ' + o.beast); if (cf.person) return new Folk(o, cf);
     this.body = o.beast; this.cfg = cf; this.spec = o; const bin = beasts.bin.get(cf.bin || o.beast); if (!bin) throw new Error('まだ読みこんでいない魔物: ' + o.beast); const parts = (o.opts?.parts || cf.parts || Object.keys(bin.meshes)).filter(k => bin.meshes[k] && !(o.opts?.hide || []).includes(k)), key = o.beast + ':' + parts.join('+'); let g = beasts.geo.get(key); if (!g) { g = merge(parts.map(k => bin.meshes[k]), true); beasts.geo.set(key, g); }
     const meta = this.meta = Object.values(bin.meshes).find(m => m.meta?.pts)?.meta || { pts: {}, tips: {} }; this.look = new Look({ ...meta.pal, ...(o.pal || {}) }, { outline: o.outline ?? cf.outline ?? .0024, scale: cf.tex ?? meta.tex ?? 1 });
     const skel = Object.values(bin.skels)[0], bones = this.bones = makeBones(skel); this.group = new THREE.Group(); this.inner = new THREE.Group(); this.group.add(this.inner); this.inner.add(bones[0]); this.inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), I = new THREE.Matrix4();
@@ -97,14 +115,10 @@ export class Beast {
     if (ix.p1aL !== undefined) { let k = 0; while (ix[`p${k + 1}aL`] !== undefined) k++; for (let i = 0; i < k; i++) for (const sd of [1, -1]) leg('p' + (i + 1), sd, i * 2 + (sd > 0 ? 0 : 1), cf.legPole || [.35, 1, 0], ((i + (sd > 0 ? 0 : 1)) % 2) * .5 + i * (cf.wave ?? .06)); this.crawl = 1; }
     this.arms = []; for (const sd of [1, -1]) { const s = sd > 0 ? 'L' : 'R', a = ix['ka' + s]; if (a === undefined) continue; const b = ix['kb' + s], c = ix['kc' + s], d = ix['kd' + s], po = cf.armPole || [1, .4, -.3], q = { sd, a, b, c, d, ch: sd > 0 ? 'al' : 'ar', la: J[a].distanceTo(J[b]), lb: J[b].distanceTo(J[c]), pole: po, base: J[c].clone() }; v1.subVectors(J[c], J[a]).normalize(); v2.subVectors(J[b], J[a]); const pr = v2.clone().addScaledVector(v1, -v2.dot(v1)); if (pr.length() < .02) pr.set(po[0] * sd, po[1], po[2]); pr.normalize(); q.rA = frame(v3.subVectors(J[b], J[a]), pr, Q()).invert(); q.rB = frame(v3.subVectors(J[c], J[b]), pr, Q()).invert(); for (const k of [a, b, c]) kind[k] = 1; this.arms.push(q); }
     this.h = cf.h ?? (L.length ? Math.max(...L.map(l => l.A.y)) : bbH(g)); const zs = L.map(l => l.ball.z), xs = L.map(l => Math.abs(l.ball.x)); this.len = zs.length ? Math.max(...zs) - Math.min(...zs) : 0; this.wid = xs.length ? Math.max(...xs) : .3; this.piv = cf.piv ? V(...cf.piv) : V(0, J[0].y, zs.length ? (Math.max(...zs) + Math.min(...zs)) / 2 : J[0].z);
-    // 翼: 骨ごとに「たたむ」「半ば」「ひらく」の向き [先の向き, 膜の表の向き] を左の翼で書く(cfg.fold / half / open。open がなければ造形のまま)。前ぶちの指がいちばん外・下
-    this.wings = []; for (const sd of [1, -1]) {
-      const s = sd > 0 ? 'L' : 'R', r = []; for (const k of 'abcdefgh') if (ix['w' + k + s] !== undefined) r.push([k, ix['w' + k + s]]); if (!r.length) continue; const mir = a => V(a[0] * sd, a[1], a[2]), nb = cf.wingN || {}, bind = {}, dirs = P => { const w = {}, o = {}; for (const [k, i] of r) { const pk = r.find(q => q[1] === this.par[i])?.[0], pw = pk ? w[pk] : Q(); if (P?.[k]) w[i === undefined ? k : k] = frame(mir(P[k][0]), mir(P[k][1]), Q()).multiply(bind[k].clone().invert()); else w[k] = pw.clone(); o[k] = pw.clone().invert().multiply(w[k]); } return o; };
-      for (const [k, i] of r) bind[k] = frame(tip(i).clone(), mir(nb[k] || nb.all || [0, 1, 0]), Q()); const fo = dirs(cf.fold), op = dirs(cf.open), hf = cf.half && dirs(cf.half), dep = i => { let d = 0; while (r.some(q => q[1] === this.par[i])) { d++; i = this.par[i]; } return d; }; this.wings.push({ sd, r: r.map(([k, i], j) => ({ k, i, f: fo[k], h: hf?.[k], o: op[k], d: dep(i), j })) });
-    }
+    this.wings = makeWings(cf, ix, this.par, tip);
     this.axis = {}; for (const k in meta.axis || {}) if (ix[k] !== undefined) this.axis[ix[k]] = V(...meta.axis[k]);
     // 揺れもの
-    this.chains = []; for (const c of cf.chains || []) for (const s of c.pair ? ['L', 'R'] : ['']) { let r = []; if (ix[c.b + '1' + s] !== undefined) for (let i = 1; ix[c.b + i + s] !== undefined; i++) r.push(ix[c.b + i + s]); else if (ix[c.b + s] !== undefined) r = [ix[c.b + s]]; if (!r.length || !r.some(i => has.has(i))) continue; const LL = r.map((i, j) => j < r.length - 1 ? V().subVectors(J[r[j + 1]], J[i]) : tip(i)), q = new Chain(c, r.map(i => B[i]), LL, V().subVectors(J[r[0]], J[this.par[r[0]]])); q.ids = r; q.pi = this.par[r[0]]; q.sd = s === 'R' ? -1 : 1; for (const i of r) kind[i] = 2; this.chains.push(q); }
+    this.chains = makeChains(cf, ix, this.par, J, B, has, tip); for (const q of this.chains) for (const i of q.ids) kind[i] = 2;
     this.tail = this.chains.find(c => c.pose === 't'); this.pts = meta.pts || {};
   }
   stanceName() { return this.combat ? 'fight' : 'idle'; }
@@ -175,14 +189,14 @@ export class Beast {
       if (H.jaw !== undefined) { const j = e[c('j' + k)] + (this.talking > 0 ? (Math.sin(this.t * 17) * .5 + .5) * 9 * D : 0); qe(j - (cf.jaw0 ?? 0) * D, 0, 0, lq[H.jaw]); }
       if (!side) { this.blink -= dt; if (this.blink < -.16) this.blink = 1.8 + Math.random() * 4.5; } const bl = this.blink < 0 ? 1 - Math.abs(1 + this.blink / .08) : 0, cl = clamp(Math.max(e[c('e')], bl), 0, 1); if (H.lids.length) for (const i of H.lids) lq[i].setFromAxisAngle(this.axis[i] || X, cl * (cf.lid ?? 70) * D); else for (const i of H.eyes) B[i].scale.y = Math.max(.06, 1 - cl); if (cf.gaze) for (const i of H.eyes) qe(clamp(this.lookP * .5, -.2, .2), clamp(this.lookY * .4, -.3, .3), 0, lq[i]); for (const i of H.ears) if (i !== undefined && kindOf[i] !== 2) qe(e[c('b')] * -1, 0, 0, lq[i]); }
     // 翼
-    for (const W of this.wings) { const q = c(W.sd > 0 ? 'wl' : 'wr'), o = clamp(e[q], 0, 1.2), n = W.r.length; for (const w of W.r) { const j = w.d, oo = clamp(o * (1.25 - .12 * j), 0, 1); if (!w.h) qa.copy(w.f).slerp(w.o, smooth(oo)); else if (oo < .5) qa.copy(w.f).slerp(w.h, oo * 2); else qa.copy(w.h).slerp(w.o, oo * 2 - 1); const ph = TAU * this.wph - (j + (w.j - j) * .12) * (cf.flap?.lag ?? .55), am = (this.wa || 0) * (j === 0 ? 1 : cf.flap?.out ?? .42), up = Math.sin(ph) * am + (j === 0 ? e[q + 1] : e[q + 1] * (cf.flap?.curl ?? .12)); qe(e[q + 3] * (j ? .3 : 1) + (j === 0 ? Math.cos(ph) * am * .25 : 0), W.sd * (j ? 0 : -e[q + 2]), W.sd * up, qb); lq[w.i].copy(qb).multiply(qa); } }
+    poseWings(this, cf, e, lq);
     cf.bones?.(this, e, lq, dt);
     for (let i = 1; i < B.length; i++) { if (kindOf[i]) continue; const a = par[i]; gq[i].multiplyQuaternions(gq[a], lq[i]); gp[i].copy(rest[i]).applyQuaternion(gq[a]).add(gp[a]); B[i].quaternion.copy(lq[i]); }
     for (const l of this.legs) this.leg(l, e, m); for (const a of this.arms) this.arm(a, e);
     // 鎖
-    const G = this.inner.matrixWorld; G.decompose(v2, qf, v3); const sc = v3.x, W = qf.clone(), iq = qi.copy(W).invert().clone(), t = c('t');
+    const G = this.inner.matrixWorld; G.decompose(v2, qf, v3); const sc = v3.x, W = qf.clone(), iq = qi.copy(W).invert().clone();
     for (const q of this.chains) {
-      const nB = q.B.length; for (let i = 0; i < nB; i++) { const sw = q.sway, y = sw ? sw[0] * D * Math.sin(this.t * sw[1] - i * sw[2]) * (.4 + .6 * i / nB) * (this.dead ? 0 : 1) : 0; if (q.pose === 't') qe((i ? e[t + 2] / (nB - 1) : e[t]) + (q.curve?.[i] || 0) * D, -(i ? e[t + 3] / (nB - 1) : e[t + 1]) + y, 0, q.tq[i]); else if (q.pose === 'b') qe(-e[c('b')], 0, 0, q.tq[i]); else if (q.pose) q.pose(this, e, q, i, q.tq[i]); else qe(sw && sw[3] ? y : 0, sw && sw[3] ? 0 : y, 0, q.tq[i]); }
+      poseChain(q, this, e); const nB = q.B.length;
       if (near) q.step(dt, gp[q.pi], gq[q.pi], G, W, iq, sc, m.wind, q.floor === undefined ? null : this.group.position.y + q.floor * sc); else q.still(gq[q.pi]);
       for (let i = 0; i < nB; i++) { const id = q.ids[i], a = i ? q.ids[i - 1] : q.pi; gq[id].copy(q.G[i]); gp[id].copy(rest[id]).applyQuaternion(i ? q.G[i - 1] : gq[a]).add(gp[a]); }
     }
@@ -217,4 +231,33 @@ export class Beast {
   set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; } get lod() { return this._lod || 0; }
   dispose() { this.group.removeFromParent(); for (const m of this.mats) m.dispose(); }
 }
+// ================= 人型の魔物 =================  人の動き(Person)に、耳・尾・あご・まぶた・翼・浮遊を足す
+// cfg: { person: o => 人物の指定(kind, parts…), x: { 動作名: { d, k:[[時刻,{ j b e t w fw … }]…] } }, stance:{ idle, fight }, chains, fold/half/open, flap, hover, jaw0, wkind, height, radius }
+export class Folk extends Person {
+  constructor(o, cf) {
+    const q = cf.person(o); super({ ...q, pal: { ...(q.pal || {}), ...(o.pal || {}) }, scale: (o.scale || 1) * (q.scale || 1), outline: o.outline ?? q.outline ?? cf.outline }); this.body = o.beast; this.fcfg = cf; const nm = partsOf(q).filter(n => lib.part.has(n)), ms = nm.map(n => lib.part.get(n).meta || {}), skel = lib.info.skels[this.kind], bones = this.rig.bones; const tips = Object.assign({}, ...ms.map(m => m.tips)), ax = Object.assign({}, ...ms.map(m => m.axis)); this.pts = Object.assign({}, ...ms.map(m => m.pts));
+    const ix = this.ix = {}; skel.forEach((s, i) => ix[s[0]] = i); const par = skel.map(s => s[1]), J = skel.map(s => V(...s[2])), tip = i => V(...(tips[skel[i][0]] || [0, 0, .1])), g = this.meshes[0].geometry, has = new Set(), si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; for (let i = 0; i < si.length; i++) if (sw[i]) has.add(si[i]);
+    this.wings = makeWings(cf, ix, par, tip).filter(w => w.r.some(r => has.has(r.i))); this.chains = makeChains(cf, ix, par, J, bones, has, tip); this.nameOf = skel.map(s => s[0]); this.lq = bones.map(Q); this.lids = ['lidL', 'lidR'].filter(k => ix[k] !== undefined && has.has(ix[k])).map(k => [ix[k], V(...(ax[k] || [1, 0, 0]))]); this.eyes = ['eyeL', 'eyeR'].map(k => ix[k]).filter(i => i !== undefined);
+    this.e = stance(this.body, 'idle').slice(); this.wph = Math.random(); this.wa = 0; this.hover = o.opts?.hover ?? cf.hover ?? 0; this.lean = [0, 0]; this.sp = 0; if (cf.wkind) { this.wkind = cf.wkind; this.wlen = cf.wlen || 1; } if (cf.height) this.height = cf.height * this.scale; if (cf.radius) this.radius = cf.radius * this.scale;
+  }
+  act(name, o) { return super.act(this.fcfg.alias?.[name] || name, o); }
+  get acting() { const a = this.a; return a && (!a.c.up || a.c.run) && !(a.c.stay && a.t >= a.c.d) ? a.c.name : null; }
+  update(dt, m = {}) {
+    const cf = this.fcfg, hv = this.hover, G = this.group; if (this.a?.c.run && this.lp && dt > 0) m = { ...m, vx: (G.position.x - this.lp.x) / dt, vz: (G.position.z - this.lp.z) / dt }; (this.lp ||= V()).copy(G.position); const vx = m.vx || 0, vz = m.vz || 0; super.update(dt, hv ? { ...m, vx: 0, vz: 0, ground: null } : m); dt = Math.min(dt * this.rate, .05); if (dt <= 0) return; const a = this.a, s = this.combat ? 'fight' : 'idle', B = this.rig.bones, ix = this.ix, e = this.e, sc = this.scale; this.dead = !!a && a.c.name === 'die' && a.t > a.c.d * .6; this.sp = damp(this.sp, hyp(vx, vz) / sc, 8, dt);
+    // 表情とつばさの目標
+    tg.set(stance(this.body, s)); if (a) { const xc = (cf.x || {})[a.c.name] || FX[a.c.name]; if (xc) sample(clip(this.body, a.c.name, s), Math.min(a.t, a.c.d), tg); else for (const [t0, t1] of a.c.hit || []) if (a.t > t0 - .16 && a.t < t1 + .06) tg[C.j.i] = Math.max(tg[C.j.i], (cf.bite ?? 24) * D); } const f = 1 - Math.exp(-20 * dt); for (let i = 0; i < N; i++) e[i] += (tg[i] - e[i]) * f;
+    const q = this.lq; if (ix.jaw !== undefined) { qe(e[C.j.i] - (cf.jaw0 ?? 0) * D + Math.sin(this.t * 1.7) * .02 + (this.talking > 0 ? (Math.sin(this.t * 17) * .5 + .5) * 9 * D : 0), 0, 0, q[ix.jaw]); B[ix.jaw].quaternion.copy(q[ix.jaw]); }
+    const bl = this.blink < 0 ? 1 - Math.abs(1 + this.blink / .065) : 0, cl = clamp(Math.max(e[C.e.i], bl), 0, 1); if (this.lids.length) for (const [i, x] of this.lids) B[i].quaternion.setFromAxisAngle(x, cl * (cf.lid ?? 70) * D); else for (const i of this.eyes) B[i].scale.y = Math.max(.08, 1 - cl);
+    if (this.wings.length) { const w = cf.flap || { f: 1.6, a: 34 }, k = e[C.fw.i]; this.wph = (this.wph + dt * w.f * (.7 + .3 * k) * lerp(.8, 1.25, sat(this.sp / 6))) % 1; this.wa = w.a * D * k; if (!this.wd) { this.wd = 1; } poseWings(this, cf, e, q); for (const W of this.wings) for (const r of W.r) B[r.i].quaternion.copy(q[r.i]); }
+    if (hv) { const h = G.rotation.y, sn = Math.sin(h), cs = Math.cos(h), vf = (vx * sn + vz * cs) / sc, vs = (vx * cs - vz * sn) / sc; this.lean[0] = damp(this.lean[0], clamp(vf * .06, -.35, .5), 5, dt); this.lean[1] = damp(this.lean[1], clamp(-vs * .06, -.35, .35), 5, dt); const k = this.dead ? sat(1 - (a.t - a.c.d * .6) * 2.5) : 1; this.hk = damp(this.hk ?? 1, a && (a.c.name === 'die' || a.c.name === 'down') ? (a.c.name === 'die' ? 0 : .12) : 1, 4.5, dt); this.inner.position.y += hv * this.hk + Math.sin(TAU * this.wph + .5) * -(cf.flap?.bob ?? .04) * k * e[C.fw.i] + Math.sin(this.t * 1.7) * .03 * this.hk; qe(this.lean[0] * this.hk, 0, this.lean[1] * this.hk, qa); this.inner.quaternion.multiply(qa); }
+    cf.live?.(this, e, dt, m); G.updateMatrixWorld(true);
+    if (this.chains.length) { const M = this.inner.matrixWorld; M.decompose(v2, qf, v3); const k = v3.x, W = qf.clone(), iq = qi.copy(W).invert().clone(); for (const c of this.chains) { poseChain(c, this, e); const nm = this.nameOf[c.pi], pq = this.rig.gq[nm], pp = this.rig.gp[nm]; if (this.lod < 2) c.step(dt, pp, pq, M, W, iq, k, m.wind, c.floor === undefined ? null : G.position.y + c.floor * sc); else c.still(pq); } this.inner.updateMatrixWorld(true); }
+  }
+  point(name, o) { const p = this.pts[name]; if (p) { const b = this.rig.b[p[0]]; if (b) return o.set(p[1], p[2], p[3]).applyMatrix4(b.matrixWorld); } return super.point(name === 'mouth' ? 'head' : name, o); }
+}
+// 動作に合わせた顔の変化(体ごとの x に無いとき)
+const FX = {
+  hurt: { d: .45, k: [[.06, { j: 20, b: 40, e: 1 }], [.24, {}], [.45, BACK]] }, hurt2: { d: .5, k: [[.06, { j: 24, b: 45, e: 1 }], [.28, {}], [.5, BACK]] }, stagger: { d: 1.2, k: [[.08, { j: 26, b: 50, e: 1 }], [.5, { j: 16, e: .7 }], [1.2, BACK]] },
+  down: { d: 1, k: [[.2, { j: 12, b: 50, e: .8 }], [1, {}]] }, die: { d: 1.4, k: [[.10, { j: 26, b: 50, e: .8 }], [.9, { j: 14, e: 1, fw: 0 }], [1.4, { j: 10, e: 1 }]] }, taunt: { d: 1.2, k: [[.25, { j: 4, b: 10 }], [.45, { j: 30, b: -14 }], [.9, { j: 24 }], [1.2, BACK]] },
+};
 const bbH = g => { g.computeBoundingBox(); return g.boundingBox.max.y * .6; };

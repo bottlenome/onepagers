@@ -9,9 +9,10 @@ import { TAU, clamp, sat, lerp, damp, wrapPi, hyp } from '../core/util.js';
 
 // ---- 部品棚 ----
 export const lib = {
-  base: 'assets/models/', info: null, part: new Map(), wait: new Map(), geo: new Map(), wgeo: new Map(), weap: null,
-  async init(base) { if (base) this.base = base; const [i, m, w] = await Promise.all([fetch(this.base + 'people/people.json').then(r => r.json()), fetch(this.base + 'people/more.json').then(r => r.ok ? r.json() : null).catch(() => null), loadBin(this.base + 'weapons.bin')]); if (m) { for (const k of ['skels', 'H', 'grip']) Object.assign(i[k], m[k]); i.parts.push(...m.parts); } this.info = i; this.weap = w.meshes; this.has = new Set(i.parts); },
+  base: 'assets/models/', info: null, part: new Map(), wait: new Map(), geo: new Map(), wgeo: new Map(), pgeo: new Map(), weap: null, props: null,
+  async init(base) { if (base) this.base = base; const [i, m, w] = await Promise.all([fetch(this.base + 'people/people.json').then(r => r.json()), fetch(this.base + 'people/more.json').then(r => r.ok ? r.json() : null).catch(() => null), loadBin(this.base + 'weapons.bin'), loadBin(this.base + 'props.bin').then(b => { this.props = b.meshes; })]); if (m) { for (const k of ['skels', 'H', 'grip']) Object.assign(i[k], m[k]); i.parts.push(...m.parts); } this.info = i; this.weap = w.meshes; this.has = new Set(i.parts); },
   need(names) { return Promise.all([...new Set(names)].filter(n => this.has.has(n) && !this.part.has(n)).map(n => this.wait.get(n) || this.wait.set(n, loadBin(this.base + 'people/' + n + '.bin').then(b => { this.part.set(n, b.meshes[n]); this.wait.delete(n); })).get(n))); },
+  prop(id) { let g = this.pgeo.get(id); if (!g && this.props?.[id]) { g = merge([this.props[id]]); g.computeBoundingSphere(); g.userData = this.props[id].meta || {}; this.pgeo.set(id, g); } return g; },
   weapon(id) { let g = this.wgeo.get(id); if (!g && this.weap[id]) { g = merge([this.weap[id]]); g.userData = this.weap[id].meta; this.wgeo.set(id, g); } return g; },
 };
 export const partsOf = s => { const k = s.kind || 'A', o = []; if (s.outfit) o.push(`outfit_${s.outfit}_${k}`); if (s.head !== null) o.push(`head_${s.head || 'n'}_${k}`); if (s.hair) o.push(`hair_${s.hair}_${k}`); if (s.beard) o.push(`beard_${s.beard}_${k}`); for (const g of s.gear || []) o.push(`gear_${g}_${k}`); for (const g of s.parts || []) o.push(g); return o; };
@@ -56,6 +57,8 @@ export class Person {
     if (spec.ghost) this.ghost(spec.ghost); this.held = { R: null, L: null }; if (spec.weapon) this.setWeapon(spec.weapon); if (spec.shield) this.setShield(spec.shield); this.sheathed = false; if (spec.sheathed) this.sheath(true, true); this.flash = 0;
   }
   ghost(c) { this.look.u.uGhost.value.set(...c); }
+  // 見え方: ink=墨の思い出(k 濃さ) paper=白く消えかけ(k 残り) spirit=面影(k 濃さ)。引数なしで元へ
+  setGhost(k = 1, mode) { const g = this.look.u.uGhost.value, d = this.look.u.uDiss; if (!mode || (mode === 'paper' && k >= 1)) { const b = this.spec.ghost; b ? g.set(...b) : g.set(0, 0, 0, 0); d.value = 0; return; } if (mode === 'ink') g.set(.11, .085, .16, k); else if (mode === 'spirit') g.set(.95, .82, 1.25, k); else { g.set(1.3, 1.24, 1.16, Math.min(1, 1 - k)); d.value = k < .35 ? (1 - k / .35) * .95 : 0; } }
   // ---- 持ち物 ----
   item(id) { const g = lib.weapon(id); if (!g) return null; const o = new THREE.Group(), lk = new Look(g.userData.pal || {}, { outline: .0022 }); lk.u.uDiss = this.look.u.uDiss; lk.u.uAlpha = this.look.u.uAlpha; lk.u.uGhost = this.look.u.uGhost; for (const q of [0, 1]) { const m = new THREE.Mesh(g, lk.material(!!q)); if (!q) m.layers.enable(1); m.frustumCulled = false; o.add(m); } o.userData = { ...g.userData, id, look: lk }; return o; }
   attach(o, s, flip) { const A = this.rig.A[s], b = this.rig.b['hand' + s]; const m = new THREE.Matrix4().makeBasis(tv.copy(A.d).cross(A.w).clone(), A.d, A.w); o.position.copy(A.off); o.quaternion.setFromRotationMatrix(m); if (flip) o.quaternion.multiply(flip); b.add(o); }

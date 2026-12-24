@@ -51,7 +51,7 @@ def one_music(job):
     x = mix.encode_true(x, path, song.kbps)
     e = {"file": f"music/{id}.mp3"}
     if a is not None:
-        e["loopStart"], e["loopEnd"] = round(a, 6), round(b, 6)
+        e["loopStart"], e["loopEnd"] = mix.settle(x, a, b)
     e["gain"], e["title"] = 1.0, song.title
     return id, e, f"{id:12s} {x.shape[1] / dsp.SR:6.1f}秒 {dsp.lufs(x):6.1f} LUFS {os.path.getsize(path) / 1e3:6.0f} KB  ({time.time() - t:.0f}秒)"
 

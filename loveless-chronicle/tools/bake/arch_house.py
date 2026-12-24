@@ -103,11 +103,15 @@ def gabled(b, W, D, y, h, ridge='x', gw=None, wall=WALL, frame=TIMB, gstyle='kin
         if hip <= 0:
             for q, g in ((1, gw[0]), (-1, gw[1])):
                 with b.at(q*L/2, 0, 0, q*np.pi/2): gablewall(b, S, y, h, wall=wall, frame=frame, w=g, style=gstyle)
-        if kind == 'thatch': b.thatch(L, S, y, h, ox=ox, oz=oz, paint=paint or THATCH, **k)
+        if kind == 'thatch': b.under = b.thatch(L, S, y, h, ox=ox, oz=oz, paint=paint or THATCH, **k)
         else: b.gable(L, S, y, h, ox=ox, oz=oz, kind=kind, paint=paint, trim=frame, hip=hip, **k)
         if solid: b.wall(0, 0, L/2+ox*.5, S*.30, 0, y, y+h*.7)
     return y+h
 
+def browwin(b, x, zf, y, w=1.0, h=.72):
+    """茅の眉の下の小窓。直前の thatch の軒裏に合わせて壁を切る"""
+    f = b.under; W = w+.9
+    with b.at(x, 0, zf): b.panel(W, y+1.6, [], WALL, y0=y-.25, step=.3, top=lambda u: float(f(x+u, zf))-.02+.10); b.window(0, y+.05, w, min(h, float(f(x, zf))-y-.16), depth=-.02)
 def dormer(b, x, z, y, w=1.3, h=1.15, dep=1.9, rh=.6, side=1, wall=WALL, frame=TIMB, paint=None, kind='tile', tw=.34, te=.32, win_k=None):
     """屋根窓。(x,y,z) は前面の下の中央。奥(屋根の中)へ dep"""
     with b.at(x, y, z, 0 if side > 0 else np.pi):

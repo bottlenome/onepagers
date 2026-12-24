@@ -79,11 +79,11 @@ def fence(b, L=3., h=1.0, rails=2, picket=None, paint=TIMB, wall=True):
 def stonewall(b, L=3., h=.85, w=.42, paint=STONE, cap=False, wall=True):
     """低い石垣。原点が左端"""
     x = 0; b.box((L/2, h*.40-.2, 0), (L-.06, h*.8+.4, w*.7), paint.dim(.6), r=0, skip='y-')
-    rows = max(2, int(round(h/.27))) if not b.lo else 1
+    rows = max(1, int(round(h/.36))) if not b.lo else 1
     for j in range(rows):
         x = -.02 - (.2 if j % 2 else 0); hh = h/rows
         while x < L-.05:
-            q = b.u(.32, .66)*(1 if not b.lo else 4); a = max(x, -.02); c = min(x+q, L+.02)
+            q = b.u(.42, .86) if not b.lo else 9.; a = max(x, -.02); c = min(x+q, L+.02)
             if c-a > .12: b.box(((a+c)/2, hh*(j+.5), 0), (c-a-.02, hh-.012, w*b.u(.90, 1.1)*(1-.06*j)), paint, r=.05, jit=.022, skip='y-' if j else '')
             x += q
     if wall: b.wall(L/2, 0, L/2, w/2, 0, -.8, h)
@@ -127,11 +127,11 @@ def _(b):
     with b.at(.46, 0, .10): pot(b, .16, .28, plant='#f0c050')
     with b.at(.22, 0, .36): pot(b, .13, .22, plant='#b79adf')
     b.post(.15, .1, .32, 0, .4)
-@mesh('bench', pal={3: '#7b5a41'})
+@mesh('bench', pal={3: '#9a7452'})
 def _(b): bench(b, 1.7); b.wall(0, 0, .85, .2, 0, 0, .42)
-@mesh('benchback', pal={3: '#7b5a41'})
+@mesh('benchback', pal={3: '#9a7452'})
 def _(b): bench(b, 1.7, back=True); b.wall(0, 0, .85, .22, 0, 0, .42)
-@mesh('tableset', pal={3: '#80603f', 4: '#c85a44'})
+@mesh('tableset', pal={3: '#a07a52', 4: '#c85a44'})
 def _(b):
     """卓と二つの腰かけ。腰かけは z=±.78"""
     table(b, 1.7, .82, cloth=CLOTH)
@@ -144,7 +144,7 @@ def _(b):
             with b.at(x, .74, z, b.u(0, 6)): mug(b)
         with b.at(.02, .75, -.06): candle(b)
     b.wall(0, 0, .85, .41, 0, 0, .8)
-@mesh('roundtable', pal={3: '#80603f', 4: '#d9c08a'})
+@mesh('roundtable', pal={3: '#a07a52', 4: '#d9c08a'})
 def _(b):
     table(b, 1.1, round_=True, h=.72, cloth=CLOTH)
     if not b.lo:
@@ -152,15 +152,15 @@ def _(b):
         with b.at(-.2, .73, -.05): plate(b, '#b9713c')
         with b.at(.0, .73, -.22): candle(b)
     b.post(0, 0, .55, 0, .74)
-@mesh('stool', pal={3: '#7b5a41'})
+@mesh('stool', pal={3: '#9a7452'})
 def _(b): b.lathe([(.17, .38), (.18, .39), (.18, .42), (.165, .43), (0, .43)], TIMB, seg=10); [b.beam((.15*np.cos(t), 0, .15*np.sin(t)), (.10*np.cos(t), .39, .10*np.sin(t)), .04, .04, TIMB, r=.01) for t in (0.5, 2.6, 4.7)]
-@mesh('lamppost', pal={3: '#5d4636'})
+@mesh('lamppost', pal={3: '#7a5c46'})
 def _(b): lamppost(b)
-@mesh('lamppost2', pal={3: '#5d4636'})
+@mesh('lamppost2', pal={3: '#7a5c46'})
 def _(b): lamppost(b, both=True)
-@mesh('fence', pal={3: '#8a6f52'})
+@mesh('fence', pal={3: '#a88a68'})
 def _(b): fence(b, 3.1)
-@mesh('picket', pal={3: '#b39a78'})
+@mesh('picket', pal={3: '#cbb290'})
 def _(b): fence(b, 3.0, .95, picket=.19)
 @mesh('lowwall')
 def _(b): stonewall(b, 3.0)
@@ -173,7 +173,7 @@ def _(b):
     for i in range(9): t = i/9*TAU; b.box((1.0*np.cos(t), .06, .62*np.sin(t)), (.36, .26, .24), STONE, r=.06, rot=ry(-t+np.pi/2), jit=.02)
     b.lathe([(.98, .10), (0, .16)], SOIL, seg=12, sq=.62)
     for i in range(20 if not b.lo else 5): a = b.u(0, TAU); q = b.u()**.5*.8; b.card((q*np.cos(a), .30+b.u(0, .1), q*.6*np.sin(a)), (0, .8, .6), .5, .5, 2, b.pick(['#e0596a', '#f2c14e', '#f4efe4', '#b79adf']), roll=b.u(0, 6), bb=True, sway=.25)
-@mesh('woodpile', pal={3: '#8a6a4a'})
+@mesh('woodpile', pal={3: '#a5825c'})
 def _(b):
     n = 7
     for j in range(5):
@@ -182,7 +182,7 @@ def _(b):
     b.wall(0, 0, .82, .38, 0, 0, 1.0)
 @mesh('haystack')
 def _(b): b.lathe([(1.15, 0), (1.28, .35), (1.18, .95), (.72, 1.6), (.20, 1.98), (0, 2.05)], HAY, seg=14, sharp=80); b.tube([(0, 1.6, 0), (.03, 2.5, 0)], .035, OAK, seg=5); b.post(0, 0, 1.2, 0, 1.8); [b.card((1.2*np.cos(t), .25, 1.2*np.sin(t)), (np.cos(t), .4, np.sin(t)), .9, .6, 3, '#d8b560', sway=.05) for t in np.arange(11)/11*TAU]
-@mesh('cart', pal={3: '#8a6748'}, warp=None)
+@mesh('cart', pal={3: '#a98058'}, warp=None)
 def cart(b):
     """二輪の荷車。引き手は +z"""
     for x in (-1, 1):
@@ -193,23 +193,24 @@ def cart(b):
     b.box((0, .90, -1.13), (1.22, .30, .045), TIMB, r=.01, grain='x'); b.beam((-.42, .74, 2.25), (.42, .74, 2.25), .07, .07, TIMB, r=.014)
     for x in (-1, 1): b.beam((x*.45, 0, 1.0), (x*.45, .66, 1.0), .07, .07, TIMB, r=.012)
     b.wall(0, -.15, .8, 1.1, 0, 0, 1.1); b.wall(0, 1.6, .45, .7, 0, 0, .75)
-@mesh('cartload', pal={3: '#8a6748'})
+@mesh('cartload', pal={3: '#a98058'})
 def _(b):
     cart(b)
     with b.at(-.28, .70, -.55, .1): crate(b, .56, .44, open=True, fill=['#8fae3f'])
     with b.at(.30, .70, -.50, -.1): crate(b, .52, .44, open=True, fill=['#d9822f'])
     with b.at(-.22, .70, .20): sack(b, .22, .46)
     with b.at(.28, .70, .22, 1.): sack(b, .23, .50, '#c4ac82')
-@mesh('signpost', pal={3: '#7b5a41'})
+@mesh('signpost', pal={3: '#9a7452'})
 def _(b):
     b.box((0, 1.05, 0), (.15, 2.5, .15), TIMB, r=.03, jit=.02, skip='y-', top=(.85, .85))
     for y, a, L in ((1.95, .3, .95), (1.62, -1.2, .85), (1.30, 2.2, .75)):
         with b.at(0, y, 0, a): b.prism([(-.12, -.12), (L-.18, -.12), (L, 0), (L-.18, .12), (-.12, .12)], .07, .12, Paint(WOOD, '#b08a5c', var=.08), r=.012, back=True); [b.box((x, 0, .125), (.10 if i % 2 else .16, .022, .01), INK, r=0) for i, x in enumerate(np.linspace(.05, L-.35, 3))]
     b.post(0, 0, .14, 0, 2.3)
-@mesh('well', pal={2: '#b9603f', 3: '#6b4d38'}, warp=dict(H=3.4, wob=.02, flare=.02, sag=.06, w=3))
+@mesh('well', pal={2: '#b9603f', 3: '#8a6448'}, warp=dict(H=3.4, wob=.02, flare=.02, sag=.06, w=3))
 def _(b):
     n = 11
-    for j in range(3):
+    if b.lo: b.lathe([(1.08, -.3), (1.08, .9), (.8, .9), (.75, .3)], STONE, seg=8)
+    for j in range(3 if not b.lo else 0):
         for i in range(n): t = (i+.5*(j % 2))/n*TAU; b.box((.92*np.cos(t), .15+j*.27, .92*np.sin(t)), (.56, .285, .32), STONE, r=.05, rot=ry(-t+np.pi/2), jit=.018)
     b.lathe([(.80, .0), (.80, .75)], STONE.dim(.5), seg=14, start=0) if False else None
     b.lathe([(.98, .80), (1.10, .82), (1.12, .92), (1.06, .96), (.78, .96), (.74, .90), (.74, .2)], STONE, seg=16, sharp=40); b.lathe([(.76, .34), (0, .34)], Paint(NON, '#2f5560', slot=WATER, var=0), seg=14)
@@ -219,7 +220,7 @@ def _(b):
     with b.at(.05, .97, .10): b.lathe([(.12, 0), (.155, .26), (.135, .26), (.11, .04), (0, .04)], OAK, seg=9); b.tube([(-.15, .24, 0), (0, .34, 0), (.15, .24, 0)], .010, IRON, seg=4)
     with b.at(0, 0, 0): b.gable(2.3, 1.5, 2.55, .85, ox=.22, oz=.22, tw=.30, te=.28, rafters=False, th=.04, barge=.14, moss=.35)
     b.post(0, 0, 1.12, -.5, 1.0); b.lantern(1.02, 2.10, .05, arm=.25, k=1.6); b.meta['r'] = 1.12
-@mesh('laundry', pal={3: '#7b5a41'})
+@mesh('laundry', pal={3: '#9a7452'})
 def _(b):
     """物干し(x 方向 4m)"""
     for x in (-2, 2): b.box((x, 1.0, 0), (.10, 2.3, .10), TIMB, r=.02, jit=.02); b.beam((x, 1.98, -.35), (x, 1.98, .35), .06, .06, TIMB, r=.01); b.post(x, 0, .1, 0, 2)
@@ -227,6 +228,7 @@ def _(b):
     for z, L in ((-.3, [('#efe7d6', .9, 1.0), ('#b9cbd8', .55, .7), ('#d98f7a', .6, .8)]), (.3, [('#e8dcc0', .6, .75), ('#efe7d6', 1.0, 1.05), ('#8fa58a', .5, .7)])):
         x = -1.6
         for c, w, h in L:
+            if b.lo: b.quad((x, 1.9-h, z), (x+w, 1.9-h, z), (x+w, 1.9, z), (x, 1.9, z), Paint(CLO, c), both=True); x += w+.12; continue
             k = 5; P = []; fl = []
             for j in range(k): t = j/(k-1); P.append([(x+w*i/4, 1.96-.10*(1-((x+w*i/4)/2)**2)-h*t, z+.015*np.sin(i*2.1+j)) for i in range(5)]); fl.append([t*.55]*5)
             b.grid(P, Paint(CLO, c, slot=FLAP, var=.03), flip=True, both=True, flap=np.array(fl)); x += w+b.u(.15, .4)
@@ -237,11 +239,15 @@ def campfire(b, r=.62, light=True):
     fire(b, 0, .10, 0, 1.); light and b.light(0, .8, 0, '#ff9a48', 3.4, 15, 1, 0)
 def fire(b, x, y, z, k=1., n=7):
     """炎(紙を切ったような形)"""
+    if b.lo:
+        for a in (.4, 2.): b.on((x, y, z, a), 'prism', [(-.16*k, 0), (.16*k, 0), (0, .75*k)], -.01, .01, FLAME.but(col='#ffc24a'))
+        return
     for i in range(n if not b.lo else 3):
         t = i/n*TAU; q = .13*k if i else 0; h = (.75 if not i else b.u(.32, .55))*k; w = (.26 if not i else .18)*k; c = (x+q*np.cos(t), y, z+q*np.sin(t)); p = [(-w*.35, 0), (-w*.5, h*.28), (-w*.2, h*.52), (-w*.28, h*.72), (.02, h), (w*.18, h*.70), (w*.10, h*.55), (w*.5, h*.30), (w*.32, 0)]
         with b.at(*c, yaw=t+.4): b.prism(p, -.01, .01, FLAME.but(col='#ffc24a' if not i else '#ff8a34'), back=True)
         if not i:
             with b.at(*c, yaw=t+.4+np.pi/2): b.prism(p, -.01, .01, FLAME.but(col='#ffd36a'), back=True)
+def brazier(b, k=1.9): b.lathe([(.12, 0), (.16, .05), (.30, .18), (.34, .28), (.28, .28), (.0, .2)], BRASS, seg=10); fire(b, 0, .2, 0, .75, 5); b.light(0, .7, 0, '#ffae5c', k, 10, 1, 1)
 @mesh('logseat')
 def _(b): b.tube([(-.85, .20, 0), (0, .21, .03), (.85, .20, 0)], .21, Paint(BAR, '#6d5442', us=.8), seg=9); [b.box((x, .04, 0), (.14, .16, .5), STONE.dim(.8), r=.04) for x in (-.5, .5)]; b.wall(0, 0, .85, .2, 0, 0, .42)
 @mesh('standing', aod=2., pal={}, warp=None)
@@ -257,7 +263,7 @@ def standing(b, glow='#c9b0ff'):
             b.prism([(-.02, -.22), (-.22, -.17), (-.22, .20), (-.02, .15)], -.01, .012, g); b.prism([(.02, -.22), (.02, .15), (.22, .20), (.22, -.17)], -.01, .012, g); [b.box((0, y, .0), (w, .022, .02), g, r=0) for y, w in ((-.40, .34), (-.48, .22), (-.56, .28), (.34, .20))]
             b.prism([(0, .42), (.05, .50), (0, .58), (-.05, .50)], -.01, .012, g)
     b.post(0, 0, .62, 0, 2.2); b.light(0, 1.5, .5, glow, 1.1, 6, 0, 1)
-@mesh('questboard', pal={2: '#8f5a3f', 3: '#6b4d38'})
+@mesh('questboard', pal={2: '#8f5a3f', 3: '#8a6448'})
 def _(b):
     """依頼板。正面 +z"""
     for x in (-1, 1): b.box((x*1.15, 1.15, 0), (.17, 2.9, .17), TIMB, r=.03, jit=.015, skip='y-')
@@ -275,7 +281,7 @@ def _(b):
 def _(b): b.box((0, .30, 0), (1.5, .50, .55), Paint(WOOD, '#8a6a4a'), r=.03, skip='y+'); b.box((0, .50, .235), (1.5, .10, .08), OAK, r=.015); b.box((0, .50, -.235), (1.5, .10, .08), OAK, r=.015); [b.box((x*.71, .50, 0), (.08, .10, .40), OAK, r=.015) for x in (-1, 1)]; b.quad((-.68, .47, .2), (.68, .47, .2), (.68, .47, -.2), (-.68, .47, -.2), Paint(NON, '#4f7f86', slot=WATER, var=0)); b.wall(0, 0, .75, .28, 0, 0, .55)
 @mesh('rocks')
 def _(b): b.rock((0, .12, 0), (1.1, .8, .9)); b.rock((.75, .05, .3), (.6, .45, .55)); b.rock((-.55, .02, .45), (.42, .34, .4)); b.post(0, 0, .5, 0, .5)
-@mesh('swing', pal={3: '#7b5a41'})
+@mesh('swing', pal={3: '#9a7452'})
 def _(b):
     """横木に吊ったぶらんこ"""
     for x in (-1, 1): b.beam((x*1.25, -.3, -.55), (x*1.1, 2.5, 0), .13, .13, TIMB, r=.025); b.beam((x*1.25, -.3, .55), (x*1.1, 2.5, 0), .13, .13, TIMB, r=.025); b.post(x*1.2, 0, .35, 0, 2)

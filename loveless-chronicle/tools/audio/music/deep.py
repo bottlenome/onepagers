@@ -31,7 +31,6 @@ def build():
            "E5e E5e F5e E5e G5h | F5q. E5e C5q C5q | A4q. C5e B4q G4q | E4h. rq")
 
     I = s.sec("前奏", "C | C")
-    s.lift(I, 4)
     st.pad(I, 3, "G3", "E5", dyn="p")
     bs.play(I, "C2w | C2w", dyn="p")
     a.play(I, "rh. G5e? G5e? | A5e? G5e? E5h. ", dyn="p")

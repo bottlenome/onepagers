@@ -4,6 +4,7 @@ from arch import *
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../assets/world/sites'); CACHE = os.environ.get('ARCH_CACHE') or os.path.join(HERE, '__pycache__', 'arch')
 MESH = {}                                  # 名前 → (関数, 設定)
 SITES = {}
+LOCAL = {}                                 # 町ごとに作る形(敷石など) 名前 → (近景, 遠景)
 G = Ground()
 r3 = lambda v: round(float(v), 3)
 r2 = lambda v: round(float(v), 2)
@@ -25,6 +26,7 @@ def bake(name, lod):
 def path(name, lod): return os.path.join(CACHE, f'{name}.{lod}.pkl')
 def get(name, lod=0, force=False):
     """焼いた形。キャッシュがあればそれを返す"""
+    if name in LOCAL: b = LOCAL[name][lod]; P = LOCAL[name][0]['P']; return b, None, dict(pal={}, walls=[], posts=[], floors=[], lights=[], smoke=[], marks={}, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=0, meta={})
     fn, o = MESH[name]; p = path(name, lod); key = hashlib.sha1((inspect.getsource(fn)+repr(o)).encode()).hexdigest()[:12]; kit = _KIT+_modhash(fn)
     if not force and os.path.exists(p):
         try:
@@ -47,7 +49,7 @@ def bake_all(names, force=(), procs=2, lods=(0, 1)):
             if t > .5 and l == 0: print(f'  {n} {a}+{b} 面 {t:.1f}s', flush=True)
 
 class Site:
-    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
+    def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; s.local = []; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
     def h(s, x, z): return G(x, z)
     def base(s, name, x, z, yaw, sc=1.):
         """建物の足もとの高さ。四隅の低いほうに寄せる"""

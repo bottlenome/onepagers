@@ -1,0 +1,10 @@
+// 終章より前に見える文章に、失われた一語が出ていないかを調べる
+import { readFileSync } from 'fs';
+import * as T from '../src/data/tables.js'; import { SKILLS, COMBO, ULT } from '../src/data/skills.js'; import { CAST } from '../src/data/cast.js'; import { FLOWERS, TOWNS, SPOTS } from '../src/world/places.js'; import { TALK, CHAT, BARKS, RUMOR, PLACE } from '../src/story/talk.js'; import { ASK, LOST } from '../src/story/memory.js'; import { QUESTS } from '../src/story/quests.js'; import { STEPS } from '../src/story/steps.js';
+const bad = /[愛恋]/, out = []; const walk = (x, p) => { if (typeof x === 'string') { if (bad.test(x)) out.push(p + ': ' + x); } else if (typeof x === 'function') { } else if (x && typeof x === 'object') for (const k in x) walk(x[k], p + '.' + k); };
+walk({ ...T }, 'tables'); walk({ SKILLS, COMBO, ULT, CAST, FLOWERS, TOWNS, SPOTS, BARKS, ASK, LOST, PLACE, STEPS: STEPS.map(s => ({ obj: s.obj, tip: s.tip })) }, 'data');
+for (const k in TALK) for (const [from, ...l] of TALK[k]) if (from !== 'end') walk(l, 'talk.' + k); for (const k in CHAT) CHAT[k].forEach((c, i) => walk(c[0], `chat.${k}.${i}`)); for (const [f, l] of RUMOR) if (f !== 'end') walk(l, 'rumor'); for (const k in QUESTS) walk(QUESTS[k], 'quest.' + k);
+const src = f => readFileSync(new URL('../src/story/' + f, import.meta.url), 'utf8'); for (const f of ['ch1.js', 'ch2.js', 'ch4.js']) src(f).split('\n').forEach((l, i) => { if (bad.test(l)) out.push(f + ':' + (i + 1)); }); const c6 = src('ch6.js'), cut = c6.indexOf('S.ui.draw('); if (cut < 0) throw new Error('終章の場面が見つからない'); c6.slice(0, cut).split('\n').forEach((l, i) => { if (bad.test(l)) out.push('ch6.js:' + (i + 1)); }); const pro = c6.slice(c6.indexOf('export const pro')); if (bad.test(pro)) out.push('ch6.js 序章か隠し章');
+// 長すぎる行(読みやすさ)
+const long = []; for (const f of ['ch1.js', 'ch2.js', 'ch4.js', 'ch6.js']) for (const m of src(f).matchAll(/\['[a-z_0-9]+', '([^']+)'/g)) if (m[1].length > 48) long.push(f + ' ' + m[1].length + '字: ' + m[1]);
+if (out.length) { console.log('失われた一語が出ています\n' + out.join('\n')); process.exit(1); } console.log('OK 言葉の検査', long.length ? '\n長い行:\n' + long.join('\n') : '');

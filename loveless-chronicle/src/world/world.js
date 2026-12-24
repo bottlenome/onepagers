@@ -10,7 +10,7 @@ export class World {
   constructor(eng) { this.e = eng; this.inner = null; this.innerId = null; this.blanks = []; this.extra = []; this.cache = new Map(); this.where = {}; this.fxLights = []; this.L = []; this.lt = 0; }
   async load(base, onStep) {
     this.base = base; const [, sites] = await Promise.all([this.e.loadWorld(base + 'world/terrain.bin').then(() => onStep?.('地形')), Sites.load(base + 'world/sites/').catch(e => { console.warn('sites', e); return null; })]); this.sites = sites; const F = this.e.flora, T = this.e.terrain; onStep?.('町');
-    this.nTree = F.scatter((x, z) => !!townAt(x, z, -8) || !!spotAt(x, z, -4)); if (sites) { for (const f of sites.flora) F.add(...f); this.e.outdoor.add(sites.group); } else F.add('lilac', -545, 262, 1, .3); onStep?.('森'); this.t = T;
+    sites?.paint?.(T); this.nTree = F.scatter((x, z) => !!sites?.inside?.(x, z) || !!townAt(x, z, -8) || !!spotAt(x, z, -4)); if (sites) { for (const f of sites.flora) F.add(...f); this.e.outdoor.add(sites.group); } else F.add('lilac', -545, 262, 1, .3); onStep?.('森'); this.t = T;
   }
   async enter(id) {     // 内部へ
     let I = this.cache.get(id); if (!I) { I = await Interior.load(id, this.base + 'world/sites/'); this.cache.set(id, I); } if (this.inner) this.inner.group.removeFromParent(); this.inner = I; this.innerId = id; this.e.scene.add(I.group); this.e.outdoor.visible = false; this.e.sky.visible = !!I.open; this.e.env.indoor = I.lightEnv ? (u => I.lightEnv(u)) : null; return I;

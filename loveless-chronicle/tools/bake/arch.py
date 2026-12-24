@@ -28,16 +28,16 @@ class Paint:
 
 # よく使う塗り
 WALL = Paint(PLA, slot=1, gloss=.04, var=.03, hue=.01, dirt=1.); ROOF = Paint(ROC, slot=2, gloss=.10, var=.13, hue=.03, us=.9); TIMB = Paint(WOOD, slot=3, gloss=.10, var=.10); CLOTH = Paint(CLO, slot=4, gloss=.05, var=.04)
-DARKWOOD = Paint(WOOD, '#5d4433', var=.12); OAK = Paint(WOOD, '#9a7450', var=.12); PALEWOOD = Paint(WOOD, '#b99a70', var=.12); GREYWOOD = Paint(WOOD, '#8c8274', var=.12); PLANK = Paint(WOOD, '#a5804f', var=.14, us=2.)
-STONE = Paint(ROC, '#a39b8f', var=.12, hue=.03, us=.8, dirt=.6); BRICKS = Paint(STN, '#a59c90', var=.05, dirt=1.); MORTAR = Paint(PLA, '#8b8277', var=.03)
+DARKWOOD = Paint(WOOD, '#7a5a44', var=.12); OAK = Paint(WOOD, '#ab835c', var=.12); PALEWOOD = Paint(WOOD, '#c8aa80', var=.12); GREYWOOD = Paint(WOOD, '#a0968a', var=.12); PLANK = Paint(WOOD, '#b9935f', var=.14, us=2.)
+STONE = Paint(ROC, '#b3aa9c', var=.12, hue=.03, us=.8, dirt=.6); BRICKS = Paint(STN, '#b5ab9d', var=.05, dirt=1.); MORTAR = Paint(PLA, '#8b8277', var=.03)
 IRON = Paint(MET, '#4a4a52', gloss=.45, var=.08); BRASS = Paint(MET, '#c79a4e', gloss=.8, var=.06); GOLD = Paint(MET, '#e2b65c', gloss=.9, var=.05); GLASS = Paint(NON, '#ffcb7c', slot=NIGHT, em=1., gloss=.9, var=.10); DARKGLASS = GLASS.but(em=0.)
-FLAME = Paint(NON, '#ffb04a', slot=FIRE, em=1., var=.05); ROPE = Paint(FUR, '#b79c6d', var=.08, us=3.); THATCH = Paint(FUR, '#c8a765', var=.06, us=.7); SOIL = Paint(GRS, '#6b5138', var=.05); HAY = Paint(FUR, '#d9b862', var=.10, us=1.2)
+FLAME = Paint(NON, '#ffb04a', slot=FIRE, em=1., var=.05); ROPE = Paint(FUR, '#b79c6d', var=.08, us=3.); THATCH = Paint(FUR, '#d6ba88', var=.05, hue=.02, us=.75); SOIL = Paint(GRS, '#6b5138', var=.05); HAY = Paint(FUR, '#d9b862', var=.10, us=1.2)
 CLAY = Paint(PLA, '#b9694a', var=.08, us=1.); CREAM = Paint(CLO, '#efe4cc', var=.03); INK = Paint(NON, '#1d1a26', var=.02)
 
 class K:
     """部品をためる作業台。at() で座標を入れ子にできる"""
     def __init__(s, seed=1, lo=False):
-        s.r = np.random.default_rng(seed); s.seed = seed; s.lo = lo; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}
+        s.r = np.random.default_rng(seed); s.seed = seed; s.lo = lo; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
     # ---- 座標 ----
     def at(s, x=0, y=0, z=0, yaw=0., pitch=0., roll=0., sc=1.): return _At(s, x, y, z, yaw, pitch, roll, sc)
     def mat(s, M): return _At(s, M=M)
@@ -58,11 +58,13 @@ class K:
     def light(s, x, y, z, col='#ffb765', k=1.6, rng=9., flick=0, night=1): p = s.pt((x, y, z)); s.lights.append([p[0], p[1], p[2], col, k, rng, flick, night])
     def mark(s, name, x, y, z, yaw=0.): p = s.pt((x, y, z)); s.marks[name] = [p[0], p[1], p[2], s.yaw()+yaw]
     # ---- 面をためる ----
-    def emit(s, P, N, U, F, paint, shade=None, raw=False, var=None, flap=None, tint=None):
+    def emit(s, P, N, U, F, paint, shade=None, raw=False, var=None, flap=None, tint=None, lift=.012):
         P = A(P); N = A(N); U = A(U); F = np.asarray(F, int).reshape(-1, 3)
         if not len(F): return
         fn = np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]); L = np.linalg.norm(fn, axis=1); ok = L > 1e-9; F = F[ok]; fn = fn[ok]; flip = (fn*(N[F[:, 0]]+N[F[:, 1]]+N[F[:, 2]])).sum(1) < 0; F[flip] = F[flip][:, ::-1]
-        R = s.M[:3, :3]; P = P @ R.T + s.M[:3, 3]; k = np.linalg.det(R); N = unit(N @ np.linalg.inv(R)*(1 if k > 0 else -1)) if abs(k-1) > 1e-6 else N @ R.T
+        R = s.M[:3, :3]; P = P @ R.T + s.M[:3, 3]
+        if s.lo and s.tiny and np.ptp(P, axis=0).max() < s.tiny: return              # 遠景では小さな物を省く
+        k = np.linalg.det(R); N = unit(N @ np.linalg.inv(R)*(1 if k > 0 else -1)) if abs(k-1) > 1e-6 else N @ R.T
         if k < 0: F = F[:, ::-1]
         if not raw: U = U*paint.us
         U = U - np.floor(U.min(0))
@@ -72,7 +74,7 @@ class K:
         if paint.dirt and not s.lo: C = C*_dirt(P, s.ground, paint.dirt)
         m = np.tile([paint.surf, paint.em*255, paint.gloss*255, paint.slot], (len(P), 1)).astype(float)
         if flap is not None: m[:, 1] = np.asarray(flap)*255
-        s.buf.append((P, N, C, m, U, F))
+        s.buf.append((P, N, C, m, U, F, np.full(len(P), lift)))        # lift: 遮蔽を測る時に浮かせる高さ(瓦どうしの影を拾わないように)
     # ---- 葉や花の貼り絵 ---- cell: 0葉むら 1つた 2花 3穂 4枯れづる 5垂れ枝 6小枝 7紙片
     def card(s, c, n, w, h, cell, col='#5f8a3e', roll=0., up=(0, 1, 0), bb=False, anchor=.5, ao=1., sway=.3, em=0.):
         """面 1 枚。bb=True でいつもカメラを向く"""
@@ -86,7 +88,7 @@ class K:
     def box(s, c, size, paint, r=.02, skip='', top=(1, 1), jit=0., grain=None, rot=None, shade=None, var=None):
         """面取りした箱。c=中心 size=全幅。skip: 省く面('x- y+'など) top: 上面の縮み"""
         c = A(c); h = A(size)/2; r = min(r, h.min()*.8) if not s.lo and r > .0125 else 0.; sk = set(skip.split()); rot = None if rot is None else A(rot); P = []; N = []; U = []; F = []; idx = {}
-        jt = s.r.uniform(-jit, jit, (2, 2, 2, 3)) if jit else None; g = grain or 'xyz'[int(np.argmax(h))]; uo = .125 + .25*s.r.integers(4); vo = s.r.uniform()
+        jt = s.r.uniform(-jit, jit, (2, 2, 2, 3)) if jit else None; g = grain or ('y' if paint.surf in (STN, TIL) else 'xyz'[int(np.argmax(h))]); uo = .125 + .25*s.r.integers(4); vo = s.r.uniform()
         for ax in range(3):
             for sg in (-1, 1):
                 nm = 'xyz'[ax]+('+' if sg > 0 else '-')
@@ -116,6 +118,11 @@ class K:
                     for z in (0, 1):
                         q = [idx.get((0, 1 if x else -1, x, y, z)), idx.get((1, 1 if y else -1, x, y, z)), idx.get((2, 1 if z else -1, x, y, z))]
                         if None not in q: F.append(tuple(q))
+        elif not s.lo and h.max() > 2.4 and paint.surf in (STN, PLA, ROC, PAP, TIL):          # 大きな面は割る(遮蔽の濃淡を拾うため)
+            P2, N2, U2, F2 = [], [], [], []
+            for f in range(0, len(P), 4):
+                q = P[f:f+4]; w = U[f:f+4]; na = max(1, int(np.ceil(np.linalg.norm(q[1]-q[0])/2.6))); nb = max(1, int(np.ceil(np.linalg.norm(q[3]-q[0])/2.6))); u, v = np.meshgrid(np.linspace(0, 1, na+1), np.linspace(0, 1, nb+1)); u = u.ravel()[:, None]; v = v.ravel()[:, None]; mix = lambda m: (m[0]*(1-u)+m[1]*u)*(1-v)+(m[3]*(1-u)+m[2]*u)*v; o = sum(map(len, P2)); P2.append(mix(q)); U2.append(mix(w)); N2.append(np.tile(N[f], (len(u), 1))); i = (np.arange(nb)[:, None]*(na+1)+np.arange(na)).ravel()+o; F2.append(np.concatenate([np.stack([i, i+1, i+na+2], 1), np.stack([i, i+na+2, i+na+1], 1)]))
+            if P2: P, N, U, F = np.concatenate(P2), np.concatenate(N2), np.concatenate(U2), np.concatenate(F2)
         if rot is not None: P = P @ rot.T; N = N @ rot.T
         s.emit(P + c, N, U, F, paint, raw=True, shade=shade, var=var)
     def beam(s, a, b, w, h, paint, r=.02, up=(0, 1, 0), bend=0., jit=0., skip='', top=(1, 1), seg=None):
@@ -141,6 +148,7 @@ class K:
         s.emit(V, N, U, F, paint, raw=True)
     def grid(s, P, paint, closed=False, flip=False, uv=None, both=False, shade=None, flap=None, N=None, var=None, raw=False, crease=None):
         """格子面 P[m][k][3]。法線はなめらかに求める"""
+        uv = A(uv) if uv is not None else None; N = A(N) if N is not None else None
         P = A(P); m, k = P.shape[:2]; Q = P
         if N is None:
             du = np.gradient(Q, axis=1) if not closed else (np.roll(Q, -1, 1)-np.roll(Q, 1, 1))/2; dv = np.gradient(Q, axis=0); N = np.cross(du, dv); l = np.linalg.norm(N, axis=2, keepdims=True); bad = l[..., 0] < 1e-9; N = N/np.maximum(l, 1e-9)
@@ -158,7 +166,7 @@ class K:
         if both: s.emit(P.reshape(-1, 3), -N.reshape(-1, 3), uv.reshape(-1, 2), F, paint, shade=sh, flap=fl, var=0 if var is None else var, raw=raw)
     def lathe(s, prof, paint, seg=12, arc=TAU, c=(0, 0, 0), sharp=40, start=0., sq=1., shade=None, losg=6):
         """回転体。prof=[(半径, 高さ)] 下から上へ。角ばった所は法線を分ける"""
-        if s.lo: seg = min(seg, losg)
+        if s.lo: seg = min(seg, losg); prof = _dp(prof, max(.05, .06*max(p[0] for p in prof)))
         pr = A(prof); c = A(c); d = np.diff(pr, axis=0); sn = unit(np.stack([d[:, 1], -d[:, 0]], 1)); full = abs(arc-TAU) < 1e-6; th = start + np.arange(seg+1)/seg*arc; cs, sn2 = np.cos(th), np.sin(th); co = np.cos(np.radians(sharp)); rows = []; al = np.concatenate([[0], np.cumsum(np.linalg.norm(d, axis=1))])
         for i in range(len(d)):
             n0 = sn[i]; n1 = sn[i]
@@ -188,7 +196,7 @@ class K:
                 V = np.concatenate([P[i:i+1]+T[i:i+1]*sg*R[i]*.25, G[i]]); s.emit(V, np.concatenate([T[i:i+1]*sg, unit(D[i]*.6+T[i]*sg)]), np.concatenate([[[.5, .5]], np.stack([np.cos(th), np.sin(th)], 1)*R[i]+.5]), [(0, 1+j, 1+(j+1) % seg) for j in range(seg)], paint, var=0)
     def ball(s, c, r, paint, sub=1, shade=None, rough=0., cut=None):
         """丸(半径は数か xyz)。rough: でこぼこ"""
-        V, F = _ico(0 if s.lo else sub); R = A(r) if np.ndim(r) else np.full(3, float(r)); D = V.copy(); k = np.ones(len(V))
+        V, F = _ico(0 if s.lo or np.max(r) < .055 else sub); R = A(r) if np.ndim(r) else np.full(3, float(r)); D = V.copy(); k = np.ones(len(V))
         if rough: k = 1 + rough*_bump(V*1.7 + s.r.uniform(-9, 9, 3))
         P = D*k[:, None]*R; N = unit(D/R) if not rough else _smooth_n(P, F); U = np.stack([np.arctan2(D[:, 0], D[:, 2])*R.mean(), D[:, 1]*R.mean()*1.5], 1); s.emit(P + A(c), N, U, F, paint, shade=shade)
     def rock(s, c, size, paint=STONE, sub=2, seed=None, flat=.55, yaw=None):
@@ -290,7 +298,7 @@ class K:
         for i in range(max(2, int(w/.3))): s.card((x+(s.u()-.5)*w, y-.08, z+.14), (s.u(-.2, .2), .1, 1), .30, .36, 1, '#6a8f45', sway=.2)
     def door(s, x, w=1.05, h=2.15, paint=None, frame=TIMB, arch=False, y=0., depth=.20, ring=True, lit=False, stone=None, step=True, side=1):
         """板戸。穴の寸法を返す"""
-        P = paint or Paint(WOOD, '#7c4f35', var=.10)
+        P = paint or Paint(WOOD, '#9a6442', var=.10)
         if s.lo: s.quad((x-w/2, y, .04), (x+w/2, y, .04), (x+w/2, y+h, .04), (x-w/2, y+h, .04), P, var=.02); return (x-w/2, y, x+w/2, y+h)
         n = max(3, int(round(w/.24))); z = -depth+.03; r = w/2; ys = y+h-r*(1 if arch else 0)
         for i in range(n):
@@ -325,7 +333,7 @@ class K:
         s.light(c[0], c[1]-.03, c[2]+.05, col, k, rng, 0, 1)
 
     # ---- 屋根 ----
-    def tiles(s, a, b, c, d, paint=ROOF, tw=.48, te=.45, th=.055, shape='round', jit=1., deck=True, moss=.0, cut=None):
+    def tiles(s, a, b, c, d, paint=ROOF, tw=.56, te=.52, th=.055, shape='round', jit=1., deck=True, moss=.0, cut=None):
         """瓦を一枚ずつ葺く。a,b=軒の左右(外から見て) c,d=棟の右左"""
         a, b, c, d = A(a), A(b), A(c), A(d); e = b-a; n = unit(np.cross(e, (d+c)/2-(a+b)/2)); x = unit(e if np.linalg.norm(e) > 1e-6 else c-d); y = np.cross(n, x); H = float(((c+d)/2-(a+b)/2) @ y); o = a
         L = lambda t: ((a-o) @ x)*(1-t/H) + ((d-o) @ x)*t/H; R = lambda t: ((b-o) @ x)*(1-t/H) + ((c-o) @ x)*t/H
@@ -354,15 +362,15 @@ class K:
         br = 1 + rr.uniform(-paint.var, paint.var, k)*1.3; cl = br[:, None]*(1+rr.uniform(-paint.hue, paint.hue, (k, 3))); old = rr.uniform(size=k) < .07; cl[old] *= .78
         if moss: q = np.clip(_bump(np.stack([sm*.5+s.seed, t0*.5, np.zeros(k)], 1))*1.4+moss*1.6-.8, 0, 1)[:, None]*.75; cl = cl*(1-q)+cl*np.array([.62, .82, .42])*q
         sh = np.repeat(cl, 8, 0); sh = sh*np.tile([.80, .80, 1., 1.04, 1., .40, .40, .40], k)[:, None]
-        s.emit(VV, NN, UU, F, paint, raw=True, shade=sh, var=0)
-    def ridge(s, a, b, paint=ROOF, r=.13, ln=.46, up=(0, 1, 0)):
+        s.emit(VV, NN, UU, F, paint, raw=True, shade=sh, var=0, lift=.10)
+    def ridge(s, a, b, paint=ROOF, r=.13, ln=.62, up=(0, 1, 0)):
         """棟の丸瓦"""
         a, b = A(a), A(b); d = b-a; L = np.linalg.norm(d); t = d/L; x = unit(np.cross(A(up), t)); u = np.cross(t, x); m = max(1, int(round(L/ln))) if not s.lo else 1
         for i in range(m):
-            p0 = a+d*i/m; p1 = a+d*(i+1.10)/m if i < m-1 else b; k = 5 if not s.lo else 3; th = np.linspace(-.25, np.pi+.25, k); r0 = r*(1.12+s.u(-.05, .05)); r1 = r*.94
+            p0 = a+d*i/m; p1 = a+d*(i+1.10)/m if i < m-1 else b; k = 4 if not s.lo else 3; th = np.linspace(-.25, np.pi+.25, k); r0 = r*(1.12+s.u(-.05, .05)); r1 = r*.94
             ring = lambda p, q: np.array([p+x*np.cos(v)*q+u*np.sin(v)*q*.85 for v in th]); G = np.stack([ring(p0, r0), ring(p1, r1)]); N = np.stack([np.array([x*np.cos(v)+u*np.sin(v) for v in th])]*2); s.grid(G, paint, N=N, shade=np.full((2, k), .96))
             if not s.lo: g2 = np.stack([ring(p0, r0), ring(p0, r0*.6)]); s.grid(g2, paint, N=np.tile(-t, (2, k, 1)), shade=np.full((2, k), .6))
-    def gable(s, w, d, y, h, ox=.45, oz=.5, kind='tile', paint=None, trim=TIMB, rafters=True, tw=.48, te=.45, moss=.1, hip=0., ridge=True, soffit=True, th=.055, barge=.24, cut=None, vis=(1, 1)):
+    def gable(s, w, d, y, h, ox=.45, oz=.5, kind='tile', paint=None, trim=TIMB, rafters=True, tw=.56, te=.52, moss=.1, hip=0., ridge=True, soffit=True, th=.055, barge=.24, cut=None, vis=(1, 1)):
         """切妻の屋根。棟は x 方向。w,d=壁の外寸 y=軒桁の高さ h=棟の高さ(桁から) ox=けらば oz=軒の出 hip: 妻側を寄せる長さ"""
         P = paint or ROOF; W = w/2+ox; D = d/2; k = h/D; Z = D+oz; ye = y-oz*k; yr = y+h; rx = W-hip; up = .10
         shape = 'round' if kind == 'tile' else 'rect'
@@ -386,29 +394,42 @@ class K:
             m = max(3, int(w/.75))
             for q in (1, -1):
                 for i in range(m+1): X = lerp(-w/2+.05, w/2-.05, i/m); s.beam((X, ye-.11, q*(Z-.06)), (X, y-.09, q*(D-.05)), .09, .12, trim, r=.012, up=(0, 1, 0), skip='y+')
-    def thatch(s, w, d, y, h, ox=.45, oz=.55, T=.34, paint=THATCH, nx=14, nz=8, round_=.55, brow=None, ends=.35, cap=True):
-        """茅葺き。棟は x 方向。厚い軒とふくらみ。brow: [(x, 側±1, 幅, 高さ)] 窓の上の眉"""
-        if s.lo: nx, nz, cap = 5, 2, False
+    def thatch(s, w, d, y, h, ox=.45, oz=.55, T=.34, paint=THATCH, nx=20, courses=4, round_=.55, brow=None, ends=.35, cap=True):
+        """茅葺き。棟は x 方向。段々に重ねた茅、厚い軒、ふくらみ。brow: [(x, 側±1, 幅, 高さ)] 窓の上の眉。軒裏の高さを返す関数 under(x,z) を返す"""
+        nz = 2 if s.lo else 6
+        if s.lo: nx, cap = 5, False
         W = w/2+ox; Z = d/2+oz; k = h/(d/2); yr = y+h+T*.9
         def H(x, z):
             v = yr + round_*k*.35 - np.sqrt((k*z)**2 + (round_*k*.35)**2)*1.0; e = np.clip((np.abs(x)-(W-ends*2.2))/(ends*2.2), 0, 1); v = v - e**2*ends*.55 - .10*np.cos(x/W*1.4)*(1-np.abs(z)/Z)
             if brow:
-                for bx, sd, bw, bh in brow: g = np.exp(-((x-bx)/bw)**2*1.6); q = np.clip(z*sd/Z, 0, 1); v = v + bh*g*sstep(.15, .85, q)
+                for bx, sd, bw, bh in brow: g = np.exp(-np.abs((x-bx)/bw)**2.6*1.3); q = np.clip(z*sd/Z, 0, 1); v = v + bh*g*sstep(.12, .85, q)
             return v
-        xs = np.linspace(-W, W, nx+1); q = np.linspace(-1, 1, nz*2+1); zs = np.sign(q)*np.abs(q)**.9*Z; X, G = np.meshgrid(xs, zs); ns = lambda x, z: .035*_bump(np.stack([x*.9+s.seed, z*.9, x*0], -1).reshape(-1, 3)).reshape(np.shape(x)); Y = H(X, G);
-        if not s.lo: Y = Y + ns(X, G)
-        top = np.stack([X, Y, G], -1); arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(top[:, nx//2], axis=0), axis=1))]); uv = np.stack([X, np.tile(arc[:, None], (1, nx+1))], -1); s.grid(top, paint, uv=uv, flip=True, shade=np.clip(.92+.16*(Y-Y.min())/(np.ptp(Y)), .8, 1.1)[..., None])
+        xs = np.linspace(-W, W, nx+1)
+        if brow and not s.lo:                                      # 眉のまわりを細かく
+            for bx, _, bw, _ in brow: xs = np.concatenate([xs, bx+np.linspace(-1.5, 1.5, 9)*bw])
+            xs = np.sort(xs); xs = xs[np.concatenate([[True], np.diff(xs) > .16])]; xs[-1] = W; nx = len(xs)-1
+        ns = lambda x, z: .035*_bump(np.stack([x*.9+s.seed, z*.9, x*0], -1).reshape(-1, 3)).reshape(np.shape(x))*(0 if s.lo else 1); q = np.linspace(-1, 1, nz*2+1); zs = np.sign(q)*np.abs(q)**.9*Z; X, Q = np.meshgrid(xs, zs); top = np.stack([X, H(X, Q)+ns(X, Q), Q], -1)
+        if s.lo: s.grid(top, paint, flip=True)
+        else:
+            age = lambda x, z: 1+.10*_bump(np.stack([x*.7+s.seed*3, z*1.1, x*0+4], -1).reshape(-1, 3)).reshape(np.shape(x))
+            for sd in (1, -1):
+                for c in range(courses):
+                    t0, t1 = c/courses, (c+1)/courses; last = c == courses-1; rag = s.r.uniform(-.07, .07, nx+1)*(0 if last else 1); up = [.004, .035, 0. if last else .065]; rows = []; sh = []; vv = []
+                    for j, (t, o) in enumerate(zip((max(0, t0-.03), (t0+t1)/2, t1), up)): z = np.full(nx+1, Z*t)+(rag if j == 2 else 0); rows.append(np.stack([xs, H(xs, z*sd)+ns(xs, z*sd)+o, z*sd], 1)); sh.append(np.full(nx+1, (.74 if c else .95, .98, 1.07)[j])*age(xs, z)*(1+s.r.uniform(-.07, .07, nx+1))); vv.append(np.full(nx+1, float(np.mean(z))*np.hypot(1, k)))
+                    s.grid(rows, paint, flip=sd > 0, uv=np.stack([np.tile(xs, (3, 1))+c*.37, A(vv)], -1), shade=A(sh), var=.03)
+                    if not last: e = rows[2]; f = e-[0, .085, .02*sd]; s.grid([e, f], paint, flip=sd > 0, shade=np.stack([np.full(nx+1, .8), np.full(nx+1, .42)]), var=0, uv=np.stack([np.tile(xs, (2, 1)), np.tile([[0], [.08]], (1, nx+1))], -1))
         # 縁: 外へ少しふくらみ、下へまわり込む
-        per = [top[0, i] for i in range(nx+1)] + [top[j, -1] for j in range(1, len(zs))] + [top[-1, i] for i in range(nx-1, -1, -1)] + [top[j, 0] for j in range(len(zs)-2, 0, -1)]; per = A(per); ctr = per.mean(0); out = per-ctr; out[:, 1] = 0; ex = np.zeros_like(out); ex[:, 0] = np.where(np.abs(np.abs(per[:, 0])-W) < 1e-6, np.sign(per[:, 0]), 0); ex[:, 2] = np.where(np.abs(np.abs(per[:, 2])-Z) < 1e-6, np.sign(per[:, 2]), 0); ex = unit(ex)
+        per = [top[0, i] for i in range(nx+1)] + [top[j, -1] for j in range(1, len(zs))] + [top[-1, i] for i in range(nx-1, -1, -1)] + [top[j, 0] for j in range(len(zs)-2, 0, -1)]; per = A(per); ex = np.zeros_like(per); ex[:, 0] = np.where(np.abs(np.abs(per[:, 0])-W) < 1e-6, np.sign(per[:, 0]), 0); ex[:, 2] = np.where(np.abs(np.abs(per[:, 2])-Z) < 1e-6, np.sign(per[:, 2]), 0); ex = unit(ex)
         rag = s.r.uniform(-.03, .03, len(per)) if not s.lo else 0*per[:, 0]
         rings = np.stack([per, per+ex*.05+np.array([0, -T*.35, 0]), per+ex*.02+np.stack([0*rag, -T*.95+rag, 0*rag], 1), per-ex*.16+np.array([0, -T*1.0, 0]), per-ex*(min(ox, oz)+.1)+np.stack([0*rag, -T*.95+np.where(ex[:, 2] != 0, (min(ox, oz)+.1)*k, 0), 0*rag], 1)])
-        al = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(per, axis=0), axis=1))]); s.grid(rings, paint, closed=True, flip=False, uv=np.stack([np.tile(al, (5, 1)), np.tile(np.array([0, .2, .5, .7, 1.2])[:, None], (1, len(al)))], -1), shade=np.tile(np.array([1.0, .95, .72, .5, .45])[:, None], (1, len(al))))
+        al = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(per, axis=0), axis=1))]); s.grid(rings, paint, closed=True, flip=False, uv=np.stack([np.tile(al, (5, 1)), np.tile(np.array([0, .2, .5, .7, 1.2])[:, None], (1, len(al)))], -1), shade=np.tile(np.array([1.0, .92, .70, .5, .45])[:, None], (1, len(al)))*(1 if s.lo else np.repeat((1+s.r.uniform(-.10, .10, len(al)))[None], 5, 0)))
         if cap:                                      # 棟飾り: 波形のふちと押さえ竹
-            m = nx*2; xs = np.linspace(-W-.04, W+.04, m+1); zz = np.array([-1, -.55, 0, .55, 1])*.62; rows = []
-            for i, X_ in enumerate(xs): rows.append([(X_, H(X_, z*(1+.16*np.cos(i*np.pi*.5)*(abs(z) > .5)))+.075+.03*(abs(z) < .1), z*(1+.16*np.cos(i*np.pi*.5)*(abs(z) > .5))) for z in zz])
-            s.grid(np.swapaxes(A(rows), 0, 1), paint.dim(.86), flip=True, uv=np.stack(np.meshgrid(xs, zz), -1)[..., ::1])
-            for z in (-.40, .40): s.tube([(X_, H(X_, z)+.12, z) for X_ in np.linspace(-W, W, 9)], .022, OAK, seg=4)
+            m = 24; xs = np.linspace(-W-.04, W+.04, m+1); zz = np.array([-1, -.55, 0, .55, 1])*.62; rows = []
+            for i, X_ in enumerate(xs): f = 1+.20*(i % 2); rows.append([(X_, H(X_, z*(f if abs(z) > .5 else 1))+.10+.03*(abs(z) < .1), z*(f if abs(z) > .5 else 1)) for z in zz])
+            g = np.swapaxes(A(rows), 0, 1); s.grid(g, paint.dim(.80), flip=True, uv=np.stack(np.meshgrid(xs, zz), -1)); s.grid([g[0]-[0, .09, 0], g[0]], paint.dim(.5), flip=True); s.grid([g[-1], g[-1]-[0, .09, 0]], paint.dim(.5), flip=True)
+            for z in (-.40, .40): s.tube([(X_, H(X_, z)+.14, z) for X_ in np.linspace(-W, W, 9)], .022, OAK, seg=4)
             for q in (-1, 1): s.grid(A([[(q*(W+.04), p[1], p[2]) for p in rows[0 if q < 0 else -1]], [(q*(W+.02), p[1]-.14, p[2]*.9) for p in rows[0 if q < 0 else -1]]]), paint.dim(.7), flip=q > 0)
+        return lambda x, z: H(np.asarray(x, float), np.asarray(z, float))-T
     def chimney(s, x, z, y0, y1, w=.62, d=.62, paint=BRICKS, pots=1, smoke=True):
         """煙突"""
         s.box((x, (y0+y1)/2, z), (w, y1-y0, d), paint, r=.03, skip='y-', top=(.90, .90), jit=.02); s.box((x, y1+.05, z), (w*1.16, .16, d*1.16), STONE, r=.03, jit=.015); s.box((x, y1-.28, z), (w*1.05, .09, d*1.05), STONE, r=.02)
@@ -416,7 +437,7 @@ class K:
             for i in range(5): t = s.u(.1, .85); q = s.pick([(1, 0), (-1, 0), (0, 1), (0, -1)]); s.box((x+q[0]*w*.47*(1-.1*t)+(s.u(-.15, .15) if q[1] else 0), lerp(y0, y1, t), z+q[1]*d*.47*(1-.1*t)+(s.u(-.15, .15) if q[0] else 0)), (.22, .13, .22), STONE, r=.03, jit=.02)
         for i in range(pots): px = x+(i-(pots-1)/2)*.30; s.lathe([(.10, 0), (.115, .05), (.085, .09), (.095, .34), (.12, .37), (.12, .42), (.075, .42), (.07, .3)], CLAY, seg=8, c=(px, y1+.13, z))
         if smoke: p = s.pt((x, y1+.6, z)); s.smoke.append([*p])
-    def base(s, w, d, h=.45, out=.07, paint=STONE, down=1.4, step=.62):
+    def base(s, w, d, h=.45, out=.07, paint=STONE, down=1.4, step=.78):
         """石を並べた土台(四周)。down: 地面の下まで"""
         s.box((0, (h-down)/2-.02, 0), (w+out, h+down-.04, d+out), paint.dim(.72), r=0, skip='y- y+')
         if s.lo: return
@@ -496,7 +517,7 @@ class K:
             q = s.r.integers(5); u = s.u(-L/2, L/2); v = s.u(.12, h); d = [(0, 0, 1), (0, 0, -1), (0, 1, 0), (0, 1, .5), (0, 1, -.5)][q]; p = (u, v if q < 2 else h, (w/2)*(1 if q == 0 else -1 if q == 1 else s.u(-.8, .8))); f = flower and s.u() < .22; s.card(p, A(d)+(s.u(-.3, .3), .15, 0), .52*(1 if not s.lo else 2), .52*(1 if not s.lo else 2), 2 if f else 0, flower if f else A(hexc(col))*s.u(.78, 1.2), roll=s.u(0, 6.28), bb=True, ao=.5+.5*v/h if q < 2 else 1, sway=.15)
 
     # ================= 仕上げ =================
-    def pack(s, rays=44, ao=1.0, aomin=.16):
+    def pack(s, rays=44, ao=1.0, aomin=.20):
         """ゆがみ → 遮蔽 → 夜の灯り。(本体, 葉) の面データを返す"""
         body = _join(s.buf); lf = _leafs(s.leaf)
         for w in s.warps:
@@ -506,10 +527,11 @@ class K:
         if body:
             if s.lo: body['A'] = np.clip(.55+.45*sstep(0, 3.0, body['P'][:, 1]-s.ground), 0, 1)*np.where(body['N'][:, 1] < -.3, .6, 1); body['G'] = np.zeros(len(body['P']))
             else:
-                R = Rays(body['P'], body['F']); a = R.ao(body['P'], body['N'], s.aod, rays, s.ground); a = np.clip(1-(1-a)*1.25*ao, aomin, 1); body['A'] = a
+                R = Rays(body['P'], body['F']); a = R.ao(body['P']+body['N']*(body['E'][:, None]-.012), body['N'], s.aod, rays, s.ground) if rays else np.ones(len(body['P'])); a = np.clip(1-(1-a)*1.08*ao, aomin, 1); a = _unbury(R, body, a) if rays else a; body['A'] = a
                 Lt = [l for l in s.lights if l[7]]; body['G'] = np.zeros(len(a))
                 if Lt: body['G'] = np.clip(R.light(body['P'], body['N'], [(l[0], l[1], l[2], l[4], 0, 0, l[5]*.9, .05) for l in Lt], 3, wrap=.25)[:, 0]*.62, 0, 1)
                 if lf: lf['A'] = lf['A']*np.clip(R.ao(lf['P']+lf['N']*.06, lf['N'], s.aod*.8, 20, s.ground)*.75+.25, .2, 1)
+        if s.fade: body['A'] = s.fade(body['P'])
         if lf: lf['G'] = np.zeros(len(lf['P']))
         return body, lf
 
@@ -523,6 +545,24 @@ class _At:
     def __exit__(s, *a): s.k.M = s.old; return False
 
 # ---------- 補助 ----------
+def _unbury(R, m, a, far=9., iters=6):
+    """ほかの塊の中に埋まった頂点は暗くなりすぎる。裏面ばかり見える点を探し、まわりの値で埋める"""
+    P, N, F = m['P'], m['N'], m['F']; fn = np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]); t = np.where(np.abs(N[:, :1]) > .8, [[0, 1., 0]], [[1., 0, 0]]); x = unit(np.cross(N, t)); y = np.cross(N, x); c = np.zeros(len(P))
+    for d in (N, N+x*.9, N-x*.9, N+y*.9, N-y*.9): d = unit(d); T, H = R.cast(P+N*.02, d, far); c += (H >= 0) & ((fn[np.maximum(H, 0)]*d).sum(1) > 0)
+    bad = c >= 3; a = np.array(a, float)
+    if not bad.any(): return a
+    _, inv = np.unique(np.round(P*200).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); same = np.zeros((inv.max()+1,)); E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); ok = ~bad
+    for _ in range(iters):
+        s_ = np.zeros(len(P)); w = np.zeros(len(P)); g = ok[E[:, 1]]; np.add.at(s_, E[g, 0], a[E[g, 1]]); np.add.at(w, E[g, 0], 1); q = ~ok & (w > 0)
+        if not q.any(): break
+        a[q] = s_[q]/w[q]; ok = ok | q
+    a[~ok] = .8; return a
+def _dp(P, tol):
+    """折れ線を間引く(遠景用)"""
+    P = [tuple(p) for p in P]
+    if len(P) < 3: return P
+    a, b = np.array(P[0]), np.array(P[-1]); d = b-a; L = np.linalg.norm(d); Q = np.array(P[1:-1])-a; h = np.abs(Q[:, 0]*d[1]-Q[:, 1]*d[0])/L if L > 1e-6 else np.linalg.norm(Q, axis=1); i = int(h.argmax())
+    return [P[0], P[-1]] if h[i] < tol else _dp(P[:i+2], tol)[:-1]+_dp(P[i+1:], tol)
 _ICO = {}
 def _ico(sub):
     if sub not in _ICO:
@@ -565,8 +605,8 @@ def ear(Q):
     T.append(tuple(idx)); return np.array(T)
 def _join(buf):
     if not buf: return None
-    n = 0; o = {k: [] for k in 'PNCMUF'}
-    for P, N, C, M, U, F in buf: o['P'].append(P); o['N'].append(N); o['C'].append(C); o['M'].append(M); o['U'].append(U); o['F'].append(F+n); n += len(P)
+    n = 0; o = {k: [] for k in 'PNCMUFE'}
+    for P, N, C, M, U, F, E in buf: o['P'].append(P); o['N'].append(N); o['C'].append(C); o['M'].append(M); o['U'].append(U); o['F'].append(F+n); o['E'].append(E); n += len(P)
     return {k: np.concatenate(v) for k, v in o.items()}
 def _leafs(L):
     if not L: return None

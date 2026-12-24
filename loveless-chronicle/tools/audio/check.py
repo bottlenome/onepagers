@@ -57,7 +57,8 @@ def seam(x, a, b):
     """継ぎ目の検査。
     差    b の直後 0.35 秒と a の直後 0.35 秒の食いちがい(信号との比 dB)
     前差  b の直前 60 ミリ秒と a の直前の食いちがい(復号の遅れが残る環境でも合うか)
-    はね  つないだ点の段差が、まわりの波の動きの何倍か(1 以下なら、つなぎ目は波に埋もれる)"""
+    はね  つないだために増えた段差が、まわりの波の動きの何倍か(1 以下なら波に埋もれる。継ぎ目に楽器の頭が
+          重なっていても、もともと曲にある段差は数えない)"""
     i, j = int(round(a * SR)), int(round(b * SR))
     n, m = int(.35 * SR), int(.06 * SR)
     p, q = x[:, i:i + n], x[:, j:j + n]
@@ -66,7 +67,7 @@ def seam(x, a, b):
     e = lambda u, v: 10 * np.log10(((u - v) ** 2).mean() / ((u ** 2).mean() + 1e-12) + 1e-12)
     w = np.concatenate([x[:, j - 2048:j], x[:, i:i + 2048]], 1)
     d = np.abs(np.diff(w, axis=1))
-    step = max(d[c, 2047] / (np.percentile(d[c], 99) + 1e-9) for c in range(len(d)))
+    step = max(abs(x[c, i] - x[c, j]) / (np.percentile(d[c], 99) + 1e-9) for c in range(len(d)))
     return e(p, q), e(x[:, i - m:i], x[:, j - m:j]), step, x.shape[1] / SR - b
 
 
@@ -125,7 +126,7 @@ def music(man):
                 ng += flag(id, f"継ぎ目の差 {s[0]:.1f} dB")
             if s[1] > -12:
                 ng += flag(id, f"継ぎ目の手前の差 {s[1]:.1f} dB")
-            if s[2] > 1.5:
+            if s[2] > 1:
                 ng += flag(id, f"継ぎ目のはね {s[2]:.2f}")
             if s[3] < .2:
                 ng += flag(id, "loopEnd のあとの音が足りない")
@@ -302,7 +303,7 @@ def amb(man):
         ng = ""
         if not 16 <= lp <= 24.1:
             ng += flag(id, "長さ")
-        if s[0] > -9 or s[2] > 1.5 or s[3] < .2:                 # 雑音は圧縮で細部が変わるので、差そのものは大きめに出る
+        if s[0] > -9 or s[2] > 1 or s[3] < .2:                 # 雑音は圧縮で細部が変わるので、差そのものは大きめに出る
             ng += flag(id, f"継ぎ目 {s[0]:.1f} dB はね {s[2]:.2f}")
         if tp > -1:
             ng += flag(id, "ピーク")

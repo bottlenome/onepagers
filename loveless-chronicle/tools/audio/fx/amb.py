@@ -450,5 +450,6 @@ def build(id, dest):
     i = np.arange(-ln(PRE), N + ln(POST)) % N
     path = os.path.join(dest, "amb", id + ".mp3")
     mx.encode(x[:, i].astype(np.float32), path, KBPS)
-    e = {"file": f"amb/{id}.mp3", "loopStart": PRE, "loopEnd": round(PRE + N / SR, 6), "gain": 1.0}
+    a, b = mx.settle(mx.decode(path), PRE, PRE + N / SR)
+    e = {"file": f"amb/{id}.mp3", "loopStart": a, "loopEnd": b, "gain": 1.0}
     return id, e, f"{id:12s} {N / SR:5.1f}秒 {LIST[id][1]:5.0f} LUFS {os.path.getsize(path) / 1e3:5.0f} KB  ({time.time() - t0:.0f}秒)"

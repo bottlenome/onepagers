@@ -53,7 +53,7 @@ void main(){
     #endif
     c+=pointLights(vW,bn,.6)*base*.8+base*em*2.2; float ri=smoothstep(.60,.68,texture(uNoise,vW.xz*.6+uTime*.03).g+a.x*.3); c+=ri*.05*(uAmbSky+.1); gl_FragColor=vec4(finish(c,vW,bn,v),1.); return; }
   if(layer>0){
-    float k=layer==1?.5:layer==14?.7:1.; base*=mix(1.,s.b*2.12,k*mix(.45,1.,near)); vec2 t=(s.rg*2.-1.); vec3 q1=cross(dpy,n),q0=cross(n,dpx),T=q1*ux.x+q0*uy.x,B=q1*ux.y+q0*uy.y; float det=max(dot(T,T),dot(B,B));
+    float k=layer==1?.5:layer==14?.7:layer==5?.75:1.; base*=mix(1.,s.b*2.12,k*mix(.45,1.,near)); vec2 t=(s.rg*2.-1.); vec3 q1=cross(dpy,n),q0=cross(n,dpx),T=q1*ux.x+q0*uy.x,B=q1*ux.y+q0*uy.y; float det=max(dot(T,T),dot(B,B));
     if(det>1e-20) bn=normalize(n+(T*t.x+B*t.y)*inversesqrt(det)*(layer==3?.12:layer==1||layer==14?.22:layer==7?.55:.75)*near);
   }
   // 手塗りのむら: 大きな色の揺れと、筆あと
@@ -66,7 +66,7 @@ void main(){
     float sh=mix(.42,1.,shadowAt(vW,n)); vec3 amb=mix(uAirDn,uAirUp,bn.y*.5+.5)*aoc; float bk=clamp(1.+dot(bn-n,normalize(v+vec3(0.,1.,0.)))*.9,.4,1.6); vec3 L=vL*bk*mix(1.,sh,smoothstep(.2,.8,n.y))+amb; vec3 pl=pointLights(vW,bn,.35)*mix(.45,1.,ao); L+=pl*uDyn; float sun=0.; vec3 sunC=vec3(0.);
   #else
     float sh=shadowAt(vW,n)*cloudShade(vW); float ndl=dot(bn,uSunDir); float st=smoothstep(-.02,.30,ndl)*.60+smoothstep(.26,.92,ndl)*.40; float lit=mix(sat(ndl),st,.55)*sh*mix(.55,1.,smoothstep(.10,.65,ao));
-    vec3 amb=mix(uAmbGnd,uAmbSky,bn.y*.42+.58)*aoc*1.04+uSunCol*vec3(.075,.062,.045)*(1.-.5*n.y)*ao; vec3 L=uSunCol*lit+amb+pointLights(vW,bn,.35)*mix(.5,1.,ao); L+=uGlow*vG*(uNight*2.1)*(.93+.07*sin(uTime*2.+vW.x*.3+vW.z*.4)); vec3 sunC=uSunCol*sh;
+    vec3 amb=mix(uAmbGnd,uAmbSky,bn.y*.42+.58)*aoc*1.04+uSunCol*vec3(.135,.110,.080)*(1.-.62*n.y)*mix(ao,1.,.25); vec3 L=uSunCol*lit+amb+pointLights(vW,bn,.35)*mix(.5,1.,ao); L+=uGlow*vG*(.22+uNight*1.9)*(.93+.07*sin(uTime*2.+vW.x*.3+vW.z*.4)); vec3 sunC=uSunCol*sh;
   #endif
   vec3 c=base*L; vec3 hv=normalize(v+uSunDir); float nh=sat(dot(bn,hv)),nv=sat(dot(bn,v));
   if(layer==3){ vec3 r=reflect(-v,bn);
@@ -85,7 +85,7 @@ void main(){
     #else
       float nt=uNight; vec3 r=reflect(-v,bn); vec3 sk=skyBase(normalize(vec3(r.x,abs(r.y)+.05,r.z)));
     #endif
-    float fr=.10+.75*pow(1.-nv,3.); vec3 day=mix(vec3(.035,.050,.066)*(lum(uAmbSky)*2.2+.2),sk*.75,fr)+sunC_SPEC; vec2 q=vUv-.5; float gl=1.15-.9*dot(q,q)*1.6; vec3 warm=base*(1.9*em*gl)*(.9+.1*flick(vW)); c=mix(day,warm+day*.25,nt*em); }
+    float fr=.10+.75*pow(1.-nv,3.); vec3 day=mix(vec3(.035,.050,.066)*(lum(uAmbSky)*2.2+.2),sk*.75,fr)+sunC_SPEC; vec2 q=vUv-.5; float gl=1.15-.9*dot(q,q)*1.6; float gs=smoothstep(.11,.03,abs(vUv.x*.55+vUv.y*.83-.72))+.6*smoothstep(.045,.0,abs(vUv.x*.55+vUv.y*.83-.94)); day+=sk*gs*.20*(1.-nt); vec3 warm=base*(1.9*em*gl)*(.9+.1*flick(vW)); c=mix(day,warm+day*.25,nt*em); }
   else if(slot==10){ float f=flick(vW); c=base*mix(vec3(1.),vec3(1.15,.95,.8),1.-f)*(2.6*f+.4)*max(em,.25); }
   else if(slot==12){ c+=base*em*(2.6+.35*sin(uTime*1.3+dot(vW,vec3(.31,.17,.23)))); }
   else if(em>0.&&slot!=11) c+=base*em*2.;
@@ -171,12 +171,16 @@ export function leafMaterial(kind = 'out') {
 }
 
 // ---------- 光の筋・煙(半透明) ----------
-export function shaftMaterial() {
-  if (cache.has('shaft')) return cache.get('shaft');
-  const m = new THREE.ShaderMaterial({ defines: defs(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uniforms(own()),
+export function shaftMaterial(kind = 'in') {
+  const key = 'shaft_' + kind; if (cache.has(key)) return cache.get(key);
+  const m = new THREE.ShaderMaterial({ defines: defs(kind === 'out' ? { OUTDOOR: 1 } : {}), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uniforms(own()),
     vertexShader: HEAD + `attribute vec4 aCol; attribute vec2 aUV; varying vec3 vW,vN; varying vec4 vC; varying vec2 vUv; attribute vec4 aNrm; void main(){ vec4 wp=modelMatrix*vec4(position,1.); vW=wp.xyz; vN=mat3(modelMatrix)*aNrm.xyz; vC=aCol; vUv=aUV/1024.; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: COMMON + `varying vec3 vW,vN; varying vec4 vC; varying vec2 vUv; void main(){ if(uPass>.5) discard; vec3 v=uCam-vW; float d=length(v); v/=d; float f=abs(dot(normalize(vN),v)); f=smoothstep(.0,.85,f); float n=texture(uNoise,vec2(vUv.x*.35,vUv.y*.05)+uTime*vec2(.006,.002)).r*.7+texture(uNoise,vW.xz*.07+vec2(uTime*.01,vW.y*.09-uTime*.012)).g*.5; float a=vC.a*f*smoothstep(.25,.85,n)*smoothstep(.5,4.,d); gl_FragColor=vec4(lin(vC.rgb)*a*1.35,1.); }` });
-  cache.set('shaft', m); return m;
+    fragmentShader: COMMON + `varying vec3 vW,vN; varying vec4 vC; varying vec2 vUv; uniform float uNight; void main(){ if(uPass>.5) discard; vec3 v=uCam-vW; float d=length(v); v/=d; float f=abs(dot(normalize(vN),v)); f=smoothstep(.0,.85,f); float n=texture(uNoise,vec2(vUv.x*.35,vUv.y*.05)+uTime*vec2(.006,.002)).r*.7+texture(uNoise,vW.xz*.07+vec2(uTime*.01,vW.y*.09-uTime*.012)).g*.5; float a=vC.a*f*smoothstep(.25,.85,n)*smoothstep(.5,4.,d);
+    #ifdef OUTDOOR
+      a=vC.a*f*f*(.7+.3*n)*smoothstep(2.,14.,d)*uNight*.42; if(a<.002) discard;
+    #endif
+    gl_FragColor=vec4(lin(vC.rgb)*a*1.35,1.); }` });
+  cache.set(key, m); return m;
 }
 // 煙突の煙: 根もとの位置だけを渡せば、時刻で立ちのぼる
 export function makeSmoke(points) {

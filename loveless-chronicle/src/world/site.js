@@ -91,7 +91,7 @@ const turn = (q, x, z) => { const S = q.s ?? 1, a = q.r || 0, c = Math.cos(a), s
 export class Sites {
   static async load(base = SITE_BASE) { const [j, far] = await Promise.all([fetch(base + 'sites.json').then(r => { if (!r.ok) throw new Error('sites.json ' + r.status); return r.json(); }), loadShapes(base + 'far.bin').catch(() => ({ meshes: {} }))]); const s = new Sites(j, base); await s.initFar(far); return s; }
   constructor(json, base = SITE_BASE) {
-    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 92; this.group = null; this.queue = []; this.time = 0; this.S = {};
+    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 50; this.group = null; this.queue = []; this.time = 0; this.S = {};
     for (const id in this.sites) {
       const s = this.sites[id]; if (s.flora) this.flora.push(...s.flora);
       for (const q of s.place) { const m = this.mesh[q.m]; if (!m) continue; const k = q.s ?? 1, a = q.r || 0, y = q.p[1]; if (!q.ghost) { for (const w of m.walls || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.wall([x, z, w[2] * k, w[3] * k, w[4] + a, y + w[5] * k, y + w[6] * k]); } for (const w of m.posts || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.post([x, z, w[2] * k, y + w[3] * k, y + w[4] * k]); } for (const f of m.floors || []) { const [x, z] = turn(q, f[0], f[1]); this.solid.floorAt([x, z, f[2] * k, f[3] * k, f[4] + a, y + f[5] * k, f[6] === undefined ? undefined : y + f[6] * k]); } } for (const l of m.lights || []) { const [x, z] = turn(q, l[0], l[2]); this.lamp.add([x, y + l[1] * k, z, l[3], l[4], l[5] * k, l[6], l[7]]); } }
@@ -129,7 +129,14 @@ export class Sites {
     for (const lf of [0, 1]) { const parts = []; for (const q of c.items) { const m = M[q.m + suf + (lf ? '_leaf' : '')]; if (m) parts.push(place(q, m, this.mesh[q.m])); } if (!parts.length) continue; const g = yield* merging(parts, ...c.o); if (g) out.push(this.mesh1(g, lf ? leafMaterial(kind) : archMaterial(kind), c.o, near, lf)); }
     for (const m of out) m.visible = !near; c[slot] = out; if (near) c.built = 1; return out;
   }
-  single(M, q, suf, parent) { const o = []; for (const lf of [0, 1]) { const m = M[q.m + suf + (lf ? '_leaf' : '')]; if (!m) continue; const it = merging([place({ ...q, p: [0, 0, 0], r: 0, s: 1 }, m, this.mesh[q.m])], 0, 0, 0); let r; do r = it.next(); while (!r.done); const me = new THREE.Mesh(r.value, lf ? leafMaterial('out') : archMaterial('out')); me.matrixAutoUpdate = false; if (!suf) me.layers.enable(1); parent.add(me); o.push(me); } return o; }
+  single(M, q, suf, parent) {
+    const o = [], sh = q.m.startsWith('shaft');
+    for (const lf of [0, 1]) {
+      const m = M[q.m + suf + (lf ? '_leaf' : '')]; if (!m) continue; const it = merging([place({ ...q, p: [0, 0, 0], r: 0, s: 1 }, m, this.mesh[q.m])], 0, 0, 0); let r; do r = it.next(); while (!r.done);
+      const kind = this.mesh[q.m]?.lm ? 'far' : 'out', me = new THREE.Mesh(r.value, sh ? shaftMaterial('out') : lf ? leafMaterial(kind) : archMaterial(kind)); me.matrixAutoUpdate = false; if (sh) me.renderOrder = 65; else if (!suf) me.layers.enable(1); parent.add(me); o.push(me);
+    }
+    return o;
+  }
   // 近景を読む。すべて組み上がったら解決する
   ready(id) { const st = this.S[id]; if (!st) return Promise.resolve(); st.pin = 20; this.fetch(st); return st.wait; }
   fetch(st) {
@@ -160,7 +167,7 @@ const TQ = new THREE.Quaternion(), TR = new THREE.Quaternion();
 export class Interior {
   static async load(id, base = SITE_BASE) { const [j, nav, bin] = await Promise.all([fetch(base + id + '.json').then(r => { if (!r.ok) throw new Error(id + '.json ' + r.status); return r.json(); }), fetchGz(base + id + '.nav'), loadShapes(base + id + '.bin')]); const s = new Interior(id, j, nav); s.build(bin.meshes); return s; }
   constructor(id, json, nav) {
-    this.id = id; Object.assign(this, { json, spots: json.spots, rooms: json.rooms || [], chests: json.chests || [], ores: json.ores || [], flowers: json.flowers || [], air: json.air || {} });
+    this.id = id; Object.assign(this, { json, spots: json.spots, rooms: json.rooms || [], chests: json.chests || [], ores: json.ores || [], flowers: json.flowers || [], air: json.air || {}, open: !!json.open });
     const hl = new DataView(nav).getUint32(0, true), h = this.nav = JSON.parse(new TextDecoder().decode(new Uint8Array(nav, 4, hl))), n = h.w * h.h, b = nav.slice(4 + hl); this.D = new Uint8Array(b, 0, n); this.F = new Int16Array(b.slice(n, n * 3)); this.C = new Int16Array(b.slice(n * 3, n * 5)); this.lamp = new Lights(); for (const l of json.lights || []) this.lamp.add(l); this.group = null;
   }
   build(M) {
@@ -168,8 +175,8 @@ export class Interior {
     for (const k in M) { const m = M[k], t = k.startsWith('shaft') ? 2 : k.endsWith('_leaf') ? 1 : 0, me = new THREE.Mesh(asGeo(m), t === 2 ? shaftMaterial() : t ? leafMaterial('in') : archMaterial('in')); me.matrixAutoUpdate = false; me.renderOrder = t === 2 ? 65 : 3 + t; this.group.add(me); this.chunks.push(me); }
     this.group.updateMatrixWorld(true);
   }
-  // 内部の空気と光を共有の uniform に入れる。Env.indoor に渡して使う: env.indoor = U => inn.light(U)
-  light(u = U) {
+  // 内部の空気と光を共有の uniform に入れる。Env.indoor に渡して使う: env.indoor = u => inn.lightEnv(u)
+  lightEnv(u = U) {
     const a = this.air, L = (h, k = 1) => rgb(h || '#808080').map(v => lin(v) * k), up = L(a.up, a.amb ?? 1), dn = L(a.dn || a.up, (a.amb ?? 1) * .6), fog = L(a.fog || '#101018'), set = (q, c) => q.value.set(c[0], c[1], c[2]);
     set(u.uAmbSky, up.map(v => v * (a.body ?? 1.5))); set(u.uAmbGnd, dn.map(v => v * (a.body ?? 1.5))); set(ARCH.uAirUp, up); set(ARCH.uAirDn, dn); set(u.uSunCol, L(a.key || '#ffffff', a.keyk ?? .5)); u.uSunDir.value.set(...(a.keyd || [.28, .93, .22])).normalize(); u.uShadowP.value.y = a.shadow ?? .8;
     set(u.uZenith, L(a.sky || a.fog || '#101018')); set(u.uHorizon, fog); u.uSunGlow.value.set(0, 0, 0); u.uFogTint.value.set(1, 1, 1); u.uFog.value.set(a.d ?? .012, 0, 0, a.max ?? .9); u.uWet.value = 0; u.uStars.value = a.stars ?? 0; ARCH.uNight.value = 1;
