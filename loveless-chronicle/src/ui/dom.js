@@ -17,10 +17,12 @@ export const setText = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v
 export const KEYS = {
   kb: { move: 'WASD', cam: 'マウス', sprint: 'Shift長押し', atk: '左クリック', dodge: 'Shift', jump: 'Space', skill: '1〜4', ult: 'R', stance: 'Q', lock: 'F', auto: 'T', interact: 'E', item: 'H', map: 'M', menu: 'Esc', ok: 'Enter', back: 'Esc', alt: 'X', tabL: 'Q', tabR: 'R', s0: '1', s1: '2', s2: '3', s3: '4', photo: 'P' },
   pad: { move: '左スティック', cam: '右スティック', sprint: 'B長押し', atk: 'X', dodge: 'B', jump: 'A', skill: 'LB+ABXY', ult: 'LT+RT', stance: 'RB', lock: 'R3', auto: '十字上', interact: 'Y', item: '十字下', map: 'View', menu: 'Menu', ok: 'A', back: 'B', alt: 'Y', tabL: 'LB', tabR: 'RB', s0: 'LB+X', s1: 'LB+Y', s2: 'LB+A', s3: 'LB+B', photo: '' },
-  touch: { move: '画面の左側', cam: '右側', sprint: '「避ける」の長押し', atk: '「攻撃」', dodge: '「避ける」', jump: '「跳ぶ」', skill: '技のボタン', ult: '「必殺」', stance: '作戦のボタン', lock: '敵をたたく', auto: '「オート」', interact: '', item: '', map: '', menu: '', ok: '', back: '', alt: '', tabL: '', tabR: '', s0: '', s1: '', s2: '', s3: '', photo: '' },
+  touch: { move: '左側をなぞる', cam: '右側をなぞる', sprint: 'を長押し', skill: 'まわりの丸', stance: '標・猛・守の字', lock: '敵をたたく', auto: '「オート」', interact: '出てくる札', map: '丸い地図' },
 };
 export const kbd = (ui, k, cls = '') => { const e = h('kbd.k' + (cls && '.' + cls)); e.dataset.k = k; label(e, ui.mode); return e; };
-export const label = (e, mode) => { const t = KEYS[mode]?.[e.dataset.k] ?? ''; e.textContent = t; e.hidden = !t; };
+// 指のときは、キーの名のかわりに、ボタンと同じ絵を出す
+const TOUCH_IC = { atk: 'attack', dodge: 'dodge', sprint: 'dodge', jump: 'jump', ult: 'pen', item: 'herb' };
+export const label = (e, mode) => { const k = e.dataset.k, t = KEYS[mode]?.[k] ?? '', p = mode === 'touch' && TOUCH_IC[k]; e.replaceChildren(...(p ? [ic(p)] : []), t); e.hidden = !t && !p; };
 
 // 重なり。いちばん上だけがキーを受けとる
 export class Layers {

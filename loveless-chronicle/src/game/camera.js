@@ -14,6 +14,8 @@ export class Cam {
   // 演出用の画。 {pos,look,fov,t(つなぎ秒), ease}
   cut(s) { this.from.p.copy(this.pos); this.from.l.copy(this.look); this.from.f = this.c.fov; this.shot = s; this.shotT = 0; }
   release(t = .8) { if (!this.shot) return; this.from.p.copy(this.pos); this.from.l.copy(this.look); this.from.f = this.c.fov; this.shot = null; this.blend = t; this.blendT = t; }
+  // 主人公の手前に立つ味方は、半ば透かす(0.36〜1)。頭ごしに主人公の膝まで見えるなら、そのまま
+  hides(a, h) { const c = this.pos, dx = h.pos.x - c.x, dz = h.pos.z - c.z, L = Math.hypot(dx, dz) || 1, ax = a.pos.x - c.x, az = a.pos.z - c.z, t = (ax * dx + az * dz) / L; if (t < .2 || t > L - .3) return 1; const y = c.y + (h.pos.y + h.h * .3 - c.y) * t / L; if (a.pos.y + a.h < y || a.pos.y > y + 1.2) return 1; return .36 + .64 * sat((Math.abs(ax * dz - az * dx) / L - a.r * .45 - .22 * t / L) / .26); }
   update(dt, rdt) {
     const g = this.g, h = g.hero, I = g.input, W = g.world; this.t += rdt; if (!this.shot) { const D = g.eng.pipe.p.dof; if (D.x > 0) D.x = Math.max(0, D.x - rdt * 1.6); } const aspect = this.c.aspect; let fov = this.fov, px, look = T;
     if (this.shot) {
@@ -31,7 +33,7 @@ export class Cam {
     { const q = U.uCut.value, big = this.shot || !h ? 0 : g.inBattle ? 3.6 : 2.2; q.w = this.shot ? 0 : damp(q.w, big, 6, rdt); q.x = this.piv.x; q.y = this.piv.y; q.z = this.piv.z; }
     const c = this.c; if (this.shot && aspect < 1) fov = Math.min(75, fov * lerp(1.45, 1, sat((aspect - .45) / .55))); if (this.shot || this.blend > 0) c.fov = fov; else c.fov = damp(c.fov, fov, 6, rdt); M.lookAt(this.pos, this.look, UP); c.quaternion.setFromRotationMatrix(M); if (this.shot?.roll) c.rotateZ(this.shot.roll); const sh = g.fxs.shake * this.shakeK; if (sh > .004) { const t = this.t * 31; c.rotateX((Math.sin(t) + Math.sin(t * 1.7 + 2)) * .010 * sh); c.rotateY((Math.sin(t * 1.3 + 4) + Math.sin(t * .8)) * .010 * sh); c.rotateZ(Math.sin(t * 1.1 + 1) * .010 * sh); } c.updateProjectionMatrix(); c.updateMatrixWorld();
     // カメラに近すぎる味方は、網点にして透かす(壁を背にしたとき、首の後ろだけの大写しにならないように)
-    for (const a of g.party) { const u = a.body.look?.u?.uAlpha; if (!u) continue; let k = 1; if (!this.shot) { const y = this.pos.y - clamp(this.pos.y, a.pos.y + .2, a.pos.y + a.h), d = Math.hypot(this.pos.x - a.pos.x, y, this.pos.z - a.pos.z); k = sat((d - .7) / .55); } u.value = Math.abs(k - u.value) < .01 ? k : damp(u.value, k, 12, rdt); if (a.body.string) a.body.string.visible = u.value > .5; }
+    for (const a of g.party) { const u = a.body.look?.u?.uAlpha; if (!u) continue; let k = 1; if (!this.shot) { const y = this.pos.y - clamp(this.pos.y, a.pos.y + .2, a.pos.y + a.h), d = Math.hypot(this.pos.x - a.pos.x, y, this.pos.z - a.pos.z); k = sat((d - .7) / .55); if (a !== h && h) k = Math.min(k, this.hides(a, h)); } u.value = Math.abs(k - u.value) < .01 ? k : damp(u.value, k, 12, rdt); if (a.body.string) a.body.string.visible = u.value > .5; }
     // 補助光: 画の手前ななめ上から。演出では強く、遊んでいる間は少しだけ
     const F = U.uFill.value; Z.subVectors(this.pos, this.look).normalize(); const fx = Z.x * .82 + Z.z * .5, fz = Z.z * .82 - Z.x * .5, fl = Math.hypot(fx, .42, fz); F.x = fx / fl; F.y = .42 / fl; F.z = fz / fl; const lt = this.light, C = U.uFillC.value;
     // 顔に日が当たっている画では弱め、逆光と日かげでは強くする
