@@ -10,13 +10,14 @@ import { Boss } from './boss.js';
 import { TAU, clamp, hash2, rng, hyp, rand } from '../core/util.js';
 import { areaOf, levelAt, townAt, spotAt } from '../world/places.js';
 
+const PARTY = [1, 1.3, 1.75, 2.2];   // 仲間が多いほど、魔物もねばる
 const CELL = 48, SEE = 92, GONE = 128, REST = 170, MAXN = 15;
 export async function makeBody(make) { if (make.person) { await lib.need(partsOf(make.person)); return new Person(make.person); } await beasts.need(make.body || make.beast); return new Beast(make); }
 export class Spawner {
   constructor(g) { this.g = g; this.C = new Map(); this.t = 0; this.on = true; this.busy = 0; this.room = null; }
   clear() { for (const c of this.C.values()) for (const f of c.foes) if (!f.gone) this.g.removeFoe(f); this.C.clear(); this.rooms = null; this.innerId = null; }
   pickKind(area, lv, r) { const L = Object.values(MONSTERS).filter(m => m.area === area && SPECIES[m.id] && m.lo <= lv + (lv < 3 ? 0 : 1) && m.hi >= lv - 1); if (!L.length) return null; const W = L.map(m => 1 / (1 + Math.abs((m.lo + m.hi) / 2 - lv) * .5)); let t = r() * W.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= W[i]) <= 0) return L[i]; return L.at(-1); }
-  async make(id, lv, o = {}) { const sp = SPECIES[id], m = R.monster(id, clamp(lv, 1, 35)); if (o.elite) { m.maxHp = Math.round(m.maxHp * 2.3); m.atk = Math.round(m.atk * 1.12); m.name = '強き' + m.name; m.drops = Object.fromEntries(Object.entries(m.drops || {}).map(([k, v]) => [k, Math.min(1, v * 3)])); } const b = await makeBody(sp.make); if (o.elite) { b.scale = (b.scale || 1) * 1.22; b.group.scale.setScalar(b.scale); b.height *= 1.22; b.radius *= 1.22; b.setFlash?.(1.4, .9, .3); } const f = new Foe(this.g, sp, m, b, o); f.elite = o.elite; if (o.elite) { f.r *= 1.22; f.brkMax *= 1.4; } return f; }
+  async make(id, lv, o = {}) { const sp = SPECIES[id], m = R.monster(id, clamp(lv, 1, 35)); m.maxHp = m.hp = Math.round(m.maxHp * PARTY[Math.min(3, this.g.allies.length)]); if (o.elite) { m.maxHp = Math.round(m.maxHp * 2.3); m.atk = Math.round(m.atk * 1.12); m.name = '強き' + m.name; m.drops = Object.fromEntries(Object.entries(m.drops || {}).map(([k, v]) => [k, Math.min(1, v * 3)])); } const b = await makeBody(sp.make); if (o.elite) { b.scale = (b.scale || 1) * 1.22; b.group.scale.setScalar(b.scale); b.height *= 1.22; b.radius *= 1.22; b.setFlash?.(1.4, .9, .3); } const f = new Foe(this.g, sp, m, b, o); f.elite = o.elite; if (o.elite) { f.r *= 1.22; f.brkMax *= 1.4; } return f; }
   async boss(id, x, z, yaw = 0, y) { const B = BOSS_SP[id] || {}, sp = { ...(SPECIES[B.of || id] || {}), ...B }; const m = R.monster(id, 1), b = await makeBody(sp.make), f = new Boss(this.g, id, sp, m, b); f.kind = id; return this.g.addFoe(f, x, z, yaw, y); }
   size(id, r) { const s = SPECIES[id]; if (s.group) return s.group[0] + Math.floor(r() * (s.group[1] - s.group[0] + 1)); const k = s.radius || .5; return k > 1 ? 1 : k > .6 ? 1 + (r() < .4 ? 1 : 0) : 1 + Math.floor(r() * 3); }
   update(dt) {

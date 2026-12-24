@@ -17,12 +17,13 @@ export class Hero extends Actor {
   refresh() { const s = R.stats(this.p); this.st = s; this.lv = this.p.lv; this.maxHp = s.hp; this.maxMp = s.mp; this.hp = Math.max(1, Math.min(this.hp, s.hp)); this.mp = Math.min(this.mp, s.mp); this.bar = R.skillbar(this.p); this.resInfo = R.resonance(this.p); const w = this.p.eq.weapon; this.wsub = w ? EQUIPS[w.id].sub : 'fist'; this.p.hp = this.hp; this.p.mp = this.mp; }
   trailColor() { const s = STRATS[this.stance].id, on = this.resOn > 0 && this.resInfo?.type; const a = on ? COL.verm : COL.white, b = s === 'fury' ? [1.6, .42, .22] : s === 'calm' ? [.42, .62, 1.6] : [1.35, 1.05, .55]; this.trail?.color(a, b, .85, 0); }
   // ---- 補正 ----
+  get slip() { return Math.min(.25, this.st.spd * .0019); }   // 見かわし: 素早いほど、当たるはずの一撃がそれる
   get strat() { return STRATS[this.stance].id; }
   outMul(h) { let m = 1; const s = this.strat; if (s === 'fury' && PHYS.has(h.type)) m *= 1.3; if (s === 'calm' && (h.type === 'magical' || h.type === 'hybrid')) m *= 1.3; if (this.has('atkup') && PHYS.has(h.type) && h.src !== 'dot') { m *= 2; if (h.src === 'skill' || h.src === 'ult') this.fx.atkup.t = Math.min(this.fx.atkup.t, .5); else if (!this.fx.atkup.used) { this.fx.atkup.used = 1; this.fx.atkup.t = Math.min(this.fx.atkup.t, .3); } } if (this.has('matkup') && h.type === 'magical') { m *= 2; this.fx.matkup.t = Math.min(this.fx.matkup.t, h.src === 'skill' ? 1.6 : .3); } return m * (this.g.cheat?.dmg || 1); }
   inMul() { let m = 1; const s = this.strat; if (s === 'fury') m *= 1.15; if (s === 'calm') m *= .7; if (this.p.job === 'warrior') m *= .9; if (this.move?.safe2) m *= .5; return m * (this.g.cheat?.def ?? 1); }
   // ---- 見切り ----
   evade(a, h) {
-    const m = this.move; if (this.inv > 0 && !m?.dodge) return true; if (!m?.dodge) return false; const c = m.c.safe; if (!c || m.t < c[0] - .02 || m.t > c[1]) return false; if (h.blank) return false; if (m.perfect || m.t > .30) return true; m.perfect = 1; this.perfect(a); return true;
+    const m = this.move; if (this.inv > 0 && !m?.dodge) return true; if (!m?.dodge) { if (h.blank || h.quiet || this.stunT > 0 || Math.random() >= this.slip) return false; this.inv = .3; this.g.num(this, 'かわした', 'guard'); this.g.sfx('dodge', this.pos); return true; } const c = m.c.safe; if (!c || m.t < c[0] - .02 || m.t > c[1]) return false; if (h.blank) return false; if (m.perfect || m.t > .30) return true; m.perfect = 1; this.perfect(a); return true;
   }
   perfect(a) { const g = this.g; g.slowmo(.28, .85); g.num(this, '見切り', 'perfect'); g.sfx('perfect', this.pos); this.inv = Math.max(this.inv, .8); this.gain(.25, .14); this.mp = Math.min(this.maxMp, this.mp + this.maxMp * .12); g.fxs.wave(this.pos.x, this.pos.y, this.pos.z, 3.2, { col: COL.white, life: .5 }); g.stat('perfect'); if (a && !a.dead && a.team === 'foe') { a.brk += a.brkMax * .12; this.riposte = { t: 1.4, a }; } }
   sidestep() { }

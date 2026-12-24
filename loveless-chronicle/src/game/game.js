@@ -18,6 +18,7 @@ import { U } from '../gfx/env.js';
 import { TAU, clamp, sat, lerp, damp, wrapPi, hyp, rand, pick, Bus } from '../core/util.js';
 
 const V = new THREE.Vector3(), nil = () => {};
+const SND = { wind: 'wind_gust', wind_big: 'wind_gust', stone: 'stone_crack', stone_big: 'quake', acid: 'ink', acid_big: 'ink', ink_big: 'dark', poison: 'ink', feather: 'bow_shot', arcane: 'staff_shot', arcane_big: 'rune', rune_big: 'rune', meteor: 'meteor_hit', meteor_big: 'meteor_hit', meteor_hit_big: 'meteor_hit' };   // 属性の名 → 音
 export class Game extends Bus {
   constructor(canvas, o = {}) {
     super(); this.eng = o.engine || new Engine(canvas, o.quality || 'medium'); this.env = this.eng.env; this.fxs = new FX(this.eng.q.parts); this.eng.scene.add(this.fxs.group); this.actors = new THREE.Group(); this.eng.scene.add(this.actors); this.world = new World(this.eng); this.input = new Input(canvas); this.cam = new Cam(this); this.shots = new Shots(this); this.audio = o.audio || null; this.hud = null;
@@ -25,7 +26,7 @@ export class Game extends Bus {
   }
   get diff() { return DIFF[this.diffId]; } get inBattle() { return this.battle.on; }
   // ---- つなぎ ----
-  sfx(id, pos, vol = 1) { this.audio?.sfx(id, pos, vol); } num(a, t, c = '') { this.hud?.num(a, t, c); } toast(t, o) { this.hud?.toast(t, o); this.emit('toast', t); } banner(t, c) { this.hud?.banner(t, c); } stat(k, n = 1) { this.stats[k] = (this.stats[k] || 0) + n; if (this.battle.on) this.battle[k] = (this.battle[k] || 0) + n; } later(t, f) { const e = { t, f }; this.T.push(e); return e; }
+  sfx(id, pos, vol = 1) { this.audio?.sfx(SND[id] || id, pos, vol); } num(a, t, c = '') { this.hud?.num(a, t, c); } toast(t, o) { this.hud?.toast(t, o); this.emit('toast', t); } banner(t, c) { this.hud?.banner(t, c); } stat(k, n = 1) { this.stats[k] = (this.stats[k] || 0) + n; if (this.battle.on) this.battle[k] = (this.battle[k] || 0) + n; } later(t, f) { const e = { t, f }; this.T.push(e); return e; }
   slowmo(k, t, all) { this.slowK = k; this.slowT = t; this.slowAll = all; } camDist(p) { return this.cam.pos.distanceTo(p); } hurtFx(k) { this.hurtK = Math.max(this.hurtK, k); }
   // ---- 一行 ----
   async makePerson(spec) { await lib.need(partsOf(spec)); return new Person(spec); }
@@ -35,7 +36,7 @@ export class Game extends Bus {
   allyLv() { return Math.max(1, this.hero ? Math.max(this.hero.p.lv, Math.min(this.hero.p.maxLv, this.hero.p.lv + 12)) : 1); }
   ally(k) { return this.allies.find(a => a.key === k); }
   // ---- 敵 ----
-  addFoe(f, x, z, yaw = 0, y) { f.place(x, z, yaw, y); f.home = { x, z }; this.foes.push(f); this.actors.add(f.body.group); return f; }
+  addFoe(f, x, z, yaw = 0, y) { f.place(x, z, yaw, y); f.home = { x, z }; this.foes.includes(f) || this.foes.push(f); this.actors.add(f.body.group); return f; }
   removeFoe(f) { const i = this.foes.indexOf(f); if (i >= 0) this.foes.splice(i, 1); f.dispose(); this.emit('foeGone', f); }
   clearFoes() { for (const f of [...this.foes]) this.removeFoe(f); this.shots.clear(); for (const d of this.dangers) d.g?.end(); this.dangers.length = 0; }
   tokenFree(f) { let n = 0; for (const e of this.foes) if (e !== f && !e.dead && e.move?.foe) n++; return n < this.diff.tokens + (this.party.length > 2 ? 1 : 0); }
