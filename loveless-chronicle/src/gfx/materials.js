@@ -69,7 +69,7 @@ vec3 bumpN(vec3 p, vec3 n, float h, float k){ vec3 dx=dFdx(p),dy=dFdy(p); float 
 void main(){
   float dz=1.; 
   if(uDiss>0.){ float q=texture(uNoise,vO.xy*1.7+vO.z*.9).r*.6+texture(uNoise,vO.zy*5.3+vO.x*2.).g*.4; dz=q-uDiss*1.08+.04; if(dz<0.) discard; }
-  if(uAlpha<1.){ if(h12(floor(gl_FragCoord.xy))>uAlpha) discard; }
+  if(uAlpha<1.&&uPass<.5){ if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=uAlpha) discard; }      // 近すぎる味方の透かし。影は残す
   if(uPass>.5) return;
   int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5); float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW);
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);

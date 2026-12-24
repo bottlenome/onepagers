@@ -217,20 +217,24 @@ def hull(b, L, W, H, paint, trim, ribs=False, inside=True, n=13):
     n = n if not b.lo else 6; Z = np.linspace(-1, 1, n); wz = lambda z: W/2*np.clip(1-np.abs(z)**(2.6 if z < 0 else 2.2)*(.42 if z < 0 else 1.), .03, 1); sh = lambda z: H*(1+.34*max(0, z)**2+.16*max(0, -z)**2); kl = lambda z: H*.42*max(0, abs(z)-.55)**1.6*2.2
     sec = lambda z, u: (wz(z)*np.sin(u*np.pi/2)**.75, kl(z)+(sh(z)-kl(z))*(1-np.cos(u*np.pi/2))**.9, z*L/2); us = np.linspace(0, 1, 6 if not b.lo else 3)
     for q in (-1, 1):
-        P = [[(q*sec(z, u)[0], sec(z, u)[1], sec(z, u)[2]) for z in Z] for u in us]; shd = [[1-.05*(j % 2)]*n for j in range(len(us))]; b.grid(P, paint, flip=q < 0, uv=[[(u*W*1.2, z*L/2) for z in Z] for u in us], shade=shd)
-        if inside: b.grid([[(p[0]*.94, p[1]+.05, p[2]*.985) for p in r] for r in P], paint.dim(.75), flip=q > 0, uv=[[(u*W*1.2, z*L/2) for z in Z] for u in us])
+        P = np.array([[(q*sec(z, u)[0], sec(z, u)[1], sec(z, u)[2]) for z in Z] for u in us]); shd = [[1-.05*(j % 2)]*n for j in range(len(us))]; b.grid(P, paint, flip=q > 0, uv=[[(u*W*1.2, z*L/2) for z in Z] for u in us], shade=shd)
+        if inside:      # 内がわの板: 外板から 4.5cm だけ内へ
+            N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))*q; N /= np.linalg.norm(N, axis=2, keepdims=True)+1e-9; I = P+N*.045; I[0, :, 0] = 0; I[..., 0] = q*np.maximum(q*I[..., 0], 0); b.grid(I, paint.dim(.75), flip=q < 0, uv=[[(u*W*1.2, z*L/2) for z in Z] for u in us])
         b.rail([(q*wz(z), sh(z)+.02, z*L/2) for z in Z], .12, .10, trim, r=.02 if not b.lo else 0)
     b.box((0, sh(-1)*.62+.0, -L/2), (wz(-1)*2, sh(-1)*.8, .10), paint, r=0); b.beam((0, kl(1)-.05, L/2-.1), (0, sh(1)+.35, L/2+.12), .10, .16, trim, r=.02); return wz, sh, kl
+def deck(b, L, H, w, y, z0, z1, paint, n=9):
+    """船体の幅に合わせた甲板。w: hull の返り値、z0…z1 は -1(とも)…1(へさき)"""
+    wz, sh, kl = w; Z = np.linspace(z0, z1, n if not b.lo else 5); k = np.array([np.clip((y-kl(z))/(sh(z)-kl(z)), 0, 1) for z in Z]); x = np.array([wz(z) for z in Z])*np.sin(np.arccos(1-k**(1/.9)))**.75-.03; b.grid([[(e*max(q, .02), y, z*L/2) for z, q in zip(Z, x)] for e in (-1, 0, 1)], paint, uv=[[(e*q, z*L/2) for z, q in zip(Z, x)] for e in (-1, 0, 1)])
 @mesh('pt_boat', pal={4: '#4a80b0'}, rays=36, aod=1.5, seed=6)
 def _(b):
     """小舟(喫水線が y=0)"""
     with b.at(0, -.32, 0):
-        hull(b, 4.6, 1.6, .78, Paint(WOOD, '#ffffff', slot=4, var=.05, us=1.), PALEWOOD); [b.box((0, .52, z), (1.35, .05, .30), PALEWOOD, r=.01) for z in (-1.2, .2)]; b.on((0, .20, -1.8), netpile, .7); [b.beam((q*.35, .60, -1.7), (q*.55, .72, 1.5), .05, .05, OAK, r=0) for q in (-1, 1)]
+        hull(b, 4.6, 1.6, .78, Paint(WOOD, '#ffffff', slot=4, var=.05, us=1.), PALEWOOD); [b.box((0, .52, z), (1.35, .05, .30), PALEWOOD, r=.01) for z in (-1.2, .2)]; b.on((0, .20, -1.8), netpile, .7); [b.beam((q*.35, .60, -1.7), (q*.27, .74, 1.42), .05, .05, OAK, r=0) for q in (-1, 1)]
 @mesh('pt_boat2', pal={4: '#d8764f'}, rays=36, aod=2., seed=8)
 def _(b):
     """帆掛けの漁船"""
     with b.at(0, -.55, 0):
-        hull(b, 7.6, 2.5, 1.25, Paint(WOOD, '#ffffff', slot=1, var=.05, us=1.), Paint(WOOD, '#ffffff', slot=4)); b.quad((-1., .62, -3.1), (-1., .62, 2.4), (1., .62, 2.4), (1., .62, -3.1), PALEWOOD, n=(2, 2)); b.tube([(0, .5, .5), (0, 6.6, .4)], [.10, .05], OAK, seg=6); b.tube([(-.05, 2.0, .5), (.0, 2.2, -2.9)], .05, OAK, seg=5)
+        w = hull(b, 7.6, 2.5, 1.25, Paint(WOOD, '#ffffff', slot=1, var=.05, us=1.), Paint(WOOD, '#ffffff', slot=4)); deck(b, 7.6, 1.25, w, .62, -.97, .86, PALEWOOD); b.tube([(0, .5, .5), (0, 6.6, .4)], [.10, .05], OAK, seg=6); b.tube([(-.05, 2.0, .5), (.0, 2.2, -2.9)], .05, OAK, seg=5)
         G_ = [[(.35*np.sin(u*np.pi)*np.sin(v*np.pi*.9+.2), 2.15+v*3.9*(1-u*.0)-u*v*3.5, .42-u*3.2*(1-v*.55)) for u in np.linspace(0, 1, 5)] for v in np.linspace(0, 1, 5)]; b.grid(G_, Paint(CLO, '#f6ecd6', slot=FLAP, var=.03, us=.8), both=True, flap=[[.1*u*2 for u in np.linspace(0, 1, 5)]]*5); b.on((0, .65, -1.6), netpile, 1.); b.on((.5, .62, 1.6), barrel); b.on((-.4, .62, 1.7, .3), crate, .5, .4, .4); [b.tube([(q*1.1, 1.3, .4), (0, 6.2, .4)], .015, ROPE, seg=3) for q in (-1, 1)]
 @mesh('pt_ship', pal={3: '#a08468'}, rays=36, aod=3., seed=12)
 def _(b):

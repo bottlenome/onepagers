@@ -39,7 +39,7 @@ class K:
     """部品をためる作業台。at() で座標を入れ子にできる"""
     def __init__(s, seed=1, lo=0):
         """lo: 0=近景 1=中景 2=遠景(ごく粗い)"""
-        s.r = np.random.default_rng(seed); s.seed = seed; s.low = 0.; s.mended = []; s.lo = bool(lo); s.far = lo == 2; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
+        s.r = np.random.default_rng(seed); s.seed = seed; s.thin = False; s.low = 0.; s.mended = []; s.lo = bool(lo); s.far = lo == 2; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
     # ---- 座標 ----
     def at(s, x=0, y=0, z=0, yaw=0., pitch=0., roll=0., sc=1.): return _At(s, x, y, z, yaw, pitch, roll, sc)
     def mat(s, M): return _At(s, M=M)
@@ -76,7 +76,7 @@ class K:
         if paint.dirt and not s.lo: C = C*_dirt(P, s.ground, paint.dirt)
         m = np.tile([paint.surf, paint.em*255, paint.gloss*255, paint.slot], (len(P), 1)).astype(float)
         if flap is not None: m[:, 1] = np.asarray(flap)*255
-        s.buf.append((P, N, C, m, U, F, np.full(len(P), lift)))        # lift: 遮蔽を測る時に浮かせる高さ(瓦どうしの影を拾わないように)
+        s.buf.append((P, N, C, m, U, F, np.full(len(P), -1. if s.thin else lift)))        # lift: 遮蔽を測る時に浮かせる高さ(瓦どうしの影を拾わないように)
     # ---- 葉や花の貼り絵 ---- cell: 0葉むら 1つた 2花 3穂 4枯れづる 5垂れ枝 6小枝 7紙片
     def card(s, c, n, w, h, cell, col='#5f8a3e', roll=0., up=(0, 1, 0), bb=False, anchor=.5, ao=1., sway=.3, em=0.):
         """面 1 枚。bb=True でいつもカメラを向く"""
@@ -534,7 +534,8 @@ class K:
         if body:
             if s.lo: body['A'] = np.clip(.55+.45*sstep(0, 3.0, body['P'][:, 1]-s.ground), 0, 1)*np.where(body['N'][:, 1] < -.3, .6, 1); body['G'] = np.zeros(len(body['P']))
             else:
-                R = Rays(body['P'], body['F']); a = R.ao(body['P']+body['N']*(body['E'][:, None]-.012), body['N'], s.aod, rays, s.ground) if rays else np.ones(len(body['P'])); a = np.clip(1-(1-a)*1.08*ao, aomin, 1); a = _unbury(R, body, a) if rays else a; body['A'] = np.where(body['E'] > .09, np.maximum(a, .52), a)          # 瓦は、ほかの屋根の下にもぐった角のせいで一枚まるごと黒くならないように
+                thin = body['E'] < 0; body['E'] = np.where(thin, .012, body['E']); solid = {**body, 'F': body['F'][~thin[body['F'][:, 0]]]}          # 壁のすぐ前に引いた墨の線は、影を落とさない
+                R = Rays(body['P'], solid['F']); a = R.ao(body['P']+body['N']*(body['E'][:, None]-.012), body['N'], s.aod, rays, s.ground) if rays else np.ones(len(body['P'])); a = np.clip(1-(1-a)*1.08*ao, aomin, 1); a = _unbury(R, solid, a) if rays else a; body['A'] = np.where(thin, 1., np.where(body['E'] > .09, np.maximum(a, .52), a))          # 瓦は、ほかの屋根の下にもぐった角のせいで一枚まるごと黒くならないように
                 Lt = [l for l in s.lights if l[7]]; body['G'] = np.zeros(len(a))
                 if Lt: body['G'] = np.clip(R.light(body['P'], body['N'], [(l[0], l[1], l[2], l[4], 0, 0, l[5]*.9, .05) for l in Lt], 3, wrap=.25)[:, 0]*.62, 0, 1)
                 if lf: lf['A'] = lf['A']*np.clip(R.ao(lf['P']+lf['N']*.06, lf['N'], s.aod*.8, 20, s.ground)*.75+.25, .2, 1)

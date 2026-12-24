@@ -35,7 +35,7 @@ def ink(b, p, q, over=.32, w=.036, paint=INKL):
         if paint is INKF or np.linalg.norm(A(q)-A(p)) < 3: return
         w = .085
     elif not b.lo: w *= .68
-    p, q = A(p), A(q); d = unit(q-p); b.beam(p-d*over*b.u(.3, 1), q+d*over*b.u(.3, 1), w, w, paint, r=0)
+    p, q = A(p), A(q); d = unit(q-p); b.thin = True; b.beam(p-d*over*b.u(.3, 1), q+d*over*b.u(.3, 1), w, w, paint, r=0); b.thin = False
 def inkbox(b, W, D, y0, y1, cz=0., over=.4, dbl=True):
     e = .03; X, Z = W/2+e, D/2+e
     for x in (-X, X):
