@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const projects = ['counter', 'rainbow-reversi', 'browser-rpg', 'sakurai-methodology',
   'teichmuller', 'verify-teichmuller-errors', 'iut-lean-verification', 'learn-ddd',
-  'llm-architecture', 'nback-training', 'windvale'];
+  'llm-architecture', 'nback-training', 'windvale', 'loveless-chronicle'];
 const included = ['index.html', ...projects.map(p => `${p}/index.html`),
   'iut-lean-verification/report.html'];
 let checks = 0;

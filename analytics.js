@@ -20,6 +20,7 @@
     'llm-architecture/', 'llm-architecture/index.html',
     'nback-training/', 'nback-training/index.html',
     'windvale/', 'windvale/index.html',
+    'loveless-chronicle/', 'loveless-chronicle/index.html',
   ]);
 
   // Fail closed until a real site token is configured. Local copies, previews,

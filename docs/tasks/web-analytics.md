@@ -21,7 +21,7 @@
 
 ## 計測範囲
 
-- 一覧 + 11作品 + IUT 詳細レポート（13 HTML）。ディレクトリ URL と `index.html` の両方を許可。
+- 一覧 + 12作品 + IUT 詳細レポート（14 HTML）。ディレクトリ URL と `index.html` の両方を許可。
 - `open-chatbot` と `bonsai-chat` はスクリプトを追加せず、ローダーの許可リストからも除外。
 - IUT `report.html` は直接開いた閲覧だけを集計する。マップ内 iframe は二重計測しない。
 - `privacy.html`、ローカルコピー、プレビュー、許可リスト外のページは対象外。
