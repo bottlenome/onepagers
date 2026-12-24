@@ -9,7 +9,7 @@ import { TAU, clamp, sat, lerp, damp, wrapPi, hyp, rand, pick } from '../core/ut
 
 const V = new THREE.Vector3(), W = new THREE.Vector3();
 // 動作が当たる瞬間までの時間を wind 秒にそろえる
-export function timing(body, act, speed, wind) { const c = body.cfg?.acts?.[act] || ACT[act]; const h = c?.hit ? c.hit[0][0] : c?.shot || .4, sw = Math.min(c?.sw ?? h * .8, h - .02), rest = (h - sw) / speed; const tell = clamp(sw / (Math.max(.05, wind - rest) * speed), .16, 1.4); return { tell, time: sw / (speed * tell) + rest, c }; }
+export function timing(body, act, speed, wind) { const c = body.cfg?.acts?.[act] || ACT[act]; if (c?.hit && !c.hit.length) c.hit = undefined; const h = c?.hit ? c.hit[0][0] : c?.shot || .4, sw = Math.min(c?.sw ?? h * .8, h - .02), rest = (h - sw) / speed; const tell = clamp(sw / (Math.max(.05, wind - rest) * speed), .16, 1.4); return { tell, time: sw / (speed * tell) + rest, c }; }
 export class Foe extends Actor {
   constructor(g, sp, m, body, o = {}) {
     super(g, body, { team: 'foe', name: m.name, lv: m.level, st: m, hp: Math.round(m.maxHp * g.diff.hp), radius: sp.radius, weight: sp.weight, hover: sp.hover || 0, voice: (sp.voice || '').replace(/^mon_/, ''), brkMax: (4.5 + (sp.weight || .4) * 9) * (m.boss ? 5.2 : 1) });

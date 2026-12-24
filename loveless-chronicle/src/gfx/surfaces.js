@@ -30,7 +30,8 @@ vec3 S(vec2 u){
 void main(){ float e=1./512.; vec3 c=S(vUv); float hx=S(vUv+vec2(e,0.)).x, hy=S(vUv+vec2(0.,e)).x; vec2 g=-(vec2(hx,hy)-c.x)*(uL<.5?0.:9.); g/=sqrt(1.+dot(g,g)); gl_FragColor=vec4(g*.5+.5,c.y,c.z); }`;
 
 export function makeSurfaces(renderer) {
-  const rt = new THREE.WebGLArrayRenderTarget(RES, RES, LAYERS, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+  const rt = new THREE.WebGLArrayRenderTarget(RES, RES, LAYERS, { depthBuffer: false });
+  Object.assign(rt.texture, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });     // 配列の描き先は作るときの設定を捨てるので、ここで入れ直す
   rt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const mat = new THREE.ShaderMaterial({ uniforms: { uL: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FRAG, depthTest: false, depthWrite: false });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), sc = new THREE.Scene(), cam = new THREE.Camera(); q.frustumCulled = false; sc.add(q);
@@ -40,7 +41,7 @@ export function makeSurfaces(renderer) {
 
 // 継ぎ目のないノイズ(RGBA)
 export function makeNoise(renderer) {
-  const N = 512, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+  const N = 512, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
   const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', depthTest: false, depthWrite: false, fragmentShader: /* glsl */`precision highp float; varying vec2 vUv;
   float hs(vec2 p,float P,float s){ p=mod(p,P)+s; vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   vec2 gr(vec2 i,float P,float s){ float a=hs(i,P,s)*6.2832; return vec2(cos(a),sin(a)); }

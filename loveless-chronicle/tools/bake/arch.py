@@ -36,8 +36,9 @@ CLAY = Paint(PLA, '#b9694a', var=.08, us=1.); CREAM = Paint(CLO, '#efe4cc', var=
 
 class K:
     """部品をためる作業台。at() で座標を入れ子にできる"""
-    def __init__(s, seed=1, lo=False):
-        s.r = np.random.default_rng(seed); s.seed = seed; s.lo = lo; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
+    def __init__(s, seed=1, lo=0):
+        """lo: 0=近景 1=中景 2=遠景(ごく粗い)"""
+        s.r = np.random.default_rng(seed); s.seed = seed; s.lo = bool(lo); s.far = lo == 2; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
     # ---- 座標 ----
     def at(s, x=0, y=0, z=0, yaw=0., pitch=0., roll=0., sc=1.): return _At(s, x, y, z, yaw, pitch, roll, sc)
     def mat(s, M): return _At(s, M=M)
@@ -63,7 +64,7 @@ class K:
         if not len(F): return
         fn = np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]); L = np.linalg.norm(fn, axis=1); ok = L > 1e-9; F = F[ok]; fn = fn[ok]; flip = (fn*(N[F[:, 0]]+N[F[:, 1]]+N[F[:, 2]])).sum(1) < 0; F[flip] = F[flip][:, ::-1]
         R = s.M[:3, :3]; P = P @ R.T + s.M[:3, 3]
-        if s.lo and s.tiny and np.ptp(P, axis=0).max() < s.tiny: return              # 遠景では小さな物を省く
+        if s.lo and s.tiny and np.ptp(P, axis=0).max() < (s.tiny if not s.far else .75 if paint.slot == NIGHT else max(2.2, s.tiny)): return              # 遠景では小さな物を省く
         k = np.linalg.det(R); N = unit(N @ np.linalg.inv(R)*(1 if k > 0 else -1)) if abs(k-1) > 1e-6 else N @ R.T
         if k < 0: F = F[:, ::-1]
         if not raw: U = U*paint.us
@@ -252,6 +253,7 @@ class K:
             for p, q, n in (((a, b), (a, d), (1, 0)), ((c, b), (c, d), (-1, 0)), ((a, b), (c, b), (0, 1)), ((a, d), (c, d), (0, -1))): s.emit([(p[0], p[1], 0), (q[0], q[1], 0), (q[0], q[1], dd), (p[0], p[1], dd)], [(n[0], n[1], 0)]*4, [(0, 0), (1, 0), (1, depth), (0, depth)], [(0, 1, 2), (0, 2, 3)], rv, shade=.92)
     def timber(s, a, b, w, paint=TIMB, z=.05, bend=0., back=.02, jit=.012, r=.022):
         """壁に埋まった木組み。a,b は壁の面の (x,y)"""
+        if s.far: return
         a, b = A(a), A(b); d = b-a; L = float(np.linalg.norm(d)); t = d/L; n = np.array([t[1], -t[0]])
         if s.lo:
             q = [a-n*w/2, a+n*w/2, b+n*w/2, b-n*w/2]; s.emit([(p[0], p[1], z*.8) for p in q], [(0, 0, 1)]*4, [(0, 0), (w, 0), (w, L), (0, L)], [(0, 1, 2), (0, 2, 3)], paint, var=.03); return
@@ -267,8 +269,9 @@ class K:
         """窓。x=中心 y=下端。穴の寸法を返す(panel に渡す)"""
         g = glass if (lit if lit is not None else s.u() < .8) else DARKGLASS
         if s.lo:
-            s.quad((x-w/2-.07, y-.07, .03), (x+w/2+.07, y-.07, .03), (x+w/2+.07, y+h+.07, .03), (x-w/2-.07, y+h+.07, .03), paint, var=.02); s.quad((x-w/2+.04, y+.04, .05), (x+w/2-.04, y+.04, .05), (x+w/2-.04, y+h-.04, .05), (x-w/2+.04, y+h-.04, .05), g, var=.02)
-            if shutters is not None:
+            if not s.far: s.quad((x-w/2-.07, y-.07, .03), (x+w/2+.07, y-.07, .03), (x+w/2+.07, y+h+.07, .03), (x-w/2-.07, y+h+.07, .03), paint, var=.02)
+            s.quad((x-w/2+.04, y+.04, .05), (x+w/2-.04, y+.04, .05), (x+w/2-.04, y+h-.04, .05), (x-w/2+.04, y+h-.04, .05), g, var=.02)
+            if shutters is not None and not s.far:
                 for q in (-1, 1): cx = x+q*(w*.75+.10); s.quad((cx-w*.23, y, .05), (cx+w*.23, y, .05), (cx+w*.23, y+h, .05), (cx-w*.23, y+h, .05), shutters, var=.03)
             return (x-w/2, y, x+w/2, y+h)
         # ガラスは少し波うたせて一枚ごとに向きを変える
@@ -671,7 +674,7 @@ def write(path, meshes, extra=None):
         lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor(.0018/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
         nr = np.concatenate([qz(m['N'], 127, 4), np.round(np.clip(m['G'], 0, 1)[:, None]*127/4)*4], 1).clip(-127, 127).astype(np.int8)
         col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/3)*3).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = (np.round(np.clip(m['U'], -31.9, 31.9)*1024/4)*4).astype(np.int16)
-        key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, uv.view(np.uint8).reshape(len(P), -1)], 1); lit = None
+        key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, np.ascontiguousarray(uv).view(np.uint8).reshape(len(P), -1)], 1); lit = None
         if m.get('L') is not None: lit = np.round(np.sqrt(np.clip(m['L']/4., 0, 1))*255/2)*2; lit = np.concatenate([lit, np.zeros((len(P), 1))], 1).clip(0, 255).astype(np.uint8); key = np.concatenate([key, lit], 1)
         _, first, inv = np.unique(np.ascontiguousarray(key).view([('', key.dtype)]*key.shape[1]).ravel(), return_index=True, return_inverse=True); order = np.argsort(first); rank = np.empty(len(first), int); rank[order] = np.arange(len(first)); first = first[order]; F = rank[inv.ravel()][F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         # 使わない頂点を除き、出てくる順に並べる(縮みやすく、描画も速い)

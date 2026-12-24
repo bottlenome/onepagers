@@ -24,7 +24,6 @@ def build():
     dr = s.part("太鼓", "orchkit", level=-27, pan=-.06, rev=.28)
     sh = s.part("鈴とシェイカー", "kit", level=-33, pan=.25, rev=.16)
 
-    walk = "X..x..x."                    # 三・三・二
 
     def groove(sec, bars=None, full=False):
         dr.grid(sec, {"bd": "X..o..x.", "sn": ("....o..o" if not full else "..o.x.oo")}, unit="e", dyn="mp", bars=bars)

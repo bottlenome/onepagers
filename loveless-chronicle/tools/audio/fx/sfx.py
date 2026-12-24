@@ -1135,7 +1135,6 @@ def restore(r, k):
     for i in range(16):                                                                  # 色が一つずつ点る
         add(out, chime(.7, r.choice([D6, E6, Fs6, A6, B6, D7, E7]), .13, .8), .25 + 1.35 * (i / 16) ** .7 + r.uniform(0, .03), .07 + .10 * i / 16)
     for i in range(3):                                                                   # 遠い小鳥
-        b = tt(.07)
         add(out, np.sin(TAU * np.cumsum(pts(.07, [(0, 3600), (.03, 4700), (.07, 3900)])) / SR) * bell(.07), 1.55 + i * .11, .06)
     return room(out, 1.2, .26, r, hi=9000)
 

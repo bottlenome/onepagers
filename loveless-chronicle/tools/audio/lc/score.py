@@ -226,7 +226,7 @@ class Part:
     def play(self, sec, text, at=0.0, dyn="mf", oct=0, vel=0, shape=5.0, gate=None, strum=0.0, check=True, tr=0, trem=0):
         """旋律を書く。at は何小節目からか(0 始まり)。tr は半音の移調、trem は1拍あたりの連打数(マンドリンなど)"""
         m = sec.meter
-        t0 = t = sec.beat(at)
+        t = sec.beat(at)
         bar0 = t
         last = 1.0
         cur, marks, evs, phrase, phrases = DYN[dyn], [], [], [], []

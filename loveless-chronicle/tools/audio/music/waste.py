@@ -4,7 +4,6 @@
 """
 import numpy as np
 
-from lc import dsp
 from lc.dsp import SR
 from lc.score import Song
 

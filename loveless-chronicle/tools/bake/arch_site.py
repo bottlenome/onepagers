@@ -20,7 +20,7 @@ def _hash():
         if f in ('arch.py', 'arch_ray.py', 'arch_house.py', 'arch_props.py', 'arch_shop.py'): h.update(open(os.path.join(HERE, f), 'rb').read())
     return h.hexdigest()[:10]
 def bake(name, lod):
-    fn, o = MESH[name]; b = K(o['seed'], lo=lod == 1); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']
+    fn, o = MESH[name]; b = K(o['seed'], lo=lod); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']
     if o['warp']: b.warps.append(story(**{'seed': o['seed'], **o['warp']}))
     fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}); return body, lf, info
 def path(name, lod): return os.path.join(CACHE, f'{name}.{lod}.pkl')
@@ -41,8 +41,8 @@ def _modhash(fn):
     return _MOD[f]
 def _job(a):
     t = time.time(); v = get(a[0], a[1], a[2]); return a[0], a[1], len(v[0]['F']) if v[0] else 0, len(v[1]['F']) if v[1] else 0, time.time()-t
-def bake_all(names, force=(), procs=2, lods=(0, 1)):
-    jobs = [(n, l, n in force) for n in names for l in lods if l == 0 or MESH[n][1]['lo']]
+def bake_all(names, force=(), procs=2, lods=(0, 1, 2)):
+    jobs = [(n, l, n in force) for n in names for l in lods if l == 0 or (MESH[n][1]['lo'] and (l == 1 or not MESH[n][1]['lm']))]
     from multiprocessing import get_context
     with get_context('fork').Pool(procs) as pool:
         for n, l, a, b, t in pool.imap_unordered(_job, jobs):
@@ -77,6 +77,23 @@ class Site:
         """形の中で mark() した位置を立ち位置として登録。names: 立ち位置名=印の名"""
         i = info(q['m'])['marks']; ground = ()
         for k, m in names.items(): p = i[m]; X, Y, Z = s.at(q, p[:3]); a = (p[3]+q['r']+np.pi) % TAU-np.pi; s.spots[k] = [X, Y if p[1] > .12 else r3(G(X, Z)), Z, round(float(a), 3)]
+    def floors(s):
+        """置いた物の歩ける台を世界座標で [cx,cz,hx,hz,角度,y,y2]"""
+        o = []
+        for q in s.place:
+            if q.get('ghost'): continue
+            k = q.get('s', 1)
+            for f in info(q['m'])['floors']: x, y, z = s.at(q, (f[0], f[5], f[1])); o.append((x, z, f[2]*k, f[3]*k, f[4]+q['r'], y, q['p'][1]+(f[6] if len(f) > 6 else f[5])*k))
+        return o
+    def settle(s):
+        """立ち位置の高さを、足もとの床(なければ地面)にぴったり合わせる"""
+        F = s.floors()
+        for k, p in s.spots.items():
+            best = float(G(p[0], p[2])); lim = max(p[1], best)+.62
+            for x, z, hx, hz, a, y, y2 in F:
+                dx, dz = p[0]-x, p[2]-z; c, n = np.cos(a), np.sin(a); lx, lz = dx*c-dz*n, dx*n+dz*c
+                if abs(lx) <= hx and abs(lz) <= hz: h = y+(y2-y)*(lz+hz)/(2*hz); best = h if best < h <= lim else best
+            p[1] = r3(best)
     def tree(s, kind, x, z, sc=1., seed=None, tint=0): s.flora.append([kind, r2(x), r2(z), r2(sc), r3(s.rng.uniform() if seed is None else seed), tint])
     def road(s, *pts, k=1.): s.paint.append(dict(p=[[r2(a) for a in p] for p in pts], **({} if k == 1 else {'k': k})))
     def json(s):
@@ -102,12 +119,18 @@ def write_sites(names=None):
         if i['lm']: o['lm'] = i['lm']
         jm[n] = o
     os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, 'sites.json'); js = json.dumps(dict(mesh=jm, sites={k: s.json() for k, s in SITES.items()}), ensure_ascii=False, separators=(',', ':')); open(p+'.tmp', 'w').write(js); os.replace(p+'.tmp', p); print('sites.json', len(js)//1024, 'KB', len(allm), '形', sum(len(s.place) for s in SITES.values()), '配置')
-    far = {}
+    far = {}                                 # 遠景: 目印(lm)は粗い形をいつも、ほかは大きな物だけをごく粗く
     for n in allm:
-        if not MESH[n][1]['lo']: continue
-        b, l, _ = get(n, 1)
-        if b: far[n+'__lo'] = b
-        if l and MESH[n][1]['leaf_lo']: far[n+'__lo_leaf'] = l
+        o = MESH[n][1]
+        if not o['lo']: continue
+        if n in LOCAL: b, l = LOCAL[n][1], None
+        elif o['lm']: b, l, _ = get(n, 1)
+        else:
+            i = info(n)
+            if max(i['hi'][0]-i['lo'][0], i['hi'][2]-i['lo'][2], i['hi'][1]) < 4.2: continue
+            b, l, _ = get(n, 2)
+        if b: far[n+'__far'] = b
+        if l and o['leaf_lo']: far[n+'__far_leaf'] = l
     print('far.bin', write(os.path.join(OUT, 'far.bin'), far)//1024, 'KB', sum(len(d['F']) for d in far.values()), '面')
     for k, s in SITES.items():
         if names is not None and k not in names: continue
@@ -116,5 +139,10 @@ def write_sites(names=None):
             b, l, _ = get(n, 0)
             if b: out[n] = b
             if l: out[n+'_leaf'] = l
+            o = MESH[n][1]
+            if o['lo'] and not o['lm'] and n not in LOCAL:               # 中景(50m より先)
+                b, l, _ = get(n, 1)
+                if b: out[n+'__lo'] = b
+                if l and o['leaf_lo']: out[n+'__lo_leaf'] = l
         if not out: continue
         cnt = sum(sum(len(d['F']) for d in get(q['m'], 0)[:2] if d) for q in s.place); print(f'{k}.bin', write(os.path.join(OUT, k+'.bin'), out)//1024, 'KB', 'のべ', cnt, '面', len(s.place), '配置')

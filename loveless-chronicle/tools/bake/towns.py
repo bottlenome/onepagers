@@ -9,7 +9,7 @@ import sys, importlib
 from arch_site import *
 from arch_pave import *
 import arch_site as AS
-MODS = ['arch_props', 'arch_t1', 'arch_mark']
+MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land']
 for _m in MODS: importlib.import_module(_m)
 SITE = {}
 def site(f): SITE[f.__name__] = f; return f
@@ -94,6 +94,56 @@ def town1():
     return t
 
 @site
+def farm():
+    t = Loc('farm', -396, 268, 26); C = t.L; f = lambda x, z: (x+396, z-268)
+    t.put('fm_barn', *f(-411, 254), 42)
+    W = [(i, j) for i in range(5) for j in range(6) if not (i in (0,) and j in (0,)) and not (i == 4 and j == 5)]
+    for i, j in W: t.put('fm_wheat', *f(-393.6+i*4.05, 252+j*4.05), 90*((i*3+j) % 4), r=1.)
+    for i, (x, z, a) in enumerate(((-409, 274, 5), (-408.6, 278.8, 5), (-402.4, 274.6, 5))): t.put('fm_rows', *f(x, z), a, r=1.5)
+    t.put('fm_scare', *f(-386.4, 270.2), 210); t.put('fm_scare', *f(-405.6, 281.6), 20, pal={4: '#c9705c'}); t.put('fm_hive', *f(-415, 266), 70)
+    for n, x, z, a in (('haystack', -405.2, 249, 0), ('haystack', -402.4, 251.4, 50), ('haystack', -416.8, 262.4, 20), ('cart', -400.6, 262.6, 150), ('trough', -403.4, 266.8, 40), ('sacks', -406.8, 259.6, 10), ('barrels', -414.4, 258.8, 30), ('signpost', -399.6, 290.6, 0), ('crates', -412.6, 271.2, 80)): t.put(n, *f(x, z), a)
+    P = [f(*p) for p in ((-396.6, 249.0), (-396, 247.4), (-384, 246.4), (-373, 247.4), (-371.4, 256), (-371.6, 268), (-373.2, 277.6), (-384, 278.6), (-393, 278.4))]; t.fence('fence', P); t.fence('fence', [f(*p) for p in ((-416, 282.8), (-408, 284.2), (-401.6, 284))]); t.fence('fence', [f(*p) for p in ((-417.2, 281), (-418.6, 270))])
+    t.spot('farmer', *f(-398.6, 271.4), 132); t.spot('blank_c', *f(-385.6, 262.4), 0); t.spot('barn', *f(-405.6, 260.4), 222); t.spot('npc1', *f(-405.6, 271.2), 200); t.spot('npc2', *f(-399.8, 266.0), 20)
+    t.road((*f(-404, 330), 1.8), (*f(-401, 306), 1.7), (*f(-398.6, 288), 1.8), (*f(-398.8, 272), 2.6), (*f(-404, 262), 3.0)); t.road((*f(-393, 268), 1.2), (*f(-385.6, 262.4), 1.6), k=.5)
+    t.pads(); t.walk(f(-401, 306), f(-398.6, 288), f(-398.8, 272), f(-404, 262)); t.walk(f(-398.8, 270), f(-385.6, 262.4)); av = union(lane([(-404, 330), (-401, 306), (-398.6, 288), (-398.8, 272), (-404, 262)], 2.6), rect(-383, 263, 13.5, 16.5))
+    for k, x, z, sc in (('oak', -415, 246, 1.1), ('birch', -418.6, 276, 1.), ('oak', -374, 283, 1.05)): t.tree(k, *f(x, z), sc)
+    t.scatter(['bush', 'shrub'], 16, 12, 27, (.7, 1.1), .6, av); t.scatter(['tuft', 'fern'], 14, 8, 27, (.7, 1.1), .3, av); return t
+@site
+def camp():
+    t = Loc('camp', -118, 388, 20); f = lambda x, z: (x+118, z-388)
+    t.put('cp_wagon', *f(-125.6, 384.4), 62); t.put('cp_wagon2', *f(-118.6, 377.8), 100); t.put('cp_wagon_down', *f(-108.6, 383.4), 24)
+    t.put('campfire', *f(-117, 387.4)); t.spot('fire', *f(-117, 389.4), 180)
+    for i, (x, z, a) in enumerate(((-119.7, 385.6, 54), (-119.0, 389.8, 142), (-114.2, 388.7, 246))):
+        q = t.put('logseat', *f(x, z), a); t.at(q, f'seat{i+1}', -.42 if i < 2 else 0, .10, 0)
+        if i < 2: t.at(q, f'seat{i+4}', .42, .10, 0)
+    t.put('cp_tent', *f(-113.2, 379.8), -14); t.put('cp_tent', *f(-126.8, 390.6), 88, pal={4: '#5f7f92'})
+    for n, x, z, a in (('crates', -122.8, 380.6, 30), ('barrels', -115.4, 382.6, 0), ('sacks', -121.4, 387.6, 0), ('cartload', -110.8, 391.0, 160), ('woodpile', -120.6, 392.4, 20), ('lamppost', -112.4, 393.8, 200), ('barrel', -111.4, 381.0, 0), ('signpost', -122.8, 395.4, 0)): t.put(n, *f(x, z), a)
+    t.spot('wagon1', *f(-122.4, 383.0), 60); t.spot('wagon2', *f(-118.4, 380.6), 0)
+    for i, (x, z) in enumerate(((-127.8, 379.4), (-121.8, 373.6), (-111.6, 375.4), (-104.0, 387.6), (-108.0, 396.4), (-128.0, 396.0))): t.spot(f'ambush{i+1}', *f(x, z), np.degrees(np.arctan2(-117-x, 387-z)))
+    t.spot('boss', *f(-104.6, 392.4), -62)
+    t.road((*f(-117, 387.4), 5.2)); t.road((*f(-112, 396), 3.0), (*f(-113, 390), 3.0)); t.road((*f(-125.6, 384.4), 2.0), (*f(-118.6, 378), 2.0), (*f(-108.6, 383), 2.2), k=.5); t.walk(f(-112, 396), f(-116.4, 390)); av = disc(-117, 387, 9)
+    for k, x, z, sc in (('oak', -128.6, 373.6, 1.1), ('birch', -104.8, 377.2, 1.), ('oak', -106.4, 399.0, .9)): t.tree(k, *f(x, z), sc)
+    t.scatter(['bush', 'shrub', 'rock'], 12, 9, 19, (.7, 1.1), .8, av); t.scatter(['tuft', 'fern'], 12, 6, 19, (.7, 1.1), .3, av); return t
+@site
+def lilac():
+    t = Loc('lilac', -545, 262, 24); f = lambda x, z: (x+545, z-262)
+    t.s.flora.append(['lilac', -545, 262, 1, .3, 0]); t.busy.append((0, 0, 2.))
+    p = t.put('li_pedestal', *f(-541.4, 256.6), 60); t.at(p, 'statue', 0, 0, 0, y=.62); t.at(p, 'statue_c', 0, 2.7, 180)
+    q = t.put('benchback', *f(-549.6, 267.4), 215); t.at(q, 'bench', 0, .28, 0)
+    t.fence('lowwall', [f(*a) for a in ((-558, 253), (-556.4, 262), (-556, 271), (-551.6, 277.4))]); t.fence('lowwall', [f(*a) for a in ((-552.6, 246.4), (-546, 244.6))]); t.fence('lowwall', [f(*a) for a in ((-539.4, 245.6), (-534.4, 248.6))])
+    t.spot('view', *f(-534.2, 251.8), 127); t.spot('path', *f(-534.8, 271.4), -52); t.put('signpost', *f(-531.2, 272.8), 30)
+    for i, (x, z) in enumerate(((-533, 272), (-534.8, 270.4), (-536.4, 268.4), (-537.6, 266.2), (-538.6, 263.8), (-538.8, 261.2), (-538.6, 258.6))): t.put('li_step', *f(x, z), i*70, sc=.8+.1*(i % 3))
+    t.road((*f(-528, 276), 1.7), (*f(-534.6, 270.6), 1.5), (*f(-538.2, 264), 1.5), (*f(-538.4, 258), 1.9), k=.42); t.road((*f(-538.4, 258), 1.6), (*f(-534.6, 252.4), 1.6), k=.36); t.walk(f(-528, 276), f(-534.6, 270.6), f(-538.2, 264), f(-538.4, 258), f(-534.6, 252.4)); av = union(lane([(-528, 276), (-534.6, 270.6), (-538.2, 264), (-538.4, 258), (-534.6, 252.4)], 2.2), disc(-541, 268, 1.5))
+    t.scatter(['bush', 'shrub', 'rock'], 14, 10, 22, (.6, 1.), .8, av); t.scatter(['tuft', 'fern'], 14, 5, 22, (.6, 1.), .3, av); return t
+def _bridge(id, m, x, z, y, yaw, L):
+    t = Loc(id, x, z, L*.62); t.put(m, 0, 0, yaw, y=y); a = np.radians(yaw); d = (np.sin(a), np.cos(a)); t.s.keep = [[r2(x+d[0]*k*L/3), r2(z+d[1]*k*L/3), 7] for k in (-2, -1, 0, 1, 2)]; t.walk((-d[0]*L*.55, -d[1]*L*.55), (d[0]*L*.55, d[1]*L*.55)); t.spot('mid', 0, 0, yaw, y=y+3.); return t
+@site
+def bridge1(): return _bridge('bridge1', 'br_1', -57.7-2.2*.894, 426.2-2.2*.447, 5., 63.4, 40)
+@site
+def bridge3(): return _bridge('bridge3', 'br_3', -137.8, 105.3, 17., 103.9, 27)
+@site
+def bridge5(): return _bridge('bridge5', 'br_5', -118.7-.555*4, -100.5-.832*4, 32., -146.3, 62)
+@site
 def towergate():
     t = Loc('towergate', 610, -610, 62); q = t.put('tw_tower', 6, -8, -53, y=76.0)
     for k, (y, sp) in enumerate(((96, .012), (168, -.016), (246, .02))): t.s.moves.append(dict(m='tw_orbit', p=[616, 76+y, -618], r=k*1.9, axis=[0, 1, 0], speed=sp))
@@ -110,7 +160,7 @@ def porttown():
 
 def build(names=None):
     mods = sorted({fn.__module__ for fn, _ in MESH.values()}); ns = [n for n in MESH if n not in AS.LOCAL]; force = set(os.environ.get('ARCH_FORCE', '').split(',')); bake_all(ns, force)
-    for k, f in SITE.items(): t = f(); bake_glow(t.s)
+    for k, f in SITE.items(): t = f(); t.s.settle(); bake_glow(t.s)
     write_sites(names or None)
 
 def test(names):

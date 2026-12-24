@@ -116,19 +116,20 @@ export class Sites {
     this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.farM = far.meshes; let t = performance.now();
     for (const id in this.sites) {
       const s = this.sites[id], st = this.S[id] = { id, s, chunks: new Map(), state: 0, bin: null, moves: [], wait: null, pin: 0 };
-      s.place.forEach((q, i) => { const mt = this.mesh[q.m] || {}, lm = mt.lm; const k = lm ? 'L' + i : Math.floor(q.p[0] / CELL) + ',' + Math.floor(q.p[2] / CELL); let c = st.chunks.get(k); if (!c) st.chunks.set(k, c = { items: [], near: null, lo: null, built: 0, box: new THREE.Box3(), lm: lm || 0, o: lm ? q.p.slice() : [(Math.floor(q.p[0] / CELL) + .5) * CELL, 0, (Math.floor(q.p[2] / CELL) + .5) * CELL] }); c.items.push(q); const e = (mt.rad || 4) * (q.s ?? 1); c.box.expandByPoint(new THREE.Vector3(q.p[0] - e, q.p[1] - 1, q.p[2] - e)); c.box.expandByPoint(new THREE.Vector3(q.p[0] + e, q.p[1] + (mt.top || 4) * (q.s ?? 1), q.p[2] + e)); });
-      for (const c of st.chunks.values()) { for (const _ of this.build(c, far.meshes, '__lo', 'lo')); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
-      for (const m of s.move || []) { const g = new THREE.Group(); g.matrixAutoUpdate = false; const o = { m, g, a: Math.random() * 6, lo: null, near: null, ax: new THREE.Vector3(...(m.axis || [0, 1, 0])).normalize(), r: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.r || 0), p: new THREE.Vector3(...m.p), s: new THREE.Vector3().setScalar(m.s ?? 1) }; o.lo = this.single(far.meshes, m, '__lo', g); st.moves.push(o); this.group.add(g); }
+      s.place.forEach((q, i) => { const mt = this.mesh[q.m] || {}, lm = mt.lm; const k = lm ? 'L' + i : Math.floor(q.p[0] / CELL) + ',' + Math.floor(q.p[2] / CELL); let c = st.chunks.get(k); if (!c) st.chunks.set(k, c = { items: [], near: null, mid: null, far: null, lv: -1, built: 0, box: new THREE.Box3(), lm: lm || 0, o: lm ? q.p.slice() : [(Math.floor(q.p[0] / CELL) + .5) * CELL, 0, (Math.floor(q.p[2] / CELL) + .5) * CELL] }); c.items.push(q); const e = (mt.rad || 4) * (q.s ?? 1); c.box.expandByPoint(new THREE.Vector3(q.p[0] - e, q.p[1] - 1, q.p[2] - e)); c.box.expandByPoint(new THREE.Vector3(q.p[0] + e, q.p[1] + (mt.top || 4) * (q.s ?? 1), q.p[2] + e)); });
+      for (const c of st.chunks.values()) { for (const _ of this.build(c, far.meshes, '__far', 'far')); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
+      for (const m of s.move || []) { const g = new THREE.Group(); g.matrixAutoUpdate = false; const o = { m, g, a: Math.random() * 6, lo: null, near: null, ax: new THREE.Vector3(...(m.axis || [0, 1, 0])).normalize(), r: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.r || 0), p: new THREE.Vector3(...m.p), s: new THREE.Vector3().setScalar(m.s ?? 1) }; o.lo = this.single(far.meshes, m, '__far', g); st.moves.push(o); this.group.add(g); }
     }
     this.smoke = []; for (const id in this.sites) if (this.sites[id].smoke?.length) { const m = makeSmoke(this.sites[id].smoke); m.userData.c = this.sites[id].c; this.group.add(m); this.smoke.push(m); }
     this.group.updateMatrixWorld(true);
   }
   mesh1(geo, mat, o, near, k) { const m = new THREE.Mesh(geo, mat); m.position.set(...o); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.renderOrder = k ? 4 : 3; if (near) m.layers.enable(1); this.group.add(m); return m; }
   *build(c, M, suf, slot) {
-    const kind = c.lm ? 'far' : 'out', near = slot === 'near', out = [];
+    const kind = c.lm ? 'far' : 'out', near = slot === 'near', out = []; // 影は近景だけが落とす
     for (const lf of [0, 1]) { const parts = []; for (const q of c.items) { const m = M[q.m + suf + (lf ? '_leaf' : '')]; if (m) parts.push(place(q, m, this.mesh[q.m])); } if (!parts.length) continue; const g = yield* merging(parts, ...c.o); if (g) out.push(this.mesh1(g, lf ? leafMaterial(kind) : archMaterial(kind), c.o, near, lf)); }
-    for (const m of out) m.visible = !near; c[slot] = out; if (near) c.built = 1; return out;
+    for (const m of out) m.visible = slot === 'far'; c[slot] = out; c.lv = -1; return out;
   }
+  *raise(c, M) { if (!c.lm) yield* this.build(c, M, '__lo', 'mid'); yield* this.build(c, M, '', 'near'); }
   single(M, q, suf, parent) {
     const o = [], sh = q.m.startsWith('shaft');
     for (const lf of [0, 1]) {
@@ -143,18 +144,21 @@ export class Sites {
     if (st.state) return; st.state = 1; st.wait = new Promise(res => { st.done = res; });
     loadShapes(this.base + st.id + '.bin').then(b => { if (st.state !== 1) return; st.bin = b.meshes; st.state = 2; for (const m of st.moves) { m.near = this.single(b.meshes, m.m, '', m.g); if (m.near.length) for (const l of m.lo) l.visible = false; } st.left = st.chunks.size; for (const c of st.chunks.values()) this.queue.push({ st, c, it: null }); }).catch(e => { console.warn('site', st.id, e.message); st.state = 3; st.done(); });
   }
-  drop(st) { this.queue = this.queue.filter(q => q.st !== st); for (const c of st.chunks.values()) { for (const m of c.near || []) { m.removeFromParent(); m.geometry.dispose(); } c.near = null; c.built = 0; for (const m of c.lo || []) m.visible = true; } for (const m of st.moves) { for (const q of m.near || []) { q.removeFromParent(); q.geometry.dispose(); } m.near = null; for (const l of m.lo) l.visible = true; } st.bin = null; st.state = 0; }
+  drop(st) { this.queue = this.queue.filter(q => q.st !== st); for (const c of st.chunks.values()) { for (const k of ['near', 'mid']) { for (const m of c[k] || []) { m.removeFromParent(); m.geometry.dispose(); } c[k] = null; } for (const m of c.far || []) m.visible = true; c.lv = 0; } for (const m of st.moves) { for (const q of m.near || []) { q.removeFromParent(); q.geometry.dispose(); } m.near = null; for (const l of m.lo) l.visible = true; } st.bin = null; st.state = 0; }
   update(cam, dt = .016, budget = 4) {
     this.time += dt; const day = U.uAmbSky.value, l = day.x * .2126 + day.y * .7152 + day.z * .0722 + (U.uSunDir.value.y > 0 ? (U.uSunCol.value.x * .2126 + U.uSunCol.value.y * .7152) * .16 : 0), nt = this.night ?? 1 - sstep(.13, .33, l); ARCH.uNight.value = nt;
     for (const id in this.S) { const st = this.S[id], s = st.s, d = Math.hypot(cam.x - s.c[0], cam.z - s.c[1]) - s.r * .5; if (st.pin > 0) st.pin -= dt; if (d < LOAD && !st.state) this.fetch(st); else if (d > DROP && st.state === 2 && st.pin <= 0) this.drop(st); }
     // 近い塊から少しずつ組み立てる
     if (this.queue.length) {
       const t0 = performance.now(), D = q => q.c.box.distanceToPoint(cam); if (!this.cur) { this.queue.sort((a, b) => D(a) - D(b)); this.cur = this.queue[0]; }
-      while (this.cur && performance.now() - t0 < budget) { const q = this.cur; if (q.st.state !== 2) { this.queue = this.queue.filter(o => o !== q); this.cur = this.queue[0]; continue; } q.it ||= this.build(q.c, q.st.bin, '', 'near'); if (q.it.next().done) { this.queue = this.queue.filter(o => o !== q); if (--q.st.left === 0) q.st.done(); this.cur = this.queue[0]; } }
+      while (this.cur && performance.now() - t0 < budget) { const q = this.cur; if (q.st.state !== 2) { this.queue = this.queue.filter(o => o !== q); this.cur = this.queue[0]; continue; } q.it ||= this.raise(q.c, q.st.bin); if (q.it.next().done) { this.queue = this.queue.filter(o => o !== q); if (--q.st.left === 0) q.st.done(); this.cur = this.queue[0]; } }
       if (!this.queue.length) this.cur = null;
     }
     for (const id in this.S) {
-      const st = this.S[id]; for (const c of st.chunks.values()) { const d = c.box.distanceToPoint(cam), lim = c.lm > 1 ? c.lm : this.near, on = c.built && d < lim + (c.on ? 8 : 0); if (c.on === on) continue; c.on = on; for (const m of c.near || []) m.visible = !!on; for (const m of c.lo || []) m.visible = !on; }
+      const st = this.S[id]; for (const c of st.chunks.values()) {     // 0=遠景 1=中景 2=近景。まだ無い段は一つ下で代わる
+        const d = c.box.distanceToPoint(cam), lim = c.lm > 1 ? c.lm : this.near, lv = c.near && d < lim + (c.lv === 2 ? 6 : 0) ? 2 : c.mid?.length ? 1 : 0;
+        if (c.lv === lv) continue; c.lv = lv; for (const m of c.near || []) m.visible = lv === 2; for (const m of c.mid || []) m.visible = lv === 1; for (const m of c.far || []) m.visible = lv === 0;
+      }
       for (const m of st.moves) { const q = m.m; m.a += dt * (q.speed || 0); const a = q.sway ? Math.sin(m.a) * q.sway : m.a; TQ.setFromAxisAngle(m.ax, a); TR.copy(m.r).multiply(TQ); m.g.matrix.compose(m.p, TR, m.s); m.g.matrixWorldNeedsUpdate = true; }
     }
     for (const m of this.smoke) m.visible = Math.hypot(cam.x - m.userData.c[0], cam.z - m.userData.c[1]) < 520;

@@ -26,7 +26,7 @@ export class Actor {
   get busy() { return this.move || this.broken > 0 || this.down || this.dead || this.stunT > 0; }
   // def: { act, speed, hit(i,first), shot(), begin(), end(), target, reach, track, tell, mv, trail:[色,色], safe }
   start(def) {
-    const c = this.body.act(def.act, { speed: def.speed || 1, fade: def.fade }); if (!c) return false; this.move = def; def.c = c; def.t = 0; def.wins = new Set(); def.hits = new Set(); this.shotDone = false; const t = def.target; this.mvK = def.mvK ?? 1;
+    const c = this.body.act(def.act, { speed: def.speed || 1, fade: def.fade }); if (!c) return false; if (c.hit && !c.hit.length) c.hit = undefined; this.move = def; def.c = c; def.t = 0; def.wins = new Set(); def.hits = new Set(); this.shotDone = false; const t = def.target; this.mvK = def.mvK ?? 1;
     if (t && c.mv && def.reach) { const tot = c.mv.reduce((s, m) => s + m[2], 0), need = this.dist(t) - def.reach * .45; if (tot > 0) this.mvK = clamp(need / tot, 0, def.mvMax || 1.5); }
     def.begin?.(); return true;
   }

@@ -46,7 +46,7 @@ def build():
         pz.arp(S, ["b . . . . . 1 . . .", "b . . 1 . . 2 . . .", "b . . 1 . . 2 . 1 .", "b . . . . . 0 . . ."][step], lo="G3", bass="E2", dyn="mp")
         return S
 
-    P1 = phrase(0, cl, "A 道しるべ1", 0)
+    phrase(0, cl, "A 道しるべ1", 0)
     P2 = phrase(3, fl, "A 道しるべ2", 1)
     ob.play(P2, "rq. G4e Bb4h rq | rh. rq G4q | rq Ab4q G4h Eb4q | rw rq", dyn="p")
     hp.arp(P2, ". . . . . . . . . . . . 0 1 2 3 4 5 6 7", unit="s", lo="Eb4", dyn="p", bars=(1, 4))

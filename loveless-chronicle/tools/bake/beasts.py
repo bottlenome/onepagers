@@ -167,6 +167,20 @@ class Bst:
                 if np.dot(np.cross(vs[i+2]-vs[i], vs[i+1]-vs[i]), o) < 0: t = [q_[::-1] for q_ in t]
                 fs_ += t
             s.raw(vs, fs_, ns, np.array(cs)*.9, m(slot), np.array(ws), ao)
+    def tube(s, P, R, W, n=12, slot='main', surf='none', tone=.5, tint=None, gloss=.2, em=0.0, sq=1.0, up=(0, 1, 0), name=None, ao=None, cap=(True, True), flat=None):
+        """きれいな輪切りの管(よく曲がる胴に)。P: 輪の中心, R: 半径, W: 輪ごとの重み, sq: 上下のつぶれ, flat: 腹を平たくする割合"""
+        P = A3(P); m = len(P); R = np.broadcast_to(np.asarray(R, F), (m,)); sq = np.broadcast_to(np.asarray(sq, F), (m,)); T = np.gradient(P, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); U = []; u = A3(up)
+        for t in T: u = nz(u-t*(u @ t)); U.append(u)
+        U = np.array(U); B = np.cross(T, U); a = np.arange(n)*2*np.pi/n; ca, sa = np.cos(a), np.sin(a); y = ca if flat is None else np.where(ca < 0, ca*(1-flat), ca); V = (P[:, None]+U[:, None]*(y[None, :, None]*(R*sq)[:, None, None])+B[:, None]*(sa[None, :, None]*R[:, None, None])).reshape(-1, 3); dr = np.gradient(R)/np.maximum(np.linalg.norm(np.gradient(P, axis=0), axis=1), 1e-9); N = (U[:, None]*(ca[None, :, None]/sq[:, None, None])+B[:, None]*sa[None, :, None]-T[:, None]*np.clip(dr, -2, 2)[:, None, None]).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True); F_ = []; W = s.wts(W, m)
+        for i in range(m-1):
+            for j in range(n): p, q, r, t = i*n+j, i*n+(j+1) % n, i*n+n+j, i*n+n+(j+1) % n; F_ += [(p, q, r), (q, t, r)]
+        Wv = np.repeat(W, n, 0)
+        for c, i, d in ((cap[0], 0, -1), (cap[1], m-1, 1)):
+            if c: k = len(V); V = np.concatenate([V, [P[i]+T[i]*d*R[i]*.35]]); N = np.concatenate([N, [T[i]*d]]); Wv = np.concatenate([Wv, W[i:i+1]]); F_ += [(i*n+j, i*n+(j+1) % n, k) for j in range(n)]
+        F_ = np.array(F_); k = np.cross(V[F_[:, 1]]-V[F_[:, 0]], V[F_[:, 2]]-V[F_[:, 0]]); fl = (k*N[F_].sum(1)).sum(1) < 0; F_[fl] = F_[fl][:, ::-1]; V = V.astype(F); N = N.astype(F); c = np.full((len(V), 3), tone, F)
+        if tint is not None: q = tint(V, N); c = c*(q if np.ndim(q) == 2 else q[:, None])
+        s.raw(V, F_, N, c, [SF[surf], em*255, gloss*255, SL[slot] if slot else 0], Wv, (1-.38*ss(.1, -1, N[:, 1])).astype(F) if ao is None else ao)
+        if name: s.KP[name] = (V, F_, N, Wv)
     def eye(s, bone, c, r, d, up=(0, 1, 0), rings=((1.0, '#f4efe2'),), n=14, flat=.6, wide=(1, 1), slit=None, hi=True, em=0.0):
         """目玉。rings: 外側から [(半径の割合, 色か枠名, 光)]。slit: 縦長の瞳の (幅, 高さ, 色)"""
         c, d = A3(c), nz(d); u = nz(np.cross(up, d)); v = np.cross(d, u); r = float(r); dome = lambda x, y: c + u*x*r*wide[0] + v*y*r*wide[1] + d*r*flat*np.sqrt(np.maximum(1-x*x-y*y, 0)); nr = lambda x, y: nz(u*x+v*y+d*max(np.sqrt(max(1-x*x-y*y, 0)), .25))
@@ -436,6 +450,86 @@ def boss_dragon():
     lc = LC-A3((0, .30, -.03)); kk = 1.45; q3 = lambda x, y, z: lc+A3((x, y, z))*kk; b.add(U(.005, cyl(q3(0, .105, 0), q3(0, .125, 0), .080*kk, .008), cyl(q3(0, -.125, 0), q3(0, -.100, 0), .084*kk, .008), rev(lc, [(.12*kk, .070*kk), (.19*kk, .022*kk), (.20*kk, .020*kk)]), torus(q3(0, .225, 0), .032*kk, .009*kk, (0, 0, 1)), *[cap(q3(np.sin(a)*.070, -.11, np.cos(a)*.070), q3(np.sin(a)*.070, .11, np.cos(a)*.070), .0095*kk) for a in np.arange(4)*np.pi/2+.4]), 330, 'metal', 'metal', rigid='lan1', gloss=.6, step=.018, tone=.44); b.add(ell(lc, (.052*kk, .085*kk, .052*kk)), 60, 'glow', 'none', rigid='lan1', em=.95, step=.026, ao=0)
     for sx in (-1, 1): b.column('body', (sx*.80, 2.42, .05), (0, .02, -sx*1.0), (0, 1, 0), .24, (0, 3, 7), slot='glow', em=.22, w=.075, lift=.010); b.column('body', (sx*.80, 2.34, -.36), (0, .02, -sx*1.0), (0, 1, 0), .20, (5, 1), slot='glow', em=.14, w=.07, lift=.010)
     b.pt('head', 'head', hp((0, .12, .25))); b.pt('chest', 'chest', (0, 2.05, 1.05)); b.pt('center', 's2', (0, 2.0, 0)); b.pt('mouth', 'head', hp((0, -.14, 1.12))); b.pt('tip', 't7', (0, .78, -6.3)); b.pt('lantern', 'lan1', lc); return b
+
+def flip(s): return S(lambda p: s(p*A3([-1, 1, 1])))
+def side(s, sx): return s if sx > 0 else flip(s)
+
+@beast('beetle')
+def beetle():
+    """大きなかぶと虫。さやばねは漆ぬりの本の表紙。ひらくと、刷りかけの頁が翅になって震える"""
+    b = Bst('beetle', 1.0, dict(main='#7a3f2c', sub='#4a2c26', trim='#e0b95e', hair='#c9803c', skin='#f0e6cc', leather=INK, metal='#c79a4c', glow='#ffe09a')); DK = to('#7a3f2c', INK)
+    b.bone('root', None, (0, .46, -.06), (0, .48, .12), .30); b.bone('chest', 'root', (0, .50, .08), (0, .52, .34), .26); b.bone('head', 'chest', (0, .45, .38), (0, .47, .62), .16); b.pair('eye', 'head', (.128, .47, .505)); b.pair('el', 'root', (.05, .74, .03), (.20, .66, -.70), .2); b.pair('wa', 'root', (.10, .66, -.02), (.66, .80, -.12), .10); b.pair('wb', 'wa', (.66, .80, -.12), (1.24, .84, -.34), .10); b.pair('an', 'head', (.085, .46, .60), (.26, .52, .74), .02)
+    LG = [((.23, .36, .20), (.56, .62, .40), (.76, .02, .68)), ((.27, .34, -.05), (.68, .60, -.04), (.94, .02, -.02)), ((.25, .34, -.30), (.62, .58, -.52), (.80, .02, -.90))]
+    for i, (h, k, f) in enumerate(LG): b.pair(f'p{i+1}a', 'root', h, k, .07); b.pair(f'p{i+1}b', f'p{i+1}a', k, f, .05)
+    gl = dict(gloss=.85)
+    # 胴
+    ab = S(lambda p: ell((0, .47, -.36), (.37, .235, .49))(p)+.012*np.abs(np.sin(p[:, 2]*20))); b.add(U(.03, ab, ell((0, .44, .05), (.29, .19, .26))), 420, 'sub', 'none', ['root', 'chest'], step=.024, tint=lambda v, n: 1.05-.3*noise(v, 10, 2), gloss=.6)
+    # さやばね(表紙): 額ぶちの線と、背の金
+    E0 = ell((0, .475, -.37), (.435, .350, .565)); E1 = ell((0, .460, -.36), (.395, .312, .525)); el = D(.004, I(.016, E0, S(lambda p: .011-p[:, 0]), S(lambda p: .500-.10*ss(-.2, -.9, p[:, 2])-p[:, 1])), E1); up = lambda x, z: .475+.350*np.sqrt(max(1-(x/.435)**2-((z+.37)/.565)**2, 0))
+    fr = [(.085, .02), (.20, .015), (.315, -.08), (.365, -.28), (.340, -.50), (.250, -.70), (.130, -.80), (.075, -.74), (.075, -.50), (.075, -.25), (.085, .02)]; fr = pipe([(x, up(x, z)+.003, z) for x, z in fr], [.0125]*len(fr)); rb = lambda x: pipe([(x*k, up(x*k, z)+.002, z) for z, k in ((.0, 1), (-.25, 1.05), (-.5, 1.0), (-.72, .8))], [.010]*4)
+    for sx, k in ((1, 'L'), (-1, 'R')):
+        b.add(side(U(.010, el, fr), sx), 430, 'main', 'none', rigid='el'+k, step=.0165, name='ely'+k, tint=lambda v, n: np.clip((1.12-.34*noise(v*[1, 1, .3], 16, 4, 2))[:, None]*(1-.85*ss(-.74, -.90, v[:, 2]+.10*noise(v*[1, 1, .3], 18, 3))[:, None]), .08, 1.6), **gl); b.add(side(cap((.014, .815, .0), (.014, .800, -.52), .013), sx), 40, 'trim', 'metal', rigid='el'+k, step=.018, gloss=.85, tone=.45)
+        for i, (z, g_) in enumerate(((-.06, 3 if sx > 0 else 1), (-.24, 8 if sx > 0 else 5), (-.42, 6 if sx > 0 else 0))): b.glyph('ely'+k, (sx*.205, .80, z), nz((sx*.1+1, -.35*sx, 0)), (0, 0, 1), .150, g_, 'trim', .06, w=.095, gloss=.85, lift=.010)
+    # 翅(頁)
+    nu, nv = 6, 3; P = np.zeros((nv+1, nu+1, 3)); W = []
+    for j in range(nv+1):
+        for i in range(nu+1): u = i/nu; t = j/nv; a = np.array([np.interp(u, (0, .5, 1), c) for c in ((.10, .66, 1.24), (.66, .80, .84), (-.02, -.12, -.34))]); w_ = .36*np.sin(np.pi*(.18+.72*u))**.8*(1+.12*np.sin(u*9)*(j == nv)); P[j, i] = a+A3((-.10*t*u, -.05*t+.02*np.sin(u*8+t*3), -w_*t)); k = ss(.42, .60, u); W.append((k, ))
+    for sx, k in ((1, 'L'), (-1, 'R')): b.sheet(P*[sx, 1, 1], [{'wa'+k: 1-w[0], 'wb'+k: float(w[0])} for w in W], 'skin', surf='paper', tone=.55, tone2=.48, th=.003, name='pg'+k, em=.03, tint=lambda u, t, V: np.clip(1.1-.65*ss(.80, 1.02, u+.10*np.sin(t*9))-.10*noise(V, 12, 2), .2, 1.2)); [b.stroke('pg'+k+o, [(sx*(x0+.02*q), .80, -.12-.055*q-.10*x0), (sx*(x0+l*.5+.02*q), .81, -.13-.055*q-.10*x0), (sx*(x0+l+.02*q), .81, -.14-.055*q-.10*x0)], .010, 'leather', m=3) for o in ('+',) for q in range(4) for x0, l in ((.28, .20), (.54, .26), (.86, .14))]
+    # 前胸と胸の角
+    pn = U(.03, ell((0, .505, .185), (.395, .290, .235)), ell((0, .52, .02), (.405, .285, .11))); hn = pipes([([(0, .72, .20), (0, .86, .29), (0, .945, .44)], [.085, .050, .030]), ([(0, .92, .40), (.045, .985, .50), (.055, 1.03, .565)], [.030, .022, .003]), ([(0, .92, .40), (-.045, .985, .50), (-.055, 1.03, .565)], [.030, .022, .003])], .03)
+    b.add(U(.035, pn, hn), 560, 'main', 'none', ['chest'], step=.019, tint=lambda v, n: np.clip((1.10-.30*noise(v, 9, 4, 2))[:, None]*(1-.88*ss(.93, 1.0, v[:, 1]))[:, None], .08, 1.6), name='pro', **gl); b.stroke('pro', [(np.sin(a)*.34, .60+np.cos(a)*.20, .40) for a in np.linspace(-1.9, 1.9, 9)], .016, 'trim', gloss=.85, m=20)
+    # 頭と大角(先は二またに分かれ、墨にひたしたよう)
+    hd = U(.03, ell((0, .440, .490), (.150, .115, .165)), ell((.10, .46, .47), (.058, .060, .070)).mir()); H = [([(0, .475, .56), (0, .565, .80), (0, .745, 1.01), (0, .93, 1.10)], [.086, .062, .052, .050])]
+    for sx in (-1, 1): H += [([(0, .90, 1.09), (sx*.11, 1.00, 1.14), (sx*.215, 1.14, 1.15)], [.052, .042, .004]), ([(sx*.09, .98, 1.13), (sx*.20, 1.00, 1.20), (sx*.285, 1.055, 1.265)], [.036, .028, .003])]
+    ik = lambda v: ss(.96, 1.06, v[:, 1]+.10*noise(v*[1, .3, 1], 16, 4)-.10*ss(.1, .0, np.abs(v[:, 0]))); b.add(U(.03, hd, pipes(H, .02)), 640, 'main', 'none', ['head'], step=.0155, name='head', tint=lambda v, n: np.clip((1.12-.30*noise(v, 9, 4, 2))[:, None]*(1-ik(v)[:, None])+ik(v)[:, None]*DK, .06, 1.6), **gl)
+    for sx in (-1, 1): b.eye('eyeL' if sx > 0 else 'eyeR', (sx*.138, .475, .520), .040, nz((sx*.80, .22, .55)), (0, 1, 0), ((1.0, INK, 0), (.80, 'glow', .8)), 9, .55, (1.0, .90), hi=False)
+    b.add(pipes([q for sx in (-1, 1) for q in (([(sx*.085, .46, .60), (sx*.15, .50, .68), (sx*.215, .53, .72)], [.010, .008, .009]), ([(sx*.21, .53, .715), (sx*.262, .545, .775)], [.018, .022], .6, (0, 1, 0), 3))]), 90, 'leather', 'none', ['an'], step=.0095, gloss=.6); b.add(pipes([tuft((x, .37, .60), (x*1.5, -.35, 1), (1, 0, 0), .11, .030, -.2, .7, .1) for x in (-.05, 0, .05)], .01), 70, 'hair', 'fur', rigid='head', step=.013, tone=.62)
+    # 脚
+    for i, (h, k, f) in enumerate(LG):
+        h, k, f = A3(h), A3(k), A3(f); o = nz((f-k)*[1, 0, 1]); m = k+(f-k)*.86; fw = A3((0, 0, 1)); L = [([h-(k-h)*.10, h+(k-h)*.5, k], [.070, .066, .046], .78, nz(np.cross(k-h, (0, 1, 0)))), ([k, k+(f-k)*.55, m], [.050, .040, .026]), ([m, f+o*.02+A3((0, .010, 0))], [.022, .016], None, None, 2)] + [([k+(f-k)*t, k+(f-k)*(t+.09)+o*.075+A3((0, .02, 0))], [.020, .002], None, None, 2) for t in (.34, .58, .78)] + [([f+A3((0, .016, 0)), f+o*.07+np.cross(o, (0, 1, 0))*q*.045+A3((0, -.012, 0))], [.017, .003], None, None, 2) for q in (-1, 1)]
+        b.add(pipes(L, .012).mir(), 380, 'main', 'none', [f'p{i+1}a', f'p{i+1}b'], step=.0165, tint=lambda v, n: np.clip((1.06-.25*noise(v, 9, 4))[:, None]*(1-.90*ss(.26, .10, v[:, 1]+.10*(noise(v*[1, .3, 1], 14, 2)-.5)))[:, None], .07, 1.5), gloss=.75, name=f'leg{i}')
+    b.pt('head', 'head', (0, .50, .50)); b.pt('chest', 'chest', (0, .52, .15)); b.pt('center', 'root', (0, .52, -.1)); b.pt('mouth', 'head', (0, .40, .66)); b.pt('tip', 'head', (0, 1.06, 1.18)); return b
+
+SRP = dict(n=18, L=.2233)                 # 蛇の胴: 尾の骨の数と長さ(anim/acts-mon.js の SERP と同じ値)
+def srad(z): return np.interp(-np.asarray(z, float), (0, .4, 1.1, 2.0, 2.8, 3.4, 3.8, 4.02), (.150, .168, .190, .182, .140, .088, .045, .012))
+@beast('serpent')
+def serpent():
+    """大蛇。背のもようは、途切れずにつづく長い筆記体の一行。どこで文が終わるのか、だれも知らない。頭を替えるとバジリスク(石にする王)になる"""
+    BS = '#5f8069'; b = Bst('serpent', 1.0, dict(main=BS, sub='#e6dbb4', trim='#d9c48c', hair='#c9563f', skin='#c25a62', leather=INK, metal='#cfa650', glow='#fff0a8'), tex=.5); BL = to(BS, '#e2d8b0'); DK = to(BS, INK); ST = to(BS, '#a7a398')
+    NP = [(0, .165, .0), (0, .40, .115), (0, .66, .090), (0, .92, .020), (0, 1.13, .060)]; b.bone('root', None, (0, .165, 0), (0, .165, .12), .17); b.chain('n', 'root', NP, .15); HC = A3((0, 1.15, .10)); b.bone('head', 'n4', NP[-1], (0, 1.15, .46), .14); b.bone('jaw', 'head', (0, 1.095, .115), (0, 1.06, .46), .06); b.bone('tong', 'jaw', (0, 1.080, .30), (0, 1.075, .56), .02); b.pair('eye', 'head', (.092, 1.195, .285))
+    n, L = SRP['n'], SRP['L']; b.chain('t', 'root', [(0, .165, -L*i) for i in range(n+1)], .17); b.chain('fr', 'n3', [(0, .92, -.10), (0, 1.10, -.24), (0, 1.20, -.42)], .08)
+    # 胴(腹は平たく)
+    def fw(v): z = np.where(v[:, 1] > .34, v[:, 1]-.34+.10, np.minimum(-v[:, 2], 9)*-1); return z          # 体にそった長さ(首が +)
+    def belly(v, n): return np.clip(ss(-.45, -.80, n[:, 1])*ss(.42, .30, v[:, 1])+ss(.25, .75, n[:, 2])*ss(.24, .40, v[:, 1]), 0, 1)
+    def tint(v, n):
+        z = fw(v); d = 1.06-.24*noise(v, 9, 3, 2); k = ss(-3.15, -3.55, v[:, 2]+.35*(noise(v*[1, 1, .3], 8, 5)-.5)); band = .14*ss(.45, .62, noise(v*[1, 1, .8], 5, 21, 2)); return np.clip(mix(d-band, belly(v, n), BL*(1-.18*(np.sin(z*46) > .55)[:, None]))*(1-k[:, None])+k[:, None]*DK, .06, 1.8)
+    zs = np.concatenate([np.linspace(-n*L, -.30, 38), [-.17, -.05]]); C = [(0, float(max(srad(z)*.90, .02)), z) for z in zs[:-2]]+[(0, .150, -.17), (0, .165, -.055)]; ny = np.array([(.045, .245), (.085, .33), (.115, .42), (.112, .54), (.090, .66), (.055, .79), (.020, .92), (.028, 1.03), (.060, 1.12), (.105, 1.155)]); C += [(0, y, z) for z, y in ny]; R = [float(srad(z)) for z in zs[:-2]]+[.150, .150]+[.150, .148, .144, .138, .133, .129, .123, .115, .107, .095]
+    def wz(z, y):
+        if y < .20 and z <= -.0: i = -z/L; j = int(np.clip(np.floor(i-.5), -1, n-2)); f = float(np.clip(i-.5-j, 0, 1)); f = f*f*(3-2*f); return {('t%d' % (j+1) if j >= 0 else 'root'): 1-f, 't%d' % (j+2): f}
+        k = np.interp(y, (.165, .40, .66, .92, 1.13, 1.2), (.0, 1.0, 2.0, 3.0, 4.0, 4.4))+.5; j = int(min(np.floor(k), 4)); f = float(k-j); nm = ['root', 'n1', 'n2', 'n3', 'n4', 'head']; f = f*f*(3-2*f); return {nm[j]: 1-f, nm[j+1]: f}
+    b.tube(C, R, [wz(c[2], c[1]) for c in C], 12, 'main', 'scale', tint=tint, gloss=.55, sq=.93, name='body', flat=.12)
+    # 背の一行: 筆記体の輪がつづく
+    T = np.linspace(0, 1, 150); z = -.46-2.75*T; w = .066*ss(0, .06, T)*(1-.55*ss(.55, 1, T)); ph = T*2*np.pi*13; q = np.stack([np.sin(ph)*w*(1+.35*np.sin(T*37)), np.full(len(T), .42), z+.075*np.cos(ph)*(1-.4*T)], 1); [b.stroke('body', q[i*50:i*50+51], .0150, 'leather', gloss=.8, m=50, lift=.010) for i in range(3)]
+    q = np.stack([np.sin(T[:60]*2*np.pi*11)*.050, .56+.50*T[:60]/T[59], np.full(60, -.13)], 1); b.stroke('body', q, .013, 'leather', gloss=.8, m=46, lift=.008)
+    # 尾の先: ペン先
+    b.add(U(.004, pipe([(0, .030, -3.92), (0, .032, -4.06), (0, .034, -4.20)], [.022, .040, .002], .40, (0, 1, 0))), 60, 'metal', 'metal', rigid=f't{n}', step=.012, gloss=.85)
+    def head(k, mk):
+        X = lambda f: f
+        hd = U(.04, ell((0, 1.165, .165), (.132, .082, .150)), pipe([(0, 1.160, .16), (0, 1.158, .32), (0, 1.140, .450)], [.110, .098, .062], .72, (0, 1, 0)), ell((.082, 1.210, .240), (.040, .022, .085), rotm((0, 0, 1), -18)).mir(), ell((.100, 1.120, .130), (.062, .050, .095)).mir()); up = D(.010, hd, S(lambda p: np.maximum(p[:, 1]-1.108-.018*np.sin((p[:, 2]-.1)*13), .13-p[:, 2]))); up = D(.010, up, ell((.092, 1.182, .290), (.028, .020, .040)).mir()); up = D(.003, up, ell((.026, 1.170, .452), (.010, .008, .012)).mir())
+        th = lambda v, n: np.clip(mix(1.05-.22*noise(v, 14, 3, 2)-.35*ss(.035, .0, np.abs(v[:, 0]))*(v[:, 1] > 1.19), np.clip(ss(-.1, -.6, n[:, 1])+ss(1.155, 1.125, v[:, 1])*ss(.2, .3, v[:, 2]), 0, 1), BL), .1, 1.8); b.add(up, 620, 'main', 'scale', ['n4', 'head'], tint=th, step=.0145, name='hd'+k, gloss=.55); jw = U(.02, pipe([(-.105, 1.092, .12), (-.078, 1.080, .30), (0, 1.075, .425), (.078, 1.080, .30), (.105, 1.092, .12)], [.032, .036, .036, .036, .032], .72, (0, 1, 0)), ell((0, 1.082, .24), (.088, .026, .15))); b.add(D(.004, jw, slab(1, 1.100, 3)), 190, 'sub', 'scale', rigid='jaw', tone=.48, step=.014, gloss=.4)
+        b.add(ell((0, 1.105, .27), (.085, .020, .15)), 40, 'skin', 'none', rigid='head', tone=.36, step=.018, gloss=.6); b.add(pipes([([(sx*.048, 1.118, .395), (sx*.052, 1.075, .405), (sx*.050, 1.030, .385)], [.015, .011, .001], None, None, 5) for sx in (-1, 1)]+[([(sx*.074, 1.112, z_), (sx*.076, 1.085, z_)], [.008, .001], None, None, 2) for sx in (-1, 1) for z_ in (.33, .27)]), 90, None, 'bone', rigid='head', col=TOOTH, step=.008, gloss=.6)
+        for sx in (-1, 1): d = nz((sx*.78, .22, .60)); b.eye('eyeL' if sx > 0 else 'eyeR', (sx*.0900, 1.1860, .2900), .033, d, nz((sx*-.35, 1, 0)), ((1.0, INK, 0), (.84, 'glow', .8 if not mk else .95)), 10, .42, (1.0, .72), slit=(.14, .62, INK) if mk else None, hi=False)
+        # 栞のような二またの舌
+        b.card(np.array([(0, 1.092, .30), (0, 1.092, .42), (0, 1.088, .52)]), [.010, .010, .012], (0, 1, 0), ['tong']*3, 'hair', 'cloth', tone=.55, ridge=0); [b.card(np.array([(sx*.004, 1.088, .515), (sx*.020, 1.090, .58), (sx*.034, 1.098, .63)]), [.009, .007, 0], (0, 1, 0), ['tong']*3, 'hair', 'cloth', tone=.55, ridge=0) for sx in (-1, 1)]
+    b.g = 'snake'; head('s', 0); b.stroke('hds', [(0, 1.30, .06), (0, 1.30, .20)], .012, 'leather', gloss=.8, m=3); b.stroke('hds', [(-.030, 1.30, .30), (0, 1.30, .245), (.030, 1.30, .30)], .011, 'leather', gloss=.8, m=4)
+    hood = U(.02, pipe([(.02, .58, .075), (.090, .72, .045), (.140, .90, .010), (.090, 1.07, .040)], [.050, .068, .072, .045], .40, nz((.1, .1, 1)))).mir(); b.add(hood, 260, 'main', 'scale', ['n2', 'n3', 'n4'], tint=lambda v, n: np.clip(mix(1.0-.2*noise(v, 9, 3), ss(.2, .7, n[:, 2]), BL), .1, 1.8), step=.019, gloss=.5, name='hood')
+    # バジリスク: 紙のとさか・小さな冠・石のうろこ
+    b.g = 'basi'; head('b', 1); fan = []
+    for i, a in enumerate(np.linspace(-1.02, 1.02, 9)): p0 = A3((np.sin(a)*.060, 1.205+.030*np.cos(a), .06)); d = nz((np.sin(a)*1.05, np.cos(a)*1.0, -.55)); l = (.34+.10*np.cos(a*1.0))*(1+.12*(-1)**i); b.card(np.stack([p0+d*l*t+A3((0, 0, -.10*t*t)) for t in (0, .35, .72, 1)]), [.018, .048, .050, .012], nz((np.sin(a)*.3, .5, .8)), ['head']*4, 'hair', 'paper', tone=.60-.06*(i % 2), tone2=.42, tint=lambda t, k: 1.15-.80*ss(.66, 1.0, t), ridge=.25)
+    for sx in (-1, 1): [b.card(np.stack([A3((sx*.105, 1.13-.04*j, .13))+A3((sx*(.17-.02*j), .06-.10*j, -.10))*t+A3((0, 0, -.03*t)) for t in (0, .5, 1)]), [.016, .042, .004], (0, .2, 1), ['head']*3, 'hair', 'paper', tone=.56, tone2=.40, tint=lambda t, k: 1.15-.8*ss(.62, 1.0, t), ridge=.25) for j in range(3)]
+    b.add(U(.003, torus((0, 1.255, .165), .062, .012, nz((0, 1, -.12)), 1.1), pipes([([(np.sin(a)*.064, 1.255, .165+np.cos(a)*.064), (np.sin(a)*.074, 1.255+(.075 if i % 2 == 0 else .045), .160+np.cos(a)*.074)], [.015, .003], .7, (np.sin(a), 0, np.cos(a)), 2) for i, a in enumerate(np.linspace(0, 6.283, 9)[:-1])])), 240, 'metal', 'metal', rigid='head', step=.0095, gloss=.9)
+    g = np.random.default_rng(3); pl = [facet((np.sin(a)*srad(z)*.95, srad(z)*.93+np.cos(a)*srad(z)*.90, z), (.075*k, .040*k, .095*k), 7, i, rotm((0, 0, 1), -np.degrees(a))) for i, (z, a, k) in enumerate((-.16-.262*j, .55*(-1)**j*(1+.3*g.normal()), 1.25-.045*j) for j in range(12))]; b.add(U(0, *pl), 420, 'trim', 'stone', ['root', 't*'], tone=.5, step=.020, gloss=.15, tint=lambda v, n: A3([[.86, .92, 1.02]])*(1.1-.3*noise(v, 11, 2))[:, None], power=8)
+    b.pt('head', 'head', (0, 1.17, .16)); b.pt('chest', 'n2', (0, .66, .09)); b.pt('center', 'n1', (0, .40, .10)); b.pt('mouth', 'head', (0, 1.09, .50)); b.pt('tip', 'head', (0, 1.10, .46)); return b
 
 # ================= 書き出し =================
 HERE = os.path.dirname(os.path.abspath(__file__)); CACHE = os.path.join(HERE, '__pycache__', 'beasts'); ROOT = os.path.join(HERE, '../../assets/models/beasts')
