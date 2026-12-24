@@ -90,7 +90,7 @@ export class Hud {
   banner(t, c = '') { this.bn.className = 'banner ' + c; setText(this.bn.firstChild, t); this.once(this.bn, c === 'duel' ? 2.4 : 1.7); }
   // 地名の帯。戦いのあいだは出さず、終わってから、まだその土地にいれば出す。縦持ちでは、手に入れた物の札と同じ高さなので、札が消えるのも待つ
   get crowd() { return this.ui.portrait && this.ts.children.length > 0; }
-  place(n, s) { if (this.ui.busyCard) return; if (this.g.inBattle || this.crowd) { this.pcW = [n, s, this.g.inBattle ? 0 : 2]; return; } this.pcW = null; const [a, b] = this.pc.children; setText(a, n); setText(b, s || ''); this.once(this.pc, 3.4); }
+  place(n, s) { if (this.ui.busyCard) return; if (this.g.inBattle || this.crowd) { this.pcW = [n, s, this.g.inBattle ? 0 : 2]; return; } this.pcW = null; const [a, b] = this.pc.children; setText(a, n); setText(b, s || ''); this.once(this.pc, 3.4); const c = this.ui.root.classList; c.add('naming'); clearTimeout(this.pcT); this.pcT = setTimeout(() => c.remove('naming'), 3500); }
   bark(n, t, k) { const [a, b] = this.bk.children; setText(a, n); setText(b, t); this.bk.dataset.k = k || ''; this.once(this.bk, 2.4 + t.length * .09); }
   tip(t, b, touch) { this.tips.push([t, b, touch]); }
   // 出ているあいだに操作のしかたが変わったら、文も書きなおす(キー ⇔ 指)
