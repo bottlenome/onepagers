@@ -1,6 +1,7 @@
 // 起動: 読みこみ、画質を決める、毎フレームの順番
 import { Game } from './game/game.js';
 import { Director } from './story/director.js';
+import { EXTRA } from './story/steps.js';
 import { UI } from './ui/ui.js';
 import { AudioMan } from './audio/audio.js';
 import { lib } from './anim/person.js';
@@ -29,7 +30,7 @@ async function main() {
   const snap = () => { ui.snapNext = 0; const t = new Date(), z = v => String(v).padStart(2, '0'), name = `loveless-chronicle-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}.png`; cv.toBlob(async b => { if (!b) { ui.toast('写真を残せませんでした'); return; } const f = new File([b], name, { type: 'image/png' }); if (ui.mode === 'touch' && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/png'); ui.snapped(); };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; if (g.state && ui.running) D.save(); fail('描画が、とぎれてしまいました。記録は残っています。'); });
   const guard = f => { try { f(); } catch (e) { if (errs++ < 12) console.error(e); if (DEBUG && errs < 3) window.__err = String(e.stack || e); } }; const frame = now => { if (dead) return; if (live) requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, .25); last = now; if (document.hidden) return; guard(() => g.tick(dt)); guard(() => ui.frame(dt)); guard(() => g.draw(dt)); if (ui.snapNext) guard(snap); if (live) pace.tick(dt, D.moving || !ui.running || g.paused); };
-  if (DEBUG) window.__LC = { g, ui, D, ST, R, audio, frame, set live(v) { if (v && !live) { live = true; last = performance.now(); requestAnimationFrame(frame); } else live = v; }, get live() { return live; }, step(n = 1, dt = 1 / 30, draw) { for (let i = 0; i < n; i++) { guard(() => g.tick(dt)); guard(() => ui.frame(dt)); } if (draw) { guard(() => g.draw(dt)); if (ui.snapNext) guard(snap); } } };
+  if (DEBUG) window.__LC = { g, ui, D, ST, R, EXTRA, audio, frame, set live(v) { if (v && !live) { live = true; last = performance.now(); requestAnimationFrame(frame); } else live = v; }, get live() { return live; }, step(n = 1, dt = 1 / 30, draw) { for (let i = 0; i < n; i++) { guard(() => g.tick(dt)); guard(() => ui.frame(dt)); } if (draw) { guard(() => g.draw(dt)); if (ui.snapNext) guard(snap); } } };
   await step(); ui.fade(1, 0, 'paper'); await ui.title_(); requestAnimationFrame(t => { last = t; frame(t); }); await step(); ui.fade(0, 1.4, 'paper'); boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 1000); window.__ready = 1;
 }
 main().catch(e => fail('読みこみに失敗しました。通信のよい場所で、もう一度ひらいてください。', e));
