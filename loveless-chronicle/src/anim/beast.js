@@ -141,6 +141,7 @@ export class Beast {
       const k = a.c; a.t += dt * a.sp; if (k.loop && a.t >= k.d) a.t %= k.d; const t = Math.min(a.t, k.d); sample(k, t, ac); if (k.up) { for (const q of ['s', 'n', 'm', 'd', 'j', 'n2', 'm2', 'd2', 'j2', 'n3', 'm3', 'd3', 'j3', 'e', 'b', 't', 'al', 'ar', 'g', 'look']) for (let i = C[q].i, e = i + C[q].c; i < e; i++) tg[i] = ac[i]; } else tg.set(ac);
       if (k.spin) for (const [t0, t1, w] of k.spin) spin += TAU * w * smooth((t - t0) / (t1 - t0)) * (t >= t1 ? 0 : 1); if (a.t >= k.d && !k.stay && !k.loop) { this.a = null; this.jump = .22; a.o.end?.(); }
     }
+    this.aimW = 0; if (a && this.lookPos && a.c.hit?.length && this.heads[0]?.nk.length > 2 && (a.c.aim ?? /^(bite|peck|snap)$/.test(a.c.name))) { const c = a.c, h0 = c.hit[0][0], h1 = c.hit.at(-1)[1], s0 = Math.min(c.sw ?? h0 - .1, h0 - .06) - .05; this.aimW = smooth((a.t - s0) / (h0 - s0)) * (1 - smooth((a.t - h1 - .04) / .34)); if (!a.aimP || a.t < s0) { a.aimP ??= new THREE.Vector3(); a.aimP.copy(this.lookPos); a.aimP.y -= .3; } this.aimP = a.aimP; }
     this.spinY = spin; this.gw = damp(this.gw, a && !a.c.up && !a.c.walk ? 0 : 1, 9, dt);
     const O = this.out; if (this.jump) { for (let i = 0; i < N; i++) this.off[i] = O[i] - tg[i]; this.offT = 0; this.offD = this.jump; this.jump = 0; } if (this.offT < this.offD) { this.offT += dt; const w = 1 - smooth(this.offT / this.offD); for (let i = 0; i < N; i++) O[i] = tg[i] + this.off[i] * w; } else O.set(tg);
     const e = this.eff; e.set(O); this.breathe(e, dt); if (this.legs.length) this.steps(e, dt, m, tread); this.flap(e, dt); this.lookUpdate(e, dt); cf.live?.(this, e, dt, m); this.shake(e, dt);
@@ -196,6 +197,7 @@ export class Beast {
     poseWings(this, cf, e, lq);
     cf.bones?.(this, e, lq, dt);
     for (let i = 1; i < B.length; i++) { if (kindOf[i]) continue; const a = par[i]; gq[i].multiplyQuaternions(gq[a], lq[i]); gp[i].copy(rest[i]).applyQuaternion(gq[a]).add(gp[a]); B[i].quaternion.copy(lq[i]); }
+    if (this.aimW > .002) this.strikeAt(this.heads[0], this.aimW);
     for (const l of this.legs) this.leg(l, e, m); for (const a of this.arms) this.arm(a, e);
     // 鎖
     const G = this.inner.matrixWorld; G.decompose(v2, qf, v3); const sc = v3.x, W = qf.clone(), iq = qi.copy(W).invert().clone();
@@ -204,6 +206,18 @@ export class Beast {
       if (near) q.step(dt, gp[q.pi], gq[q.pi], G, W, iq, sc, m.wind, q.floor === undefined ? null : this.group.position.y + q.floor * sc); else q.still(gq[q.pi]);
       for (let i = 0; i < nB; i++) { const id = q.ids[i], a = i ? q.ids[i - 1] : q.pi; gq[id].copy(q.G[i]); gp[id].copy(rest[id]).applyQuaternion(i ? q.G[i - 1] : gq[a]).add(gp[a]); }
     }
+  }
+  // 長い首のかみつき: 口がねらい(aimP)に届くよう、首の関節を少しずつ曲げる。縦の面の中だけで解く
+  strikeAt(H, w) {
+    const { gq, gp, par, kindOf, bones: B } = this, p = this.pts.mouth, N0 = H.nk, n = N0.length; if (!p || p[0] !== 'head') return;
+    H.sub ??= [...N0, H.h].map(r => { const S = []; for (let i = r; i < B.length; i++) { if (kindOf[i]) continue; let j = i; while (j > r) j = par[j]; if (j === r) S.push(i); } return S; });
+    const y = H.y ??= new Float64Array(n + 1), z = H.z ??= new Float64Array(n + 1), A = H.acc ??= new Float64Array(n), T = v3.copy(this.aimP); this.group.worldToLocal(T); for (let j = 0; j <= n; j++) { const q = gp[j < n ? N0[j] : H.h]; y[j] = q.y; z[j] = q.z; } v1.set(p[1], p[2], p[3]).applyQuaternion(gq[H.h]); const oy = v1.y, oz = v1.z; A.fill(0); let sum = 0;
+    for (let it = 0; it < 14; it++) for (let j = 0; j < n; j++) {
+      const k0 = sum * .6, c0 = Math.cos(k0), s0 = Math.sin(k0), my = y[n] + oy * c0 - oz * s0, mz = z[n] + oy * s0 + oz * c0; let k = wrapPi(Math.atan2(my - y[j], mz - z[j]) - Math.atan2(T.y - y[j], T.z - z[j])) * .45; k = clamp(A[j] + k, -.8, .8) - A[j]; if (Math.abs(k) < 1e-4) continue; A[j] += k; sum += k;
+      const c = Math.cos(k), s = Math.sin(k); for (let i = j + 1; i <= n; i++) { const dy = y[i] - y[j], dz = z[i] - z[j]; y[i] = y[j] + dy * c - dz * s; z[i] = z[j] + dy * s + dz * c; }
+    }
+    for (let j = 0; j <= n; j++) { const r = j < n ? N0[j] : H.h, k = j < n ? A[j] * w : -sum * .4 * w, O = v1.copy(gp[r]); qa.setFromAxisAngle(X, k); for (const i of H.sub[j]) { gq[i].premultiply(qa); if (i !== r) gp[i].sub(O).applyQuaternion(qa).add(O); } }
+    for (let j = 0; j <= n; j++) { const r = j < n ? N0[j] : H.h; B[r].quaternion.copy(gq[par[r]]).invert().multiply(gq[r]); }
   }
   heel(l, pt, A) { qa.setFromAxisAngle(X, pt); qb.copy(qf).multiply(qa); return E.copy(T).sub(v2.copy(l.mv).applyQuaternion(qb)).distanceTo(A); }
   leg(l, e, m) {

@@ -11,6 +11,7 @@ import { TAU, clamp, sat, lerp, damp, wrapPi, dampAngle, hyp, rand, pick } from 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), PHYS = new Set(['physical', 'hybrid']);
 export const RUN = 5.6, SPRINT = 8.6;
 export class Hero extends Actor {
+  get farKey() { return 'p_' + (this.body.wkind === 'fist' ? 'fist' : this.wsub); }
   constructor(g, body, p) {
     super(g, body, { team: 'hero', name: p.name, radius: .34, weight: .35, brkMax: 0 }); this.p = p; this.isHero = true; this.stance = 1; this.ult = p.ult || 0; this.res = 0; this.resOn = 0; this.pain = 0; this.cds = {}; this.buf = null; this.bufT = 0; this.comboT = 0; this.idleT = 9; this.lock = null; this.critUp = 0; this.trail = g.fxs.trail(); this.dodgeN = 0; this.dodgeT = 0; this.free = 0; this.hp = p.hp; this.mp = p.mp; this.refresh(); this.turn = 13; this.mpT = 0; this.trailColor();
   }

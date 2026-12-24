@@ -100,6 +100,7 @@ class Site:
         for k, p in s.spots.items():             # 店の人の足もとが客より低ければ、見えない台を敷いてそろえる
             c = s.spots.get(k+'_c')
             if c and STAND(k) and .03 < c[1]-p[1] < .8 and np.hypot(c[0]-p[0], c[2]-p[2]) < 4: s.place.append(dict(m='stand', p=[p[0], c[1], p[2]], r=p[3])); p[1] = c[1]
+        C = [p for k, p in s.spots.items() if k.endswith('_c') and k[:-2] in s.spots]; s.flora = [f for f in s.flora if all(np.hypot(f[1]-p[0], f[2]-p[2]) > 3.3 for p in C)]      # 客のうしろ(カメラの通り道)の茂みはどける
     def tree(s, kind, x, z, sc=1., seed=None, tint=0): s.flora.append([kind, r2(x), r2(z), r2(sc), r3(s.rng.uniform() if seed is None else seed), tint])
     def road(s, *pts, k=1.): s.paint.append(dict(p=[[r2(a) for a in p] for p in pts], **({} if k == 1 else {'k': k})))
     def json(s):

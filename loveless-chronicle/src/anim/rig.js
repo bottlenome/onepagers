@@ -44,7 +44,7 @@ export class HumanRig {
     this.G = { L: { leg: 'legL', shin: 'shinL', foot: 'footL', toe: 'toeL', side: 1 }, R: { leg: 'legR', shin: 'shinR', foot: 'footR', toe: 'toeR', side: -1 } };
     for (const s of ['L', 'R']) { const g = this.G[s]; g.rL = frame(V().subVectors(J[g.shin], J[g.leg]), Z, Q()).invert(); g.rS = frame(V().subVectors(J[g.foot], J[g.shin]), Z, Q()).invert(); g.ball = V().subVectors(J[g.toe], J[g.foot]); g.ball.y = -J[g.foot].y; g.heel = V().set(0, -J[g.foot].y, -.055 * this.h); }
     this.gq = {}; this.gp = {}; for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'clavR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR']) { this.gq[k] = Q(); this.gp[k] = V(); }
-    this.wq = Q(); this.wp = V(); this.lookQ = [0, 0]; this.lookAt = null; this.wOff = 0;
+    this.wq = Q(); this.wp = V(); this.lookQ = [0, 0]; this.lookAt = null; this.wOff = 0; this.wlen = 0; this.dig = .05; this.floor = null;
   }
   // 骨 k の全体回転を決め、親から見た回転に直して書きこむ
   set(k, par, q) { this.gq[k].copy(q); const b = this.b[k]; b.quaternion.copy(this.gq[par]).invert().multiply(q); }
@@ -68,6 +68,8 @@ export class HumanRig {
       r1.subVectors(T, E).normalize(); // 前腕の向き
       nt.copy(pl).negate().addScaledVector(r1, pl.dot(r1)).normalize(); wv.copy(nt).lerp(Wd, ww).normalize(); side < 0 ? pn.crossVectors(wv, r1) : pn.crossVectors(r1, wv); const deg = pn.length(); if (deg < .45) { v1.set(-side * .8, -.6, 0).applyQuaternion(gq.chest); v1.addScaledVector(wv, -v1.dot(wv)).normalize(); pn.addScaledVector(v1, (.45 - deg)); } pn.normalize(); side < 0 ? dn.crossVectors(pn, wv) : dn.crossVectors(wv, pn);
       frame(r1, pn, qa).multiply(A.rF); this.set(A.fore, A.arm, qa); gp[A.hand].copy(T); hb(dn, pn, wv, side, qa).multiply(A.qh); this.set(A.hand, A.fore, qa);
+      // 武器の先が地面にもぐるなら、向きを起こして地面にのせる(dig: 突き刺す深さ)
+      if (side < 0 && this.wlen) { v1.copy(A.off).applyQuaternion(gq.handR).add(T); const n = this.wlen, lo = (this.floor ? this.floor(v1.x + wv.x * n, v1.z + wv.z * n) : 0) - this.dig; if (v1.y + wv.y * n < lo) { const y = clamp((lo - v1.y) / n, -.98, .7), k = Math.sqrt(1 - y * y) / (Math.hypot(wv.x, wv.z) || 1e-4); wv.set(wv.x * k, y, wv.z * k).normalize(); pn.crossVectors(wv, r1); if (pn.lengthSq() < .04) { v1.set(.8, -.6, 0).applyQuaternion(gq.chest); pn.addScaledVector(v1.addScaledVector(wv, -v1.dot(wv)), .5); } pn.normalize(); dn.crossVectors(pn, wv); hb(dn, pn, wv, side, qa).multiply(A.qh); this.set(A.hand, A.fore, qa); } }
     }
     const cu = p[P.cu + (s === 'R' ? 0 : 1)]; this.b[A.fing].quaternion.setFromAxisAngle(A.w, (side < 0 ? 1 : -1) * cu * 1.25);
     if (s === 'R') { this.wG.copy(A.off).applyQuaternion(gq.handR).add(gp.handR); this.wW.copy(wv); this.warm = 1; }

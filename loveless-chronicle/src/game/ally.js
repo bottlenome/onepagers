@@ -14,6 +14,7 @@ export function allyStats(id, lv) { const G = GROW[id], s = {}; for (const k of 
 const SLOT = { lila: [-1.1, -1.5], bartolo: [1.5, -2.0], nerine: [-1.9, -2.9] }, WING = { lila: [1.6, .35], bartolo: [-1.85, -.05], nerine: [2.8, 1.25] };
 const spot = (S, h, yaw, m, k = 1) => { const s = Math.sin(yaw), c = Math.cos(yaw); if (h.g.cam?.c.aspect < 1) m *= .68;   /* 縦長の画面では詰めて歩く */ return { x: h.pos.x + (S[0] * m * c + S[1] * s) * k, z: h.pos.z + (-S[0] * m * s + S[1] * c) * k }; };
 export class Ally extends Actor {
+  get farKey() { return this.key; }
   constructor(g, id, body, lv) { const s = allyStats(id, lv); super(g, body, { team: 'hero', name: { lila: 'リラ', bartolo: 'バルトロ', nerine: 'ネリネ' }[id], lv, st: s, hp: s.hp, mp: s.mp, radius: id === 'bartolo' ? .42 : .3, weight: id === 'bartolo' ? .8 : .35, brkMax: 0 }); this.key = id; this.cd = {}; this.atkT = rand(.5, 1.5); this.hate = id === 'bartolo' ? 1.9 : .8; if (id === 'lila') { this.untouch = true; this.solid = false; } else { this.trail = g.fxs.trail(); this.trail.color(id === 'bartolo' ? [1.5, 1.1, .6] : [.8, 1.6, 1.2], [.5, .4, .25], .7, 0); } this.reviveUsed = false; this.supT = 8; this.idleT = 0; this.stuck = 0; this.turn = 9; this.hope = 0; }
   level(lv) { const k = this.hp / this.maxHp, s = allyStats(this.key, lv); this.lv = lv; this.st = s; this.maxHp = s.hp; this.hp = Math.round(s.hp * k); }
   outMul(h) { const s = this.g.hero?.strat; return (s === 'fury' && h.type !== 'magical' ? 1.12 : s === 'calm' ? .92 : 1) * .82; }
