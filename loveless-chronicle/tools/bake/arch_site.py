@@ -48,6 +48,7 @@ def bake_all(names, force=(), procs=2, lods=(0, 1, 2)):
         for n, l, a, b, t in pool.imap_unordered(_job, jobs):
             if t > .5 and l == 0: print(f'  {n} {a}+{b} 面 {t:.1f}s', flush=True)
 
+STAND = lambda k: k in ('inn', 'smith', 'synth', 'enhance', 'bank', 'warehouse', 'library', 'tavern', 'guild', 'shadow', 'job', 'mina', 'toma', 'mayor') or k.startswith('shop_')
 class Site:
     def __init__(s, id, x, z, r): s.id = id; s.c = (x, z); s.r = r; s.place = []; s.spots = {}; s.flora = []; s.walk = []; s.paint = []; s.moves = []; s.keep = []; s.smoke = []; s.local = []; SITES[id] = s; s.rng = np.random.default_rng(sum(map(ord, id)))
     def h(s, x, z): return G(x, z)
@@ -57,7 +58,8 @@ class Site:
     def put(s, name, x, z, yaw=0., y=None, sc=1., pal=None, dy=0., ghost=False, world=True):
         """世界座標に置く。yaw は度"""
         a = np.radians(yaw); X, Z = (x, z) if world else (s.c[0]+x, s.c[1]+z); big = max(info(name)['hi'][0]-info(name)['lo'][0], info(name)['hi'][2]-info(name)['lo'][2]) > 3.2 if name in MESH else False
-        Y = y if y is not None else (s.base(name, X, Z, a, sc) if big else G(X, Z))+dy; q = dict(m=name, p=[r3(X), r3(Y), r3(Z)], r=round(float(a), 4));
+        cu = info(name)['marks'].get('cust') if name in MESH and big else None          # 店は、客の立つ通りの高さに合わせる
+        Y = y if y is not None else (G(X+(cu[0]*np.cos(a)+cu[2]*np.sin(a))*sc, Z+(cu[2]*np.cos(a)-cu[0]*np.sin(a))*sc) if cu is not None else s.base(name, X, Z, a, sc) if big else G(X, Z))+dy; q = dict(m=name, p=[r3(X), r3(Y), r3(Z)], r=round(float(a), 4));
         if sc != 1: q['s'] = r3(sc)
         if pal: q['pal'] = {str(k): v for k, v in pal.items()}
         if ghost: q['ghost'] = 1
@@ -94,6 +96,9 @@ class Site:
                 dx, dz = p[0]-x, p[2]-z; c, n = np.cos(a), np.sin(a); lx, lz = dx*c-dz*n, dx*n+dz*c
                 if abs(lx) <= hx and abs(lz) <= hz: h = y+(y2-y)*(lz+hz)/(2*hz); best = h if best < h <= lim else best
             p[1] = r3(best)
+        for k, p in s.spots.items():             # 店の人の足もとが客より低ければ、見えない台を敷いてそろえる
+            c = s.spots.get(k+'_c')
+            if c and STAND(k) and .03 < c[1]-p[1] < .8 and np.hypot(c[0]-p[0], c[2]-p[2]) < 4: s.place.append(dict(m='stand', p=[p[0], c[1], p[2]], r=p[3])); p[1] = c[1]
     def tree(s, kind, x, z, sc=1., seed=None, tint=0): s.flora.append([kind, r2(x), r2(z), r2(sc), r3(s.rng.uniform() if seed is None else seed), tint])
     def road(s, *pts, k=1.): s.paint.append(dict(p=[[r2(a) for a in p] for p in pts], **({} if k == 1 else {'k': k})))
     def json(s):

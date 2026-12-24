@@ -1,4 +1,5 @@
 // ゲーム本体: 時間、一行、戦いのはじまりと決着、報酬、危険の知らせ
+import { detailStep } from '../gfx/lod.js';
 import * as THREE from 'three';
 import { Engine } from '../gfx/engine.js';
 import { FX, COL } from '../gfx/fx.js';
@@ -27,7 +28,7 @@ export class Game extends Bus {
   get diff() { return DIFF[this.diffId]; } get inBattle() { return this.battle.on; }
   // ---- つなぎ ----
   sfx(id, pos, vol = 1) { this.audio?.sfx(SND[id] || id, pos, vol); } num(a, t, c = '') { this.hud?.num(a, t, c); } toast(t, o) { this.hud?.toast(t, o); this.emit('toast', t); } banner(t, c) { this.hud?.banner(t, c); } stat(k, n = 1) { this.stats[k] = (this.stats[k] || 0) + n; if (this.battle.on) this.battle[k] = (this.battle[k] || 0) + n; } later(t, f) { const e = { t, f }; this.T.push(e); return e; }
-  slowmo(k, t, all) { this.slowK = k; this.slowT = t; this.slowAll = all; } camDist(p) { return this.cam.pos.distanceTo(p); } hurtFx(k) { this.hurtK = Math.max(this.hurtK, k); }
+  slowmo(k, t, all) { this.slowK = k; this.slowT = t; this.slowAll = all; } camDist(p) { return this.cam.pos.distanceTo(p) * this.zoom; } hurtFx(k) { this.hurtK = Math.max(this.hurtK, k); }
   // ---- 一行 ----
   async makePerson(spec) { await lib.need(partsOf(spec)); return new Person(spec); }
   async setHero(p, spec) { const body = await this.makePerson(spec || heroSpec(p)); const old = this.hero; const h = new Hero(this, body, p); if (old) { h.place(old.pos.x, old.pos.z, old.yaw, old.pos.y); h.stance = old.stance; h.ult = old.ult; h.auto_ = old.auto_; this.party.splice(this.party.indexOf(old), 1); old.dispose(); } else if (p.stance !== undefined) h.stance = p.stance; h.trailColor(); this.hero = h; h.lookPoint = new THREE.Vector3(); this.party.unshift(h); this.actors.add(body.group); this.emit('hero', h); return h; }
@@ -83,6 +84,7 @@ export class Game extends Bus {
   }
   // 呼ばれた側が新しく足した予定は、次の回から数える
   timers(w) { const L = this.T, due = []; let j = 0; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.t -= w) <= 0) due.push(e); else L[j++] = e; } L.length = j; for (const e of due) e.f?.(); }
-  draw(dt) { this.eng.render(dt); }
+  zoom = 1;   // 望遠で写しているときは、遠くの人も細かく描く
+  draw(dt) { this.zoom = Math.tan(this.eng.camera.fov * Math.PI / 360) / .466; detailStep(); this.eng.render(dt); }
 }
 const U_UP = new THREE.Vector3(0, 1, 0);

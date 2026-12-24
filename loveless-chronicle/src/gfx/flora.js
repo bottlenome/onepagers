@@ -160,7 +160,7 @@ function material(atlas, tint, kind) {
             c=lin(bk)*mix(1.,s.b*2.1,smoothstep(70.,20.,vD)); n=normalize(n+(vec3(s.r-.5,0.,s.g-.5))*1.1); } }
         vec3 sp2=vW+n*(t>.5&&t<1.5?.75:0.); float sh=shadowAt(sp2,n)*cloudShade(vW); float nl=sat((dot(n,uSunDir)+wrap)/(1.+wrap)); float bk2=pow(sat(dot(-v,uSunDir)*.5+.5),3.)*trans*.55;
         vec3 l=uSunCol*sh*(nl*mix(1.,ao*.55+.5,trans)+bk2*ao); l+=mix(uAmbGnd,uAmbSky,n.y*.5+.5)*ao*1.06+pointLights(vW,n,wrap); vec3 col=c*l+c*em*(1.+.3*sin(uTime*1.3+vI.z*30.))*vec3(1.,1.05,1.1);
-        gl_FragColor=vec4(finish(col,vW,n,v),1.); }`,
+        cutaway(vW,n); gl_FragColor=vec4(finish(col,vW,n,v),1.); }`,
   });
 }
 const T = (a, b, c, k) => ({ value: [a, b, c].map(h => { const q = parseInt(h.slice(1), 16); return new THREE.Vector3((q >> 16) / 255, (q >> 8 & 255) / 255, (q & 255) / 255); }).concat(new THREE.Vector3(k, 0, 0)) });

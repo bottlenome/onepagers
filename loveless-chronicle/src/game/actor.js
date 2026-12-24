@@ -1,4 +1,5 @@
 // 戦う者すべての土台: 動き、動作の時間割、状態、当たり判定
+import { Detail } from '../gfx/lod.js';
 import * as THREE from 'three';
 import { TAU, clamp, sat, lerp, damp, dampAngle, wrapPi, hyp, rand } from '../core/util.js';
 import { COL } from '../gfx/fx.js';
@@ -10,7 +11,7 @@ export class Actor {
     this.g = g; this.id = uid++; this.body = body; this.pos = body.group.position; this.yaw = o.yaw || 0; body.group.rotation.y = this.yaw; this.team = o.team || 'foe'; this.name = o.name || ''; this.lv = o.lv || 1;
     this.st = o.st || { atk: 5, def: 5, matk: 5, mdef: 5, spd: 5 }; this.maxHp = o.hp || 30; this.hp = this.maxHp; this.maxMp = o.mp || 0; this.mp = this.maxMp; this.r = o.radius || body.radius; this.h = body.height; this.weight = o.weight ?? .5;
     this.vx = this.vz = this.vy = 0; this.kx = this.kz = 0; this.air = false; this.fx = {}; this.freeze = 0; this.inv = 0; this.dead = false; this.down = false; this.brk = 0; this.brkMax = o.brkMax || 10; this.broken = 0; this.move = null; this.mvK = 1; this.target = null; this.combo = 0; this.moveSpd = 0; this.wantX = this.wantZ = 0; this.turn = 12; this.stepT = 0; this.voice = o.voice; this.hover = o.hover || 0; this.alpha = 1; this.lodT = Math.random();
-    this.wind = g.windVec; this.trail = null; this.look = null;
+    this.wind = g.windVec; this.trail = null; this.look = null; this.detail = new Detail(body);
   }
   // ---- 位置 ----
   dist(o) { return Math.max(0, hyp(o.pos.x - this.pos.x, o.pos.z - this.pos.z) - this.r - o.r); }
@@ -55,7 +56,7 @@ export class Actor {
     // 上下
     const f = W.floor(p.x, p.z, p.y + (this.air ? .3 : .65)); if (this.air) { this.vy -= 21 * sd; p.y += this.vy * sd; if (p.y <= f && this.vy <= 0) { p.y = f; this.air = false; this.vy = 0; this.landed?.(); } } else if (p.y - f > .55 && !this.hover) { this.air = true; this.vy = 0; } else p.y = damp(p.y, f, p.y < f ? 26 : 20, dt);
     this.body.group.rotation.y = this.yaw; const a0 = this.body.a, t0 = a0 ? a0.t : 0, m0 = this.move; if (m0 && a0 && m0.tell && a0.t < (m0.c.sw ?? .2)) a0.sp = (m0.speed || 1) * m0.tell; else if (m0 && a0) a0.sp = m0.speed || 1; this.wasAir = this.air;
-    const far = g.camDist ? g.camDist(p) : 0; this.body.lod = far > 46 ? 2 : far > 22 ? 1 : 0; this.lodT += sd; const step = far > 60 ? .1 : far > 34 ? .05 : 0; this.acc = (this.acc || 0) + sd; if (this.acc >= step || m0) { this.body.update(this.acc, { vx: this.move && !this.move.walk ? 0 : this.vx, vz: this.move && !this.move.walk ? 0 : this.vz, air: this.air, ground: far < 24 && !this.hover ? g.floorFn : null, wind: this.wind }); this.acc = 0; }
+    const far = g.camDist ? g.camDist(p) : 0; this.body.lod = far > 46 ? 2 : far > 22 ? 1 : 0; this.detail.set(far); this.lodT += sd; const step = far > 60 ? .1 : far > 34 ? .05 : 0; this.acc = (this.acc || 0) + sd; if (this.acc >= step || m0) { this.body.update(this.acc, { vx: this.move && !this.move.walk ? 0 : this.vx, vz: this.move && !this.move.walk ? 0 : this.vz, air: this.air, ground: far < 24 && !this.hover ? g.floorFn : null, wind: this.wind }); this.acc = 0; }
     if (this.hover) this.body.group.position.y = p.y;
     if (m0 && this.move === m0) { if (this.body.a === a0 && a0) this.tickMove(sd, t0, a0.t); else if (!a0 || this.body.a !== a0) { if (a0 && m0.t < a0.c.d) this.tickMove(sd, t0, a0.c.d); if (this.move === m0) { this.move = null; m0.end?.(); } } }
     if (this.trail) { if (this.trail.on && this.body.point) { this.body.point('base', v1); this.body.point('tip', v2); this.trail.push(v1, v2); } }
@@ -66,5 +67,5 @@ export class Actor {
   inArc(reach, arc, list) { const o = []; for (const e of list) { if (e.dead || e.gone || e.untouch) continue; const d = this.dist(e); if (d > reach || Math.abs(e.pos.y - this.pos.y) > 2.6 + e.hover) continue; if (arc < 6 && d > .25 && this.off(e) > arc / 2 + Math.atan2(e.r, d + this.r + e.r)) continue; o.push(e); } return o; }
   foes() { return this.team === 'hero' ? this.g.foes : this.g.party; }
   knock(dx, dz, k) { k *= 1 - this.weight * .92; this.kx += dx * k; this.kz += dz * k; }
-  dispose() { this.gone = true; if (this.trail) { this.g.fxs.dropTrail(this.trail); this.trail = null; } this.body.dispose(); }
+  dispose() { this.gone = true; if (this.trail) { this.g.fxs.dropTrail(this.trail); this.trail = null; } this.detail.dispose(); this.body.dispose(); }
 }

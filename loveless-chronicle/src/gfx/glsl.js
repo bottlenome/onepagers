@@ -41,6 +41,12 @@ float blankAmt(vec3 wp){
 
 // 画素シェーダー用(COMMON_V を含む)
 export const COMMON = COMMON_V + /* glsl */`
+uniform vec4 uCut;                   // 主人公の位置, 透かす円の半径(0=透かさない)
+// カメラと主人公のあいだをふさぐ物を、網点で透かす。足もとと、見通しより下の床は残す
+void cutaway(vec3 p, vec3 n){
+  if(uCut.w<.05) return; vec3 d=uCut.xyz-uCam; float L=length(d); d/=L; vec3 q=p-uCam; float t=dot(q,d); if(t>L-.9||p.y<uCut.y-1.) return; vec3 o=q-d*t; if(n.y>.7&&o.y<0.) return;
+  float k=max(smoothstep(uCut.w*.5,uCut.w,length(o)*L/max(t,.3)),smoothstep(L-2.,L-.9,t)); if(k<1.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>max(k,.06)) discard;
+}
 // 空のおおまかな色(霧と反射にも使う)
 vec3 skyBase(vec3 d){
   float y=max(d.y,0.); float t=1.-exp(-y*3.4);

@@ -51,13 +51,14 @@ void main(){
   vec3 dpx=dFdx(vW),dpy=dFdy(vW),dnx=dFdx(n),dny=dFdy(n); vec2 ux=dFdx(vUv),uy=dFdy(vUv); float near=smoothstep(70.,14.,dist);
   vec4 s=texture(uSurf,vec3(vUv,float(layer))); vec3 bn=n; vec4 w1=texture(uNoise,vW.xz*.043+vW.y*.061), w2=texture(uNoise,vW.xz*.31+vW.y*vec2(.23,.29));
   if(slot==13){   // 水面
-    vec2 a=texture(uNoise,vW.xz*.09+uTime*vec2(.012,.009)).rg-.5, b=texture(uNoise,vW.xz*.27-uTime*vec2(.017,-.013)).rg-.5; bn=normalize(vec3((a.x+b.x*.8)*.42,1.,(a.y+b.y*.8)*.42)); float fr=.03+.97*pow(1.-sat(dot(bn,v)),5.); vec3 r=reflect(-v,bn); r.y=abs(r.y);
+    vec2 a=texture(uNoise,vW.xz*.09+uTime*vec2(.012,.009)).rg-.5, b=texture(uNoise,vW.xz*.27-uTime*vec2(.017,-.013)).rg-.5; float mr=smoothstep(.6,.95,gloss),wr=mix(.42,.03,mr); bn=normalize(vec3((a.x+b.x*.8)*wr,1.,(a.y+b.y*.8)*wr)); float fr=mix(.03,.12,mr)+.9*pow(1.-sat(dot(bn,v)),5.); vec3 r=reflect(-v,bn); r.y=abs(r.y);
     #ifdef INTERIOR
       vec3 rc=vL*.9+uAirUp*1.5; vec3 c=base*(vL*.8+uAirUp)+rc*fr*.6;
     #else
-      float sh=shadowAt(vW,n); vec3 rc=skyBase(normalize(r+vec3(0.,.05,0.))); vec3 c=mix(base*(uAmbSky*.9+uSunCol*(.12+.2*sh)),rc,min(fr,.8))+uSunCol*sh*pow(sat(dot(bn,normalize(v+uSunDir))),320.)*1.6;
+      float sh=shadowAt(vW,n); vec3 rc=skyBase(normalize(r+vec3(0.,.05,0.))); rc=mix(rc,rc*rc*vec3(.42,.38,.62),mr); vec3 c=mix(base*(uAmbSky*.9+uSunCol*(.12+.2*sh)),rc,min(fr,.8))+uSunCol*sh*pow(sat(dot(bn,normalize(v+uSunDir))),320.)*1.6;
     #endif
-    c+=pointLights(vW,bn,.6)*base*.8+base*em*2.2; float ri=smoothstep(.60,.68,texture(uNoise,vW.xz*.6+uTime*.03).g+a.x*.3); c+=ri*.05*(uAmbSky+.1); gl_FragColor=vec4(finish(c,vW,bn,v),1.); return; }
+    c+=pointLights(vW,bn,.6)*base*.8+base*em*2.2; float ri=smoothstep(.60,.68,texture(uNoise,vW.xz*.6+uTime*.03).g+a.x*.3); c+=ri*(1.-mr)*.05*(uAmbSky+.1); gl_FragColor=vec4(finish(c,vW,bn,v),1.); return; }
+  if(dot(ux,ux)+dot(uy,uy)<1e-13) s=vec4(.5,.5,.4717,s.a);   // 遠景の形には模様の座標がない
   if(layer>0){
     float k=layer==1?.5:layer==14?.7:layer==5?.75:1.; base*=mix(1.,s.b*2.12,k*mix(.45,1.,near)); vec2 t=(s.rg*2.-1.); vec3 q1=cross(dpy,n),q0=cross(n,dpx),T=q1*ux.x+q0*uy.x,B=q1*ux.y+q0*uy.y; float det=max(dot(T,T),dot(B,B));
     if(det>1e-20) bn=normalize(n+(T*t.x+B*t.y)*inversesqrt(det)*(layer==3?.12:layer==1||layer==14?.22:layer==7?.55:.75)*near);
@@ -98,6 +99,9 @@ void main(){
   if(slot==15) c=toPaper(c,vW,bn,v)*mix(.55,1.,ao);
   #ifdef MIRROR
     c*=uMir.rgb;
+  #endif
+  #ifndef MIRROR
+    cutaway(vW,n);
   #endif
   #ifdef FAR
     gl_FragColor=vec4(finishFar(c,vW,bn,v),1.);

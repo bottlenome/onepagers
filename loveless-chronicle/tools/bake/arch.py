@@ -459,7 +459,7 @@ class K:
         if s.lo: s.corner(w, d, y0, y1, .4, paint); return
         for a in (-1, 1):
             for b in (-1, 1):
-                for i in range(n): k = i % 2; lx, lz = (.58, .34) if k else (.34, .58); s.box((a*(w/2-lx/2+.05), y0+h*(i+.5), b*(d/2-lz/2+.05)), (lx+s.u(-.04, .04), h-.02, lz+s.u(-.04, .04)), paint, r=.035, jit=.012)
+                for i in range(n): k = i % 2; lx, lz = (.58, .34) if k else (.34, .58); s.box((a*(w/2-lx/2+.05), y0+h*(i+.5), b*(d/2-lz/2+.05)), (lx+s.u(-.04, .04), h-.02, lz+s.u(-.04, .04)), paint, r=.035, jit=.012, skip=('x- ' if a > 0 else 'x+ ')+('z-' if b > 0 else 'z+'))
     # ---- 布 ----
     def awning(s, w, d, drop, paint=CLOTH, stripe=CREAM, n=6, y=0., scallop=True, pole=True, sag=.08, poleh=None):
         """縞の日よけ。壁(z=0)から前へ"""
@@ -672,13 +672,15 @@ def write(path, meshes, extra=None, coarse=False):
     for k, m in meshes.items():
         P, F = m['P'], np.asarray(m['F'])
         if not len(F): continue
-        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor((.03 if coarse else .0018)/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
-        gn, gc, gu = (15, 9, 128) if coarse else (4, 3, 4)            # 遠景は粗く丸めて小さくする
+        if coarse and not k.endswith('_leaf'): m = {**m, 'U': np.tile([.5, .3], (len(P), 1))}       # 遠景は模様を貼らない(arch.js は uv の変わらない面を無地として塗る)
+        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor((.06 if coarse else .003)/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
+        gn, gc, gu = (20, 12, 256) if coarse else (5, 5, 8)            # 遠景は粗く丸めて小さくする
         nr = np.concatenate([qz(m['N'], 127, gn), np.round(np.clip(m['G'], 0, 1)[:, None]*127/gn)*gn], 1).clip(-127, 127).astype(np.int8)
         col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/gc)*gc).clip(0, 255).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = (np.round(np.clip(m['U'], -31.9, 31.9)*1024/gu)*gu).clip(-32767, 32767).astype(np.int16)
         key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, np.ascontiguousarray(uv).view(np.uint8).reshape(len(P), -1)], 1); lit = None
         if m.get('L') is not None: lit = np.round(np.sqrt(np.clip(m['L']/4., 0, 1))*255/2)*2; lit = np.concatenate([lit, np.zeros((len(P), 1))], 1).clip(0, 255).astype(np.uint8); key = np.concatenate([key, lit], 1)
         _, first, inv = np.unique(np.ascontiguousarray(key).view([('', key.dtype)]*key.shape[1]).ravel(), return_index=True, return_inverse=True); order = np.argsort(first); rank = np.empty(len(first), int); rank[order] = np.arange(len(first)); first = first[order]; F = rank[inv.ravel()][F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+        if not len(F): continue
         # 使わない頂点を除き、出てくる順に並べる(縮みやすく、描画も速い)
         fl = F.ravel(); _, fi = np.unique(fl, return_index=True); seq = fl[np.sort(fi)]; mp = np.full(len(first), -1); mp[seq] = np.arange(len(seq)); F = mp[F]; first = first[seq]; big = len(first) > 65535
         at = {'pos': put(split(delta(q[first]))), 'nrm': put(split(nr[first])), 'col': put(split(col[first])), 'mat': put(mat[first]), 'uv': put(split(delta(uv[first])))}

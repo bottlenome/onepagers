@@ -13,7 +13,7 @@ export const lib = {
   async init(base) { if (base) this.base = base; const [i, m, w] = await Promise.all([fetch(this.base + 'people/people.json').then(r => r.json()), fetch(this.base + 'people/more.json').then(r => r.ok ? r.json() : null).catch(() => null), loadBin(this.base + 'weapons.bin'), loadBin(this.base + 'props.bin').then(b => { this.props = b.meshes; })]); if (m) { for (const k of ['skels', 'H', 'grip']) Object.assign(i[k], m[k]); i.parts.push(...m.parts); } this.info = i; this.weap = w.meshes; this.has = new Set(i.parts); },
   need(names) { return Promise.all([...new Set(names)].filter(n => this.has.has(n) && !this.part.has(n)).map(n => this.wait.get(n) || this.wait.set(n, loadBin(this.base + 'people/' + n + '.bin').then(b => { this.part.set(n, b.meshes[n]); this.wait.delete(n); })).get(n))); },
   prop(id) { let g = this.pgeo.get(id); if (!g && this.props?.[id]) { g = merge([this.props[id]]); g.computeBoundingSphere(); g.userData = this.props[id].meta || {}; this.pgeo.set(id, g); } return g; },
-  weapon(id) { let g = this.wgeo.get(id); if (!g && this.weap[id]) { g = merge([this.weap[id]]); g.userData = this.weap[id].meta; this.wgeo.set(id, g); } return g; },
+  weapon(id) { let g = this.wgeo.get(id); if (!g && this.weap[id]) { g = merge([this.weap[id]]); g.userData = { ...this.weap[id].meta, far: g.userData.far }; this.wgeo.set(id, g); } return g; },
 };
 export const partsOf = s => { const k = s.kind || 'A', o = []; if (s.outfit) o.push(`outfit_${s.outfit}_${k}`); if (s.head !== null) o.push(`head_${s.head || 'n'}_${k}`); if (s.hair) o.push(`hair_${s.hair}_${k}`); if (s.beard) o.push(`beard_${s.beard}_${k}`); for (const g of s.gear || []) o.push(`gear_${g}_${k}`); for (const g of s.parts || []) o.push(g); return o; };
 

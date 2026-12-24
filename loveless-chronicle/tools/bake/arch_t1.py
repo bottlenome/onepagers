@@ -23,7 +23,7 @@ def _(b):
     b.chimney(-4.6, -1.0, y+1.2, y+4.3, .85, .7, pots=2); b.chimney(3.2, -1.3, y+1.2, y+4.0, .65, .65, pots=1)
     with b.at(0, 0, D/2):
         porch(b, W, 2.45, 2.98, 3.42, posts=5, floor=.42, brace=True)
-        stall(b, -2.67, -.17, .42, 2.25, 1.9, goods=('mix', 'jar', 'book'), front=[mug, lambda b: bookup(b, 3), candle], cz=1.2, hang=None)
+        stall(b, -2.67, -.17, .42, 2.25, 1.9, goods=('mix', 'jar', 'book'), front=[mug, lambda b: bookup(b, 3), candle], cz=1.2, hang=None, porch=True)
         for x, s in ((1.42, 1.5),): b.box((x, .11, 2.72), (s, .24, .55), STONE, r=.05, jit=.02); b.floor(x, 2.72, s/2, .30, .23)
         with b.at(4.3, .42, .36): bench(b, 2.3, .40)
         b.mark('door', 1.42, .42, .85, 0)

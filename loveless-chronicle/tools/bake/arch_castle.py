@@ -19,7 +19,7 @@ def stepgable(b, w, y, h, z, n=6, t=.42, paint=ASH, fin=True):
         if i == n-1: b.box((0, Y[i]+.06, z-t/2), (x1*2+.14, .13, t+.18), TRM, r=.025); continue
         for q in (-1, 1): b.box((q*(x0+x1)/2, Y[i]+.06, z-t/2), (x1-x0+.14, .13, t+.18), TRM, r=.02)
     if fin: b.box((0, Y[-1]+.36, z-t/2), (.28, .5, .28), TRM, r=.04, top=(.6, .6)); b.ball((0, Y[-1]+.76, z-t/2), .16, TRM, sub=1)
-def croof(b, W, D, y, h, ridge='z', n=6, ends=(1, 1), paint=None, win_=None, solid=True, oz=.42, tw=.50, te=.46):
+def croof(b, W, D, y, h, ridge='z', n=6, ends=(1, 1), paint=None, win_=None, solid=True, oz=.42, tw=.74, te=.66):
     a = 0 if ridge == 'x' else np.pi/2; L, S = (W, D) if ridge == 'x' else (D, W)
     with b.at(yaw=a): b.gable(L, S, y, h, ox=-.16, oz=oz, kind='rect', paint=paint, rafters=False, tw=tw, te=te, moss=0, barge=.1)
     for q, e in ((1, ends[0]), (-1, ends[1])):
@@ -60,20 +60,20 @@ def _(b):
 def _(b):
     W, D = 9.2, 7.
     y = chouse(b, W, D, [3.3, 2.8], {(0, 'f'): [win(-3.1, 1.2, 1.5, cross=(1, 2), shutters=SHR), door(-.9, 1.2, 2.45, arch=True, stone=TRM, lit=True, paint=SHR), win(1.3, 1.2, 1.5, cross=(1, 2), shutters=SHR), win(3.4, 1., 1.5, cross=(1, 2))], (1, 'f'): [win(x, 1., 1.5, y=.75, cross=(1, 2), shutters=SHR, box=REDB if i % 2 == 0 else None) for i, x in enumerate((-3.1, -.9, 1.3, 3.4))], (1, 'l'): [win(0, 1, 1.4)], (1, 'r'): [win(0, 1, 1.4)], (0, 'b'): [win(-2, 1, 1.2), win(2, 1, 1.2)], (1, 'b'): [win(-2, 1, 1.2), win(2, 1, 1.2)]}, 5.0, ridge='x', win_=(.7, 1.3))
-    for x in (-2.3, 2.3): dormer(b, x, D/2-.9, y+1.0, 1.3, 1.25, 2.3, 1.0, kind='rect', wall=ASH, frame=TRM)
+    for x in (-2.3, 2.3): dormer(b, x, D/2-.9, y+1.0, 1.3, 1.25, 2.3, 1.0, kind='rect', wall=ASH, frame=TRM, tw=.52, te=.5)
     b.chimney(-3.4, -1.2, y+1.6, y+5.4, .9, .7, paint=ASH); b.chimney(3.4, -1.2, y+1.6, y+5.2, .9, .7, paint=ASH)
 @mesh('cs_house_c', pal=P4, warp=dict(H=14, wob=.03, flare=.015, w=8, sag=.05, eave=7), rays=38)
 def _(b):
     """角の小塔のある家"""
     W, D = 7.6, 7.4
     y = chouse(b, W, D, [3.3, 2.9], {(0, 'f'): [win(-2.0, 1.6, 1.6, cross=(2, 2)), door(.6, 1.25, 2.45, arch=True, stone=TRM, lit=True, paint=SHG)], (1, 'f'): [win(-2.2, 1., 1.6, y=.7, cross=(1, 2), box=LILB), win(.2, 1., 1.6, y=.7, cross=(1, 2), box=LILB)], (0, 'r'): [win(-1.0, 1.2, 1.5, cross=(1, 2)), win(1.4, 1.2, 1.5, cross=(1, 2))], (1, 'r'): [win(1.2, 1, 1.5, y=.7, cross=(1, 2))], (1, 'l'): [win(0, 1, 1.4)], (0, 'b'): [win(0, 1, 1.2)], (1, 'b'): [win(0, 1, 1.2)]}, 5.4, ridge='x', win_=(.7, 1.3))
-    turret(b, W/2-.25, D/2-.25, 1.45, 3.9, y+1.9, 5.0, wins=[(0, 4.5, .55, 1.5), (45, 4.5, .55, 1.5), (90, 4.5, .55, 1.5), (45, 7.1, .5, 1.1)], flag=CLOTH); dormer(b, -1.4, D/2-.9, y+1.0, 1.3, 1.25, 2.3, 1.0, kind='rect', wall=ASH, frame=TRM); b.chimney(-2.6, -1.4, y+1.6, y+5.4, .8, .7, paint=ASH)
+    turret(b, W/2-.25, D/2-.25, 1.45, 3.9, y+1.9, 5.0, wins=[(0, 4.5, .55, 1.5), (45, 4.5, .55, 1.5), (90, 4.5, .55, 1.5), (45, 7.1, .5, 1.1)], flag=CLOTH); dormer(b, -1.4, D/2-.9, y+1.0, 1.3, 1.25, 2.3, 1.0, kind='rect', wall=ASH, frame=TRM, tw=.52, te=.5); b.chimney(-2.6, -1.4, y+1.6, y+5.4, .8, .7, paint=ASH)
 @mesh('cs_house_d', pal={**P4, 1: '#efe3ca'}, warp=dict(H=14, wob=.05, flare=.02, w=6, sag=.04, eave=8, lean=(.0018, 0)), rays=38)
 def _(b):
     """下は切石、上は木組みの細い家"""
     W, D = 5.4, 7.2
-    y, w2, d2 = block(b, W, D, [3.3, 2.7, 2.5], {(0, 'f'): [door(1.2, 1.15, 2.4, arch=True, stone=TRM, lit=True, paint=SHR), win(-1.1, 1.6, 1.5, cross=(2, 2), box=REDB)], (1, 'f'): [win(-1.3, 1., 1.3, y=.8, cross=(1, 2)), win(1.3, 1., 1.3, y=.8, cross=(1, 2))], (2, 'f'): [win(0, 1.9, 1.2, y=.75, cross=(3, 1), box=LILB)], (1, 'l'): [win(0, .9, 1.2)], (1, 'r'): [win(0, .9, 1.2)], (0, 'b'): [win(0, .9, 1.2)], (2, 'b'): [win(0, .9, 1.2)]}, base=.35, jet=.34, style='fancy', stone=True, low=ASH.but(col=ASH.col*.93), wall=WALL)
-    gabled(b, w2, d2, y, 5.4, ridge='z', gw=(win(0, .9, 1.2, y=1.1, cross=(1, 2)), win(0, .8, 1., y=1.)), gstyle='posts', kind='rect', tw=.5, te=.46, ox=.45, oz=.5, moss=0); b.chimney(1.7, -1.6, y+1.6, y+5.0, .6, .6, paint=ASH); b.lantern(-2.3, 2.7, D/2+.02, k=1.6)
+    y, w2, d2 = block(b, W, D, [3.3, 2.7, 2.5], {(0, 'f'): [door(1.2, 1.15, 2.4, arch=True, stone=TRM, lit=True, paint=SHR), win(-1.1, 1.6, 1.5, cross=(2, 2), box=REDB)], (1, 'f'): [win(-1.3, 1., 1.3, y=.8, cross=(1, 2)), win(1.3, 1., 1.3, y=.8, cross=(1, 2))], (2, 'f'): [win(0, 1.9, 1.2, y=.75, cross=(3, 1), box=LILB)], (1, 'l'): [win(0, .9, 1.2)], (1, 'r'): [win(0, .9, 1.2)], (0, 'b'): [win(0, .9, 1.2)], (2, 'b'): [win(0, .9, 1.2)]}, base=.35, jet=.34, style='cross', stone=True, low=ASH.but(col=ASH.col*.93), wall=WALL)
+    gabled(b, w2, d2, y, 5.4, ridge='z', gw=(win(0, .9, 1.2, y=1.1, cross=(1, 2)), win(0, .8, 1., y=1.)), gstyle='posts', kind='rect', tw=.72, te=.66, ox=.45, oz=.5, moss=0); b.chimney(1.7, -1.6, y+1.6, y+5.0, .6, .6, paint=ASH); b.lantern(-2.3, 2.7, D/2+.02, k=1.6)
 @mesh('cs_inn', pal={**P4, 4: '#9a7fc8'}, warp=dict(H=14, wob=.03, flare=.015, w=13, sag=.10, eave=9), rays=38)
 def _(b):
     W, D = 13., 8.; F = D/2
@@ -82,7 +82,7 @@ def _(b):
         b.panel(4.4, y+2.2, [b.window(0, y+.35, 1.7, 1.4, paint=TRM, cross=(3, 1), sill=True)], ASH, y0=y-.3, step=3) if False else None
         with b.at(0, 0, 1.6): b.box((0, y+.6, -1.0), (4.4, 2.6, 2.1), ASH, r=0, skip='y- z-'); lancet(b, 0, y+.35, 1.0, 1.7, TRM, z=.06); [b.box((q*2.2, y+.6, .02), (.4, 2.6, .3), TRM, r=.04) for q in (-1, 1)]; b.on((0, 0, -2.6), lambda b: croof(b, 4.4, 5.3, y+1.7, 3.3, 'z', 4, (1, 0), win_=None, solid=False))
     with b.at(0, 0, F): oriel(b, 1.4, 4.2, 2.4, 2.4, .85); stall(b, -5.5, -2.5, .35, 2.5, 2.2, goods=('mix', 'potion', 'jar'), front=[mug, candle, books], cz=1.3); b.on((-4.0, 3.05, .30), 'awning', 3.6, 1.4, .5, CLOTH, n=6, poleh=2.95); b.on((3.0, 3.4, .35), 'sign', 'bed', .8); b.on((4.2, .0, .55), bench, 1.8, .4, .42, True); b.wall(4.2, .55, .9, .2, 0, 0, .42)
-    for x in (-4.6, 4.6): dormer(b, x, F-1.0, y+1.1, 1.3, 1.25, 2.4, 1.0, kind='rect', wall=ASH, frame=TRM)
+    for x in (-4.6, 4.6): dormer(b, x, F-1.0, y+1.1, 1.3, 1.25, 2.4, 1.0, kind='rect', wall=ASH, frame=TRM, tw=.52, te=.5)
     b.chimney(-5.4, -1.4, y+1.6, y+6.0, .9, .8, paint=ASH); b.chimney(4.8, -1.4, y+1.6, y+6.0, .9, .8, paint=ASH); solidbox(b, W, D, 3.85, -5.5, -2.5, 2.2); b.wall(0, 0, W/2, D/2, 0, 3.75, y+.4); b.wall(0, 0, W/2, 2., 0, y, y+4)
 def column(b, x, z, y0, y1, r=.32, paint=TRM):
     b.lathe([(r*1.5, y0), (r*1.5, y0+.16), (r*1.15, y0+.28), (r, y0+.42), (r*.86, y1-.42), (r*.95, y1-.36), (r*1.4, y1-.12), (r*1.45, y1)], paint, seg=12, c=(x, 0, z), sharp=50, losg=5); b.post(x, z, r*1.2, y0-1, y1)
@@ -91,9 +91,9 @@ def _(b):
     """銀行。柱の並ぶ玄関、金貨の紋、鉄格子の窓"""
     W, D = 11., 8.4; F = D/2; bars = dict(cross=(3, 1), paint=IRON)
     y, _, _ = block(b, W, D, [4.0, 3.0], {(0, 'f'): [door(0, 1.6, 2.8, arch=True, stone=TRM, paint=Paint(WOOD, '#5a4438', var=.08)), win(-3.9, 1.1, 1.7, y=1.1, **bars), win(3.9, 1.1, 1.7, y=1.1, **bars)], (1, 'f'): [win(x, 1., 1.5, y=.7, **bars) for x in (-3.9, 0, 3.9)], (0, 'l'): [win(0, 1, 1.6, **bars)], (0, 'r'): [win(0, 1, 1.6, **bars)], (1, 'l'): [win(0, 1, 1.4)], (1, 'r'): [win(0, 1, 1.4)], (0, 'b'): [win(-2, 1, 1.4), win(2, 1, 1.4)], (1, 'b'): [win(0, 1, 1.4)]}, base=.75, style='none', corners=False, wall=ASH, frame=TRM)
-    b.lo or b.quoins(W, D, .75, y, paint=TRM, h=.7); cornice(b, W, D, 4.75, .22, .14); cornice(b, W, D, y-.05, .4, .30); b.gable(W+.4, D+.4, y+.15, 3.4, ox=.1, oz=.15, kind='rect', rafters=False, tw=.55, te=.5, moss=0, hip=3.4)
+    b.lo or b.quoins(W, D, .75, y, paint=TRM, h=.7); cornice(b, W, D, 4.75, .22, .14); cornice(b, W, D, y-.05, .4, .30); b.gable(W+.4, D+.4, y+.15, 3.4, ox=.1, oz=.15, kind='rect', rafters=False, tw=.72, te=.66, moss=0, hip=3.4)
     b.box((0, .30, F+1.35), (7.4, .90, 2.8), TRM, r=.05, skip='y-'); b.floor(0, F+1.35, 3.7, 1.4, .75); [b.box((0, .75-.19*(i+1)-.3, F+2.9+.32*i), (6.4+.3*i, .6, .34), TRM, r=.03, skip='y-') for i in range(3)]; b.floor(0, F+3.2, 3.2, .5, .75, 0.)
-    for x in (-3.0, -1.15, 1.15, 3.0): column(b, x, F+2.35, .75, 4.55, .30)
+    for x in (-3.0, -1.95, 1.95, 3.0): column(b, x, F+2.35, .75, 4.55, .28)
     b.box((0, 4.85, F+1.4), (7.5, .62, 2.6), TRM, r=.05); b.prism([(-3.95, 5.16), (3.95, 5.16), (0, 6.9)], F+.1, F+2.65, ASH, back=True); [b.beam((q*4.1, 5.14, F+1.4), (0, 7.0, F+1.4), 2.9, .22, TRM, r=.03) for q in (-1, 1)]; b.on((0, 5.72, F+2.68), 'icon', 'coin', .85, GOLD, .06)
     b.lantern(-1.9, 3.1, F+.02, k=1.9); b.lantern(1.9, 3.1, F+.02, k=1.9); b.mark('door', 0, .75, F+1.15, 0); b.mark('door_c', 0, .75, F+2.6, np.pi)
     for q in (-1, 1): b.on((q*4.9, 0, F+1.6), planter)
@@ -116,7 +116,7 @@ def _(b):
     """酒場。灯りのもれる大きな窓と木組みの二階"""
     W, D = 12., 8.; F = D/2
     y, w2, d2 = block(b, W, D, [3.4, 2.7], {(0, 'f'): [win(-4.2, 2.0, 1.6, cross=(3, 1), y=.9), gap(-1.2, 2.6, 2.45), door(1.6, 1.5, 2.6, arch=True, stone=TRM, lit=True, paint=SHR), win(4.4, 2.0, 1.6, cross=(3, 1), y=.9)], (1, 'f'): [win(x, 1.1, 1.3, y=.8, cross=(1, 2), shutters=SHR, box=REDB) for x in (-4.4, -1.5, 1.5, 4.4)], (0, 'l'): [win(0, 1.4, 1.4)], (1, 'l'): [win(0, 1, 1.2)], (0, 'r'): [win(0, 1.4, 1.4)], (1, 'r'): [win(0, 1, 1.2)], (0, 'b'): [win(-3, 1, 1.2), win(3, 1, 1.2)], (1, 'b'): [win(-3, 1, 1.2), win(3, 1, 1.2)]}, base=.35, jet=.36, style='cross', stone=True, low=ASH, wall=WALL, solid=False)
-    gabled(b, w2, d2, y, 4.8, gw=(win(0, 1., 1.2, y=1.), win(0, 1., 1.2, y=1.)), gstyle='fancy', kind='rect', tw=.52, te=.48, ox=.5, oz=.55, moss=.02, solid=False); [dormer(b, x, d2/2-.8, y+.9, 1.3, 1.1, 2.0, .95, kind='rect') for x in (-3.2, 0, 3.2)]; b.chimney(-4.2, -1.4, y+1.8, y+5.6, 1., .8, paint=ASH)
+    gabled(b, w2, d2, y, 4.8, gw=(win(0, 1., 1.2, y=1.), win(0, 1., 1.2, y=1.)), gstyle='fancy', kind='rect', tw=.72, te=.66, ox=.5, oz=.55, moss=.02, solid=False); [dormer(b, x, d2/2-.8, y+.9, 1.3, 1.1, 2.0, .95, kind='rect', tw=.52, te=.5) for x in (-3.2, 0, 3.2)]; b.chimney(-4.2, -1.4, y+1.8, y+5.6, 1., .8, paint=ASH)
     with b.at(0, 0, F):
         stall(b, -2.5, .1, .35, 2.45, 2.1, goods=('jar', 'potion', 'mix'), front=[mug, mug, candle, mug], cz=1.3); b.on((3.0, 3.3, .36), 'sign', 'mug', .85); b.lantern(-2.85, 2.7, .02, k=1.8); b.on((-5.6, 0, .55), barrel); b.on((-5.0, 0, 1.1), barrel, .28, .7); b.ivy(4.9, .4, 5.9, 5.4, 26, z=.05)
     solidbox(b, W, D, 3.75, -2.5, .1, 2.1); b.wall(0, 0, w2/2, d2/2, 0, 3.65, y+.4); b.wall(0, 0, w2/2, 1.9, 0, y, y+3.6)

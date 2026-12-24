@@ -2,6 +2,7 @@
 from arch_site import *
 from arch_house import *
 from arch_props import *
+from arch_ink import *
 IVORY = Paint(STN, '#efe5d2', var=.04, us=.30, dirt=.25); IVORYR = Paint(ROC, '#f0e6d2', var=.04, us=.5); SLATEB = Paint(TIL, '#7488a8', slot=2, var=.05, us=.28); LEAD = Paint(MET, '#6f7f93', gloss=.5)
 PAGE = Paint(PAP, '#fffdf8', var=.02, hue=.006, us=.35); PAGE2 = Paint(PAP, '#f1ebe0', var=.025, hue=.008, us=.35); INKP = Paint(PAP, '#1d1a26', var=.10, gloss=.45, us=.3); COVER = [Paint(LEA, c, var=.04, us=.3, gloss=.3) for c in ('#a894cf', '#5a7cab', '#cf6a52', '#dcb466', '#8a76b0')]
 
@@ -194,6 +195,7 @@ def _(b):
             if t > .34 and r.uniform() < (.35+.65*t):
                 for _ in range(1 if t < .55 else 2 if t < .8 else 3):
                     s4 = int(r.integers(4)); e = hz if s4 % 2 == 0 else hx; f = hx if s4 % 2 == 0 else hz; w = r.uniform(.8, 2.2)*(1+t); L = r.uniform(3, 9)*(.5+t); u = r.uniform(-.75, .75)*f
+                    if b.lo and w*L < 13: continue
                     with b.at(0, 0, 0, s4*np.pi/2): b.prism(A([(u-w/2, h*.98), (u-w*.34, h*.3), (u-w*.18, -L*.35), (u-.05, -L), (u+w*.12, -L*.45), (u+w*.30, h*.2), (u+w/2, h*.98)]), e-.4, e+.16, INKP)
     # 頂: ばらけた頁
     for i in range(46):
@@ -208,11 +210,26 @@ def _(b):
     b.wall(0, 0, 20.5, 16.6, 0, -2, 60)
     tw_gate(b)
 def tw_gate(b):
-    """紙をひらいた門と大階段"""
-    r = b.r; yd = 5.6; zf = 23.6; N = 14 if not b.lo else 4; z0 = zf+.4; z1 = zf+18.
-    b.box((0, yd/2-1, 18.5), (21, yd+2, 11), PAGE2, r=0 if b.lo else .1, skip='y- z-'); b.floor(0, 20.8, 8.4, 3.2, yd)
-    for i in range(N): dz = (z1-z0)/N; y = yd*(1-(i+1)/(N+1)); b.box((r.uniform(-.12, .12), y-1.2, z0+(i+.5)*dz), (15.5+i*.42*14/N, 2.4, dz+.35), PAGE if i % 2 else PAGE2, r=0 if b.lo else .05, rot=ry(r.uniform(-.012, .012)), skip='y- z-')
-    b.floor(0, (z0+z1)/2, 7.6, (z1-z0)/2+.25, yd, .0)
+    """紙をひらいた門と、本を積んだ前庭、大階段"""
+    r = b.r; yd = 5.6; N = 20 if not b.lo else 5; z0 = 38.; z1 = 55.; low = -1.4; n = 8 if not b.lo else 1; h = (yd+2)/n
+    for i in range(n):                                        # 前庭: 厚い本を八段
+        e = r.uniform(-.25, .25) if 0 < i < n-1 else .1; C = (PAGE, PAGE2, COVER[i % 5], PAGE2, PAGE)[i % 5] if n > 1 else PAGE2; b.box((r.uniform(-.1, .1), yd-h*(i+.5), 25.6), (22.6+e*2+(.5 if i % 5 == 2 else 0), h*(.95 if n > 1 else 1), 25+e), C, r=0 if b.lo else .07, skip='z-')
+    b.floor(0, 27.8, 9.9, 10.3, yd); b.wall(0, 25.6, 11.3, 12.4, 0, -3, yd-.5)
+    for i in range(N): dz = (z1-z0)/N; y = yd-(yd-low)*(i+1)/(N+1); b.box((r.uniform(-.14, .14), y-1.2, z0+(i+.5)*dz), (15.5+i*.34*20/N, 2.4, dz+.35), PAGE if i % 2 else PAGE2, r=0 if b.lo else .05, rot=ry(r.uniform(-.012, .012)), skip='y- z-')
+    b.floor(0, (z0+z1)/2, 7.6, (z1-z0)/2+.25, yd, low)
+    if not b.lo:
+        with b.at(0, yd, 0):                                  # 敷かれた頁と、墨で書いた輪
+            b.quad((-8.6, .012, 36.9), (8.6, .012, 36.9), (8.6, .012, 23.4), (-8.6, .012, 23.4), PAGE); [put_strokes(b, [Q], .02) for Q in ([(-8.4, 23.6), (8.4, 23.6), (8.4, 23.72), (-8.4, 23.72)], [(-8.4, 36.58), (8.4, 36.58), (8.4, 36.7), (-8.4, 36.7)], [(-8.4, 23.6), (-8.28, 23.6), (-8.28, 36.7), (-8.4, 36.7)], [(8.28, 23.6), (8.4, 23.6), (8.4, 36.7), (8.28, 36.7)])]
+            with b.at(0, 0, 30.2): circle(b, 5.6, .10, .02); circle(b, 5.25, .035, .02); ringtext(b, 4.55, .78, .02, 31, skip=0); circle(b, 3.85, .05, .02); [put_strokes(b, [[A([np.cos(q-.05), np.sin(q-.05)])*1.3, A([np.cos(q), np.sin(q)])*3.6, A([np.cos(q+.05), np.sin(q+.05)])*1.3, A([np.cos(q), np.sin(q)])*1.1]], .02) for q in np.arange(8)/8*TAU]
+            for q in (-1, 1):                                 # 本を並べた手すり
+                z = 24.2
+                while z < 37.2:
+                    w, hh, d = r.uniform(.42, .95), r.uniform(.95, 1.45), r.uniform(.8, 1.0); t = r.uniform(-.05, .05) if r.uniform() < .8 else .22; C = COVER[r.integers(5)]
+                    with b.at(q*10.55, 0, z+w/2, 0, t): b.box((0, hh/2, 0), (d, hh, w*.94), C, r=.04); b.box((-q*.03, hh/2+.012, 0), (d*.92, hh, w*.70), PAGE2, r=0, skip='y-'); [b.box((-q*d/2, hh*k, 0), (.03, .05, w*.95), GOLD, r=0) for k in (.2, .8)]
+                    z += w
+                b.wall(q*10.55, 30.7, .5, 6.6, 0, yd-1, yd+1.5)
+    else: [b.box((q*10.55, yd+.55, 30.7), (.9, 1.1, 13), COVER[0 if q > 0 else 1], r=0) for q in (-1, 1)]
+    for q in (-1, 1): b.on((q*9.7, yd, 38.6), tw_lantern, 3.6)
     with b.at(0, yd, 20.3):                                   # ひらいた本のように立つ二枚の頁
         for q in (-1, 1):
             H, W = 15.5, 9.0; m = 9 if not b.lo else 3; prof = [(q*(1.75+W*u), 2.2*np.sin(u*2.6)*(1-u*.2)-.9*u) for u in np.linspace(0, 1, m)]; top = [H*(1-.10*np.sin(u*np.pi)) for u in np.linspace(0, 1, m)]
@@ -226,12 +243,15 @@ def tw_gate(b):
         w, h = 3.5, 9.2; P = ogive(w, h, 6); n = len(P); V = np.concatenate([P, np.full((n, 1), -.55)], 1); b.emit(V, np.tile([0, 0, 1.], (n, 1)), P, [(0, i, i+1) for i in range(1, n-1)], INKP.dim(.6))
         Q = ogive(w+.5, h+.35, 6); q = lambda S_, z: np.concatenate([S_, np.full((n, 1), z)], 1); b.grid([q(P, -.6), q(P, .05), q(Q, .05), q(Q, -.6)], GOLD, flip=True, crease=30); b.grid([q(P*[.86, .93], -.50), q(P*[.95, .97], -.50)], Paint(NON, '#c9b0ff', slot=GLOW, em=.8, var=0), flip=True)
         b.light(0, 3.4, 2.2, '#c9b0ff', 1.6, 13, 0, 0); b.wall(0, -.8, 2.2, .5, 0, -1, 12)
-    for q in (-1, 1): b.on((q*11.6, 0, zf+15.5), quill, 11.5, -q*.16)
+    for q in (-1, 1): b.on((q*13.8, -.2, 48.5), quill, 12.5, -q*.16)
+def tw_lantern(b, h=3.2, col='#c9b0ff'):
+    """墨の細い柱に、紙を折った火袋"""
+    b.lathe([(.46, -.4), (.42, .16), (.12, .30), (.07, .6), (.07, h-.7)], INKP, seg=8); b.lathe([(.10, h-.75), (.40, h-.45), (.50, h-.02), (.34, h+.36), (.10, h+.48)], Paint(PAP, col, slot=GLOW, em=.42, var=.03), seg=8, sharp=20); b.lathe([(.14, h+.46), (.08, h+.58), (0, h+.72)], INKP, seg=8); b.light(0, h, 0, col, 1.7, 11, 0, 1); b.post(0, 0, .26, -1, h)
 def quill(b, H=11., lean=.1):
     """墨壺に立つ大きな羽根ペン"""
     b.lathe([(2.0, -.6), (2.1, .3), (2.05, 1.6), (1.5, 2.2), (.95, 2.4), (.95, 2.9), (1.2, 3.0), (1.2, 3.25), (.7, 3.25), (.6, 2.6), (0, 2.6)], Paint(MET, '#2b2740', gloss=.9, var=.02), seg=16); b.lathe([(2.12, .7), (2.16, .8), (2.12, .9)], GOLD, seg=16); b.lathe([(.72, 3.05), (0, 3.05)], INKP, seg=10); b.post(0, 0, 2.1, -1, 3.3)
     with b.at(0, 2.6, 0, 0, 0, lean):
-        b.tube([(0, 0, 0), (.12, H*.5, 0), (.5, H, 0)], [.17, .13, .05], Paint(BON, '#e9dfca', gloss=.3), seg=6); L = 14 if not b.lo else 4
+        b.tube([(0, 0, 0), (.12, H*.5, 0), (.5, H, 0)], [.17, .13, .05], Paint(BON, '#e9dfca', gloss=.3), seg=6); L = 14 if not b.lo else 4 if b.far else 8
         for q in (-1, 1):
             P = [[(.12*2*t+.02+q*(1.45*np.sin(np.clip(t*1.05, 0, 1)**.7*np.pi)**.8*u+.05*u), H*(.26+.78*t)-u*.9*(1-t), .10*u*np.sin(t*9)) for u in (0, .5, 1)] for t in np.linspace(0, 1, L+1)]; b.grid(P, PAGE.but(col='#c9b7ea' if q > 0 else '#b79adf'), both=True, shade=np.array([[.8, .95, 1.05]]*(L+1)))
 @mesh('tw_orbit', lm=900, rays=0, seed=5)
@@ -289,7 +309,7 @@ def _(b):
     # 葉: 枝先ごとの丸い群れ
     cen = A([0, 50, 0]); gr = ['#7fa04a', '#6d9244', '#5d8440', '#93ac52', '#4f7a3f']
     for i, (c, R) in enumerate(C):
-        k = int((150 if not b.lo else 34)*(R/9)**2); sz = 4.4 if not b.lo else 8.0; base = hexc(gr[i % 5])
+        k = int((150 if not b.lo else 21)*(R/9)**2); sz = 4.4 if not b.lo else 10.0; base = hexc(gr[i % 5])
         if b.lo or True: b.ball(tuple(c+[0, -.6, 0]), (R*.80, R*.54, R*.80), Paint(GRS, '#3f6236', var=.04, us=.2), sub=2 if not b.lo else 1, rough=.16)
         for j in range(k):
             y = 1-(j+.5)/k*1.62; q = np.sqrt(max(0, 1-y*y)); a = j*2.39996+i; d = A([q*np.cos(a), y, q*np.sin(a)]); s_ = 1+.13*np.sin(a*3+y*5); p = c+d*[R*s_, R*.70*s_, R*s_]*r.uniform(.86, 1.04); nn = unit(d*1.0+unit(p-cen)*.7+[0, .45, 0]); ao = float(np.clip(.52+.42*d[1]+.14*unit(p-cen)[1], .22, 1)); b.card(p, unit(nn+r.normal(0, .22, 3)), sz*r.uniform(.8, 1.2), sz*r.uniform(.8, 1.2), 0, base*r.uniform(.88, 1.14)*(1.0+.18*d[1]), roll=r.uniform(0, 6), ao=ao, sway=.6)

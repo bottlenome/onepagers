@@ -117,24 +117,27 @@ class Inner:
         for a in s.b.walls:
             dx, dz = XX-a[0], ZZ-a[1]; cs, sn = np.cos(a[4]), np.sin(a[4]); m = (np.abs(dx*cs-dz*sn) <= a[2]) & (np.abs(dx*sn+dz*cs) <= a[3]) & (a[6] > Y+.45) & (a[5] < Y+1.6); ok &= ~m
         for a in s.b.posts: ok &= ~((np.hypot(XX-a[0], ZZ-a[1]) <= a[2]) & (a[4] > Y+.45) & (a[3] < Y+1.6))
+        void = (D <= s.margin) if s.voidy else None
         sx, sz = s.spots['entry'][0], s.spots['entry'][2]; lab, _ = ndi.label(ok, structure=np.ones((3, 3))); L = lab[int((sz-z0)/c), int((sx-x0)/c)]; assert L > 0, '入口が壁の中'; ok = lab == L                   # 入口から行ける所だけ残す
         d = ndi.distance_transform_edt(np.pad(ok, 1))[1:-1, 1:-1]*c; d = np.where(ok, np.maximum(d-c*.5, .01), 0); dist = np.clip(np.round(d/.05), 0, 255).astype(np.uint8); dist[ok & (dist == 0)] = 1
         # 壁の中の床の高さは、いちばん近い歩ける所の高さで埋める(補間が縁で沈まないように)
-        ix = ndi.distance_transform_edt(~ok, return_distances=False, return_indices=True); Y = Y[tuple(ix)]; C = np.where(ok, C, C[tuple(ix)]); s.grid = (x0, z0, c, w, h, ok, Y, d); head = json.dumps(dict(x0=x0, z0=z0, cell=c, w=w, h=h), separators=(',', ':')).encode(); head += b' '*(-len(head) % 4)
-        data = len(head).to_bytes(4, 'little')+head+dist.tobytes()+np.clip(np.round(Y*100), -32000, 32000).astype('<i2').tobytes()+np.where(C > 300, 32767, np.clip(np.round(C*100), -32000, 32000)).astype('<i2').tobytes(); p = os.path.join(OUT, s.id+'.nav'); open(p+'.tmp', 'wb').write(gzip.compress(data, 9, mtime=0)); os.replace(p+'.tmp', p); print(f'  {s.id}.nav {os.path.getsize(p)//1024} KB {w}x{h} 歩ける {ok.sum()*c*c:.0f}m2', flush=True)
+        ix = ndi.distance_transform_edt(~ok, return_distances=False, return_indices=True); Y = Y[tuple(ix)]; C = np.where(ok, C, C[tuple(ix)]); C = C if void is None else np.where(void & ~ok, -999., C); s.grid = (x0, z0, c, w, h, ok, Y, d); head = json.dumps(dict(x0=x0, z0=z0, cell=c, w=w, h=h), separators=(',', ':')).encode(); head += b' '*(-len(head) % 4)
+        data = len(head).to_bytes(4, 'little')+head+dist.tobytes()+np.clip(np.round(Y*100), -32000, 32000).astype('<i2').tobytes()+np.where(C > 300, 32767, np.where(C < -900, -32768, np.clip(np.round(C*100), -32000, 32000))).astype('<i2').tobytes(); p = os.path.join(OUT, s.id+'.nav'); open(p+'.tmp', 'wb').write(gzip.compress(data, 9, mtime=0)); os.replace(p+'.tmp', p); print(f'  {s.id}.nav {os.path.getsize(p)//1024} KB {w}x{h} 歩ける {ok.sum()*c*c:.0f}m2', flush=True)
     ceilf = None
     def finish(s, box, cell=24.):
-        t0 = time.time(); s.nav(box); b = s.b; [_unslot(q[2], q[3], s.pal) for q in b.buf]; body, leaf = b.pack(rays=s.rays); n0 = len(body['F']); LP, LF = s.cover(box); R = Rays(np.concatenate([body['P'], LP]), np.concatenate([body['F'], LF+len(body['P'])])); print(f'  遮蔽 {time.time()-t0:.1f}s 面 {n0}+{len(leaf["F"]) if leaf else 0}', flush=True)
+        t0 = time.time(); s.nav(box); b = s.b; [_unslot(q[2], q[3], s.pal) for q in b.buf]; body, leaf = b.pack(rays=s.rays); n0 = len(body['F']); LP, LF = s.cover(box); glow = np.isin(np.round(body['M'][body['F'][:, 0], 3]), [GLOW]) if s.clear else np.zeros(n0, bool); BF = body['F'].copy(); BF[glow] = 0; R = Rays(np.concatenate([body['P'], LP]), np.concatenate([BF, LF+len(body['P'])])); print(f'  遮蔽 {time.time()-t0:.1f}s 面 {n0}+{len(leaf["F"]) if leaf else 0}', flush=True)
         Lt = [(l[0], l[1], l[2], *(slin(hexc(l[3]))*l[4]), l[5]*1.15, .12) for l in b.lights if not any(abs(l[0]-a[0])+abs(l[1]-a[1])+abs(l[2]-a[2]) < .01 for a in s.area)]+list(s.area)
         nb = len(body['F'])
         def direct(P, N, smp=4):
             L = R.light(P, N, Lt, smp, wrap=.12)*1.6 if Lt else np.zeros((len(P), 3), np.float32)
-            for d, c, sp in (s.sun or []): L = L+R.sun(P, N, d, spread=sp, samples=8)[:, None]*A(c)
+            for d, c, sp in (s.sun or []): L = L+R.sun(P, N, d, spread=sp, samples=8)[:, None]*(c(P) if callable(c) else A(c))
             return L
         T = body['P'][body['F']]; ctr = T.mean(1); fn = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); fn = fn/(np.linalg.norm(fn, axis=1)[:, None]+1e-9); alb = slin(np.clip(body['C'][body['F']].mean(1), 0, 1)); em = (body['M'][body['F'][:, 0], 1]/255)[:, None]*(np.isin(body['M'][body['F'][:, 0], 3], [FIRE, GLOW])[:, None])
         FC = alb*(direct(ctr, fn, 2)+0)+alb*em*1.2; ze = np.zeros((len(LF), 3)); B = R.gather(ctr, fn, np.concatenate([FC, ze]), rays=24, dist=400., sky=s.sky); FC2 = np.concatenate([FC+alb*B*s.bounce, ze])
         def shade(P, N): return direct(P, N)+R.gather(P+N*.02, N, FC2, rays=56, dist=400., sky=s.sky)*s.bounce
-        body['L'] = shade(body['P'], body['N'])
+        def inset(m):
+            P, F = m['P'], m['F']; c = P[F].mean(1); v = np.zeros_like(P, float); w = np.zeros(len(P)); [(np.add.at(v, F[:, i], c), np.add.at(w, F[:, i], 1)) for i in range(3)]; v = v/np.maximum(w, 1)[:, None]-P; l = np.linalg.norm(v, axis=1)[:, None]+1e-9; return P+v/l*np.minimum(.09, l*.45)
+        body['L'] = shade(inset(body), body['N'])
         if leaf: leaf['L'] = shade(leaf['P']+leaf['N']*.05, leaf['N'])
         print(f'  光 {time.time()-t0:.1f}s 平均 {body["L"].mean():.3f} 最大 {body["L"].max():.2f}', flush=True)
         M = {}
@@ -142,14 +145,18 @@ class Inner:
         if leaf: s.split(M, 'c', leaf, cell, '_leaf')
         for i, (nm, f, fade) in enumerate(s.shafts):
             k = K(7); k.fade = fade; f(k); q = k.pack(rays=0)[0]; q['L'] = np.zeros((len(q['P']), 3)); M[f'shaft{i}_{nm}'] = q
+        for nm, f in s.states: k = K(9); f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P'], q['N']); q['A'] = np.ones(len(q['P'])); M[nm] = q          # on_… は portrait(1) で現れ、off_… はその時に縮んで消える
         for i, f in enumerate(s.lakes): k = K(8); f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P']+[0, .05, 0], np.tile([0, 1., 0], (len(q['P']), 1))); q['A'] = np.ones(len(q['P'])); M[f'lake{i}'] = q
         kb = write(os.path.join(OUT, s.id+'.bin'), M)//1024; tr = sum(len(m['F']) for m in M.values()); Q = [[r2(l[0]), r2(l[1]), r2(l[2]), l[3], r2(l[4]), r2(l[5]), l[6], 0] for l in b.lights if l[7] != 2]; pv = s.pvs(M)
-        j = dict(lights=Q, spots=s.spots, rooms=s.rooms, chests=s.chests, ores=s.ores, flowers=s.flowers, air=s.air, **({'zones': s.zones} if s.zones else {}), pvs=pv, **({'lake': s.mirror} if s.mirror else {}), **({'open': 1} if s.open else {}), **s.extra); p = os.path.join(OUT, s.id+'.json'); open(p+'.tmp', 'w').write(json.dumps(j, ensure_ascii=False, separators=(',', ':'))); os.replace(p+'.tmp', p); print(f'{s.id}.bin {kb} KB {tr} 面 {len(M)} 区画 灯り {len(Q)}  {time.time()-t0:.1f}s', flush=True); return s
-    lid = None
+        j = dict(lights=Q, spots=s.spots, rooms=s.rooms, chests=s.chests, ores=s.ores, flowers=s.flowers, air=s.air, **({'zones': s.zones} if s.zones else {}), pvs=pv, **({'lake': s.mirror} if s.mirror else {}), **({'open': 1} if s.open else {}), **({'void': 1} if s.voidy else {}), **s.extra); p = os.path.join(OUT, s.id+'.json'); open(p+'.tmp', 'w').write(json.dumps(j, ensure_ascii=False, separators=(',', ':'))); os.replace(p+'.tmp', p); print(f'{s.id}.bin {kb} KB {tr} 面 {len(M)} 区画 灯り {len(Q)}  {time.time()-t0:.1f}s', flush=True); return s
+    lid = None; voidy = False; clear = False; bare = False; under = None; states = ()
     def cover(s, box):
         """光を焼く時だけ使う外箱。空の見える穴のほかは閉じておく"""
         x0, z0, x1, z1 = box; P = []; F = []
         def quad(a, b, c, d): F.append((len(P), len(P)+1, len(P)+2)); F.append((len(P), len(P)+2, len(P)+3)); P.extend([a, b, c, d])
+        if s.bare:                                                  # 床の下からの光だけは止める
+            if s.under is None: return np.zeros((0, 3)), np.zeros((0, 3), int)
+            quad((x0-60, s.under, z0-60), (x1+60, s.under, z0-60), (x1+60, s.under, z1+60), (x0-60, s.under, z1+60)); return A(P), np.array(F)
         if s.lid is None:
             if not s.open: quad((x0-9, 90, z0-9), (x1+9, 90, z0-9), (x1+9, 90, z1+9), (x0-9, 90, z1+9)); quad((x0-9, -60, z0-9), (x1+9, -60, z0-9), (x1+9, -60, z1+9), (x0-9, -60, z1+9))
             else: return np.zeros((0, 3)), np.zeros((0, 3), int)
@@ -164,7 +171,7 @@ class Inner:
         return A(P), np.array(F)
     def pvs(s, M, c=6., n=10, rays=560):
         """どの場所からどの区画が見えるかを、光線を飛ばして先に調べておく"""
-        names = [k for k in M if not k.startswith('shaft')]; base = [('lake' if k.startswith(('m', 'lake')) else k.split('_')[0]) for k in names]; ids = sorted(set(base)); P = []; F = []; I = []; v = 0
+        names = [k for k in M if not k.startswith(('shaft', 'on_', 'off_'))]; base = [('lake' if k.startswith(('m', 'lake')) else k.split('_')[0]) for k in names]; ids = sorted(set(base)); P = []; F = []; I = []; v = 0
         for k, b in zip(names, base):
             if k.startswith('m'): continue
             P.append(M[k]['P']); F.append(M[k]['F']+v); I.append(np.full(len(M[k]['F']), ids.index(b))); v += len(M[k]['P'])

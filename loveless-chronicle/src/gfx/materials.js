@@ -54,7 +54,7 @@ void main(){
   #endif
   vec3 n=normalize(mat3(mm)*objectNormal); vec4 wp=mm*vec4(transformed,1.); vO=position; vR=normalize(normal.xyz); vC=aCol; vM=aMat;
   #ifdef OUTLINE
-    float d=length(wp.xyz-uCam); wp.xyz+=n*uOut*clamp(d*.30,.42,5.)*(aMat.x*255.>15.5&&aMat.x*255.<16.5?.8:1.);
+    float d=length(wp.xyz-uCam); wp.xyz+=n*uOut*clamp(d*.30,.42,5.)*(aMat.x*255.>15.5&&aMat.x*255.<16.5?.8:1.); wp.xyz+=(wp.xyz-uCam)/d*clamp((d-5.)*.006,0.,.04);
   #endif
   vW=wp.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*wp;
 }`;

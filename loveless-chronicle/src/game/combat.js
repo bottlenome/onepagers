@@ -19,7 +19,7 @@ export function strike(g, a, d, h) {
   n = Math.max(1, Math.round(n)); if (h.cap) n = Math.min(n, h.cap); d.hp -= n; if (d.minHp !== undefined && d.hp < d.minHp) d.hp = d.minHp; const p = h.at || d.center(A);
   // 見た目と手応え
   const big = h.heavy ? 1 : h.pow >= 2 ? .8 : 0; if (h.elem && !h.quiet) g.fxs.elem(h.elem, p.x, p.y, p.z, .55 + big * .5, { small: 1, ground: d.pos.y }); else if (!h.quiet) g.fxs.hit(p.x, p.y, p.z, { crit, big, dx: dir.dx, dz: dir.dz, col: d.team === 'hero' ? COL.verm : undefined });
-  g.num(d, n, d.team === 'hero' ? 'hurt' : crit ? 'crit' : magic ? 'mag' : weak ? 'weak' : ''); if (weak && Math.random() < .5) g.num(d, '弱点', 'tag'); g.sfx(crit ? 'crit' : d.hard ? 'hit_hard' : big ? 'hit_heavy' : 'hit_flesh', p); d.body.hit?.(dir.dx, dir.dz, .6 + big * .7);
+  g.num(d, n, d.team === 'hero' ? 'hurt' : crit ? 'crit' : magic ? 'mag' : weak ? 'weak' : ''); if (weak && !(d.weakT > g.time)) { d.weakT = g.time + 2.5; g.num(d, '弱点', 'tag'); } g.sfx(crit ? 'crit' : d.hard ? 'hit_hard' : big ? 'hit_heavy' : 'hit_flesh', p); d.body.hit?.(dir.dx, dir.dz, .6 + big * .7);
   const stop = h.quiet ? 0 : (crit ? .085 : big ? .075 : .038); if (a && !h.proj) a.freeze = Math.max(a.freeze, stop); d.freeze = Math.max(d.freeze, stop); if (d.team === 'hero' && d.isHero) { g.fxs.quake(.10 + big * .22, d.pos, g.cam.pos); } else if (a?.isHero && (big || crit)) g.fxs.quake(.05 + big * .08);
   d.knock(dir.dx, dir.dz, h.kb ?? (big ? 7 : 2.4)); if (!d.broken) d.brk += h.pow * (h.brk || 1) * (weak ? 1.7 : 1) * (crit ? 1.25 : 1) * (a?.brkMul || 1);
   if (h.slow) d.add('slow', 4); a?.dealt?.(d, n, h, crit); d.hurt?.(a, n, h, crit); if (d.hp <= 0) d.fall?.(a, h); else if (!d.broken && d.brkMax && d.brk >= d.brkMax) d.shatter?.(a); return n;

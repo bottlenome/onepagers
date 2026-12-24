@@ -5,7 +5,7 @@ import { ARCH, archMaterial, leafMaterial, shaftMaterial, lakeMaterial, mirrorMa
 import { fetchGz, sat, sstep, lerp, clamp } from '../core/util.js';
 
 export const SITE_BASE = 'assets/world/sites/';
-const CELL = 40, LOAD = 230, DROP = 420, STEP = .45, BODY = 1.6;
+const CELL = 24, LOAD = 230, DROP = 420, STEP = .45, BODY = 1.6;
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }, lin = c => c * (c * (c * .305306011 + .682171111) + .012522878);
 
 // ---------- 形の読み込み ----------
@@ -91,7 +91,7 @@ const turn = (q, x, z) => { const S = q.s ?? 1, a = q.r || 0, c = Math.cos(a), s
 export class Sites {
   static async load(base = SITE_BASE) { const [j, far] = await Promise.all([fetch(base + 'sites.json').then(r => { if (!r.ok) throw new Error('sites.json ' + r.status); return r.json(); }), loadShapes(base + 'far.bin').catch(() => ({ meshes: {} }))]); const s = new Sites(j, base); await s.initFar(far); return s; }
   constructor(json, base = SITE_BASE) {
-    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 42; this.group = null; this.queue = []; this.time = 0; this.S = {};
+    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 26; this.group = null; this.queue = []; this.time = 0; this.S = {};
     for (const id in this.sites) {
       const s = this.sites[id]; if (s.flora) this.flora.push(...s.flora);
       for (const q of s.place) { const m = this.mesh[q.m]; if (!m) continue; const k = q.s ?? 1, a = q.r || 0, y = q.p[1]; if (!q.ghost) { for (const w of m.walls || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.wall([x, z, w[2] * k, w[3] * k, w[4] + a, y + w[5] * k, y + w[6] * k]); } for (const w of m.posts || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.post([x, z, w[2] * k, y + w[3] * k, y + w[4] * k]); } for (const f of m.floors || []) { const [x, z] = turn(q, f[0], f[1]); this.solid.floorAt([x, z, f[2] * k, f[3] * k, f[4] + a, y + f[5] * k, f[6] === undefined ? undefined : y + f[6] * k]); } } for (const l of m.lights || []) { const [x, z] = turn(q, l[0], l[2]); this.lamp.add([x, y + l[1] * k, z, l[3], l[4], l[5] * k, l[6], l[7]]); } }
@@ -176,16 +176,19 @@ export class Interior {
   }
   build(M) {
     this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.chunks = [];
-    const pv = this.json.pvs; for (const k in M) { const m = M[k], t = k.startsWith('shaft') ? 2 : k.startsWith('lake') ? 3 : k.endsWith('_leaf') ? 1 : 0, me = new THREE.Mesh(asGeo(m), t === 2 ? shaftMaterial() : t === 3 ? lakeMaterial() : t ? leafMaterial('in') : archMaterial('in')); me.matrixAutoUpdate = false; me.renderOrder = t > 1 ? 63 + t : 3 + t; me.userData.pv = pv && t !== 2 ? pv.n.indexOf(/^(m\d|m-|lake)/.test(k) ? 'lake' : k.split('_')[0]) : -1; this.group.add(me); this.chunks.push(me); }
+    const pv = this.json.pvs; for (const k in M) { const m = M[k], t = k.startsWith('shaft') ? 2 : k.startsWith('lake') ? 3 : k.endsWith('_leaf') ? 1 : 0, me = new THREE.Mesh(asGeo(m), t === 2 ? shaftMaterial() : t === 3 ? lakeMaterial() : t ? leafMaterial('in') : archMaterial('in')); me.matrixAutoUpdate = false; me.renderOrder = t > 1 ? 63 + t : 3 + t; const st = k.startsWith('on_') ? 1 : k.startsWith('off_') ? -1 : 0; me.userData.st = st; me.userData.nm = k; if (st) (this.states ??= []).push(me); me.userData.pv = pv && t !== 2 && !st ? pv.n.indexOf(/^(m\d|m-|lake)/.test(k) ? 'lake' : k.split('_')[0]) : -1; this.group.add(me); this.chunks.push(me); }
     // 湖: まわりの景色を上下に返した写しを、水面の下に置く(形は共有)
     const L = this.json.lake; if (L) { const mm = mirrorMaterial(L.y, L.tint), q = new THREE.Vector3(); for (const m of [...this.chunks]) { if (m.material !== archMaterial('in')) continue; m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere, [x0, z0, x1, z1] = L.box; q.set(clamp(s.center.x, x0, x1), s.center.y, clamp(s.center.z, z0, z1)); if (q.distanceTo(s.center) > s.radius * .6) continue; const me = new THREE.Mesh(m.geometry, mm); me.matrixAutoUpdate = false; me.matrix.makeScale(1, -1, 1).setPosition(0, 2 * L.y, 0); me.renderOrder = 5; me.userData.pv = pv ? pv.n.indexOf('lake') : -1; this.group.add(me); this.chunks.push(me); } }
     this.group.updateMatrixWorld(true);
   }
+  // 肖像の顔: 1 で「余白」が縮んで消え、下の顔が見える。0 でもとの白に戻る。now: 動きなしで切り替える
+  // 古城では隠し階段をふさぐ石の扉(json.slide)が、同じ合図で床へ沈む
+  portrait(on = 1, now = false) { this.faceTo = on ? 1 : 0; if (now) this.faceK = this.faceTo; }
   // 内部の空気と光を共有の uniform に入れる。Env.indoor に渡して使う: env.indoor = u => inn.lightEnv(u)
   lightEnv(u = U) {
     const a = this.now || this.air, L = (h, k = 1) => rgb(h || '#808080').map(v => lin(v) * k), up = L(a.up, a.amb ?? 1), dn = L(a.dn || a.up, (a.amb ?? 1) * .6), fog = L(a.fog || '#101018'), set = (q, c) => q.value.set(c[0], c[1], c[2]);
     set(u.uAmbSky, up.map(v => v * (a.body ?? 1.5))); set(u.uAmbGnd, dn.map(v => v * (a.body ?? 1.5))); set(ARCH.uAirUp, up); set(ARCH.uAirDn, dn); set(u.uSunCol, L(a.key || '#ffffff', a.keyk ?? .5)); u.uSunDir.value.set(...(a.keyd || [.28, .93, .22])).normalize(); u.uShadowP.value.y = a.shadow ?? .8;
-    set(u.uZenith, L(a.sky || a.fog || '#101018')); set(u.uHorizon, fog); u.uSunGlow.value.set(0, 0, 0); u.uFogTint.value.set(1, 1, 1); u.uFog.value.set(a.d ?? .012, 0, 0, a.max ?? .9); u.uWet.value = 0; u.uStars.value = a.stars ?? 0; ARCH.uNight.value = 1;
+    set(u.uZenith, L(a.sky || a.fog || '#101018')); set(u.uHorizon, fog); set(u.uSunGlow, a.glow ? L(a.glow, a.glowk ?? 1) : [0, 0, 0]); if (a.cloud) { set(u.uCloudLit, L(a.cloud)); set(u.uCloudDark, L(a.cloud2 || a.sky)); } u.uFogTint.value.set(1, 1, 1); u.uFog.value.set(a.d ?? .012, 0, 0, a.max ?? .9); u.uWet.value = 0; u.uStars.value = a.stars ?? 0; ARCH.uNight.value = 1;
   }
   spot(a, b) { const s = this.spots[b ?? a]; return s ? { x: s[0], y: s[1], z: s[2], yaw: s[3] || 0 } : null; }
   bil(A, x, z, out) { const h = this.nav, u = (x - h.x0) / h.cell - .5, v = (z - h.z0) / h.cell - .5; if (u < 0 || v < 0 || u >= h.w - 1 || v >= h.h - 1) return out; const i = u | 0, j = v | 0, fx = u - i, fz = v - j, q = j * h.w + i; return (A[q] * (1 - fx) + A[q + 1] * fx) * (1 - fz) + (A[q + h.w] * (1 - fx) + A[q + h.w + 1] * fx) * fz; }
@@ -196,12 +199,15 @@ export class Interior {
     let hit = false; for (let k = 0; k < 4; k++) { const d = this.dist(p.x, p.z); if (d >= r) break; const e = this.nav.cell * 1.2; let gx = this.dist(p.x + e, p.z) - this.dist(p.x - e, p.z), gz = this.dist(p.x, p.z + e) - this.dist(p.x, p.z - e); const l = Math.hypot(gx, gz); if (l < 1e-4) { const c = this.escape(p.x, p.z); if (!c) return true; gx = c[0] - p.x; gz = c[1] - p.z; const m = Math.hypot(gx, gz) || 1; p.x += gx / m * Math.min(m, .5); p.z += gz / m * Math.min(m, .5); hit = true; continue; } p.x += gx / l * (r - d + .005); p.z += gz / l * (r - d + .005); hit = true; } return hit;
   }
   escape(x, z) { for (let r = .5; r < 12; r += .5) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * .3927) * r, Z = z + Math.sin(a * .3927) * r; if (this.dist(X, Z) > .3) return [X, Z]; } return null; }
-  ray(a, b, r = .15) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(2, Math.ceil(L / .18)); for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; if (this.dist(x, z) < r || y < this.floor(x, z) + r || y > this.ceil(x, z) - r) return Math.max(0, (i - 1) / n); } return 1; }
+  // 宙に浮いた床(json.void)の縁の外は空。壁だけがさえぎる。0=床の上 1=空 2=壁ぎわ
+  side(x, z, r) { const h = this.nav, i = Math.floor((x - h.x0) / h.cell), j = Math.floor((z - h.z0) / h.cell); if (i < 0 || j < 0 || i >= h.w || j >= h.h || this.C[j * h.w + i] === -32768) return 1; if (this.dist(x, z) >= r) return 0; const k = Math.ceil(r / h.cell); for (let v = Math.max(0, j - k); v <= Math.min(h.h - 1, j + k); v++) for (let u = Math.max(0, i - k); u <= Math.min(h.w - 1, i + k); u++) { const q = v * h.w + u; if (!this.D[q] && this.C[q] !== -32768) return 2; } return 0; }
+  ray(a, b, r = .15) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(2, Math.ceil(L / .18)), V = this.json.void; for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; if (V) { const q = this.side(x, z, r); if (q === 1) continue; if (q === 2) return Math.max(0, (i - 1) / n); } if ((!V && this.dist(x, z) < r) || y < this.floor(x, z) + r || y > this.ceil(x, z) - r) return Math.max(0, (i - 1) / n); } return 1; }
   lights(pos, n = 8) { return this.lamp.near(pos, n, 1); }
   // 見える区画だけを出し(json.pvs は前もって調べた表)、場所ごとの空気(json.zones)をなめらかに混ぜる
-  update(cam) {
+  update(cam, dt = .016) {
     const R = this.air.far || 140, p = this.json.pvs; let set = null; if (p) { const i = Math.floor((cam.x - p.x0) / p.c), j = Math.floor((cam.z - p.z0) / p.c); if (i >= 0 && j >= 0 && i < p.w && j < p.h) set = (p.sets ??= p.m.map(m => new Set(m)))[p.i[j * p.w + i]]; }
     for (const m of this.chunks || []) { const s = m.geometry.boundingSphere, q = m.userData.pv; m.visible = Math.hypot(s.center.x - cam.x, s.center.z - cam.z) - s.radius < R && (!set || q < 0 || set.has(q)); }
+    if (this.states) { const k = this.faceK ??= 0, to = this.faceTo ?? 0; this.faceK = k < to ? Math.min(to, k + dt / 1.6) : Math.max(to, k - dt / 1.6); const e = 1 - this.faceK * this.faceK * (3 - 2 * this.faceK); for (const m of this.states) if (m.userData.st > 0) m.visible &&= this.faceK > .01; else { m.visible &&= e > .01; const c = m.geometry.boundingSphere.center; const v = this.json.slide?.[m.userData.nm]; if (v) m.matrix.makeTranslation(v[0] * (1 - e), v[1] * (1 - e), v[2] * (1 - e)); else m.matrix.makeScale(e || .001, e || .001, e || .001).setPosition(c.x * (1 - e), c.y * (1 - e), c.z * (1 - e)); m.matrixWorldNeedsUpdate = true; } }
     const Z = this.json.zones; if (Z) { let w0 = 1; const W = []; for (const z of Z) { const k = clamp(1 - (Math.hypot(cam.x - z.x, cam.z - z.z) - z.r) / (z.f || 8), 0, 1), w = k * k * (3 - 2 * k); if (w > 0) { W.push([w, z.air]); w0 *= 1 - w; } } if (!W.length) this.now = this.air; else { const t = W.reduce((a, w) => a + w[0], 0), a = this.now = { ...this.air }, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); for (const k in a) { const v = this.air[k]; let s = null; const add = (x, w) => { x = typeof x === 'string' ? hex(x) : Array.isArray(x) ? x : [x]; s = s ? s.map((q, i) => q + x[i] * w) : x.map(q => q * w); }; add(v, w0); for (const [w, z] of W) add(z[k] ?? v, w / t * (1 - w0)); a[k] = typeof v === 'string' ? '#' + s.map(q => Math.round(clamp(q, 0, 255)).toString(16).padStart(2, '0')).join('') : Array.isArray(v) ? s : s[0]; } } }
   }
   dispose() { this.group?.traverse(o => o.geometry?.dispose()); this.group?.removeFromParent(); }

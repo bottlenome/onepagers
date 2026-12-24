@@ -101,7 +101,7 @@ def _(b):
     if not b.lo: [b.on((x, H-.55, -F+.32), lambda b: b.tube([(0, 0, 0), (0, -.7, .02), (.02*(-1)**i, -.95, .02)], [.016, .016, .03], IRON, seg=4)) for i, x in enumerate(np.linspace(.6, 5.2, 9))]; b.box((2.9, H-.55, -F+.30), (5.2, .07, .07), OAK, r=0); b.on((4.8, 2.4, -F+.32), shield, .8, '#a8483a', 'hammer' if 'hammer' in ICON else 'swords')
     for x in (-2.1, 2.1): b.on((x, 3.2, F+.30), 'lantern', 0, 0, 0, arm=.3, k=2., rng=9)
     b.on((0, H+.35, F+.72), lambda b: (b.box((0, 0, 0), (1.9, 1.1, .09), DARKWOOD, r=.03), b.on((0, 0, .06), 'icon', 'hammer' if 'hammer' in ICON else 'swords', .85, BRASS)))
-    b.mark('smith_c', .9, 0, F-.4, np.pi)
+    b.mark('smith_c', .9, 0, 2.1, np.pi)
 def anvil(b):
     b.lathe([(.36, 0), (.33, .5), (0, .5)], Paint(BAR, '#7a5a44', us=.8), seg=10); b.lathe([(.35, .38), (.36, .45)], IRON, seg=10); b.box((0, .56, 0), (.44, .12, .30), IRON, r=.02); b.box((0, .68, 0), (.24, .14, .20), IRON, r=.02); b.box((.02, .82, 0), (.62, .16, .24), Paint(MET, '#8d93a0', gloss=.75, us=1.), r=.02); b.tube([(-.28, .84, 0), (-.62, .87, 0)], [.10, .02], Paint(MET, '#8d93a0', gloss=.75), seg=8); b.on((.1, .91, .02, .5, np.pi/2), lambda b: (b.tube([(0, 0, 0), (0, .45, 0)], .018, OAK, seg=5), b.box((0, .45, 0), (.18, .09, .09), IRON, r=.012))); b.post(0, 0, .38, 0, .9)
 def waterbox(b): b.box((0, .33, 0), (1.5, .62, .8), OAK, r=.03, skip='y+'); b.quad((-.7, .55, .35), (.7, .55, .35), (.7, .55, -.35), (-.7, .55, -.35), Paint(NON, '#3f6f78', slot=WATER)); [b.box((x, .33, 0), (.05, .66, .86), IRON, r=0) for x in (-.55, .55)]

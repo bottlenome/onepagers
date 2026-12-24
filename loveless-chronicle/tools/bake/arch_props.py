@@ -152,6 +152,8 @@ def _(b):
         with b.at(-.2, .73, -.05): plate(b, '#b9713c')
         with b.at(.0, .73, -.22): candle(b)
     b.post(0, 0, .55, 0, .74)
+@mesh('stand', lo=False)
+def _(b): b.floor(0, -.1, .72, .55, 0)      # 目に見えない台。坂の途中の店で、店の人の足もとを客とそろえる
 @mesh('stool', pal={3: '#9a7452'})
 def _(b): b.lathe([(.17, .38), (.18, .39), (.18, .42), (.165, .43), (0, .43)], TIMB, seg=10); [b.beam((.15*np.cos(t), 0, .15*np.sin(t)), (.10*np.cos(t), .39, .10*np.sin(t)), .04, .04, TIMB, r=.01) for t in (0.5, 2.6, 4.7)]
 @mesh('lamppost', pal={3: '#7a5c46'})

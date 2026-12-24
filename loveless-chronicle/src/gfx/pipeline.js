@@ -1,11 +1,12 @@
 // 描画の流れ: 影 → 本体(HDR) → 光のにじみ・光の筋・ぼけ → 色づくり
+import { shadowForms } from './lod.js';
 import * as THREE from 'three';
 import { U } from './env.js';
 
 export const QUALITY = {
-  low: { scale: .75, cap: 1, msaa: 0, shadow: 1024, near: 16, far: 58, farEvery: 6, grass: [[330, 5.5, 15, .030, .50, .012]], tree: [20, 60, 300], detail: .8, bloom: 4, rays: 0, soft: 0, fxaa: 1, parts: 500 },
-  medium: { scale: 1, cap: 1.25, msaa: 4, shadow: 1536, near: 17, far: 74, farEvery: 3, grass: [[620, 5.5, 22, .024, .52, .014], [300, 11, 46, .055, .56, .010]], tree: [30, 96, 460], detail: 1, bloom: 5, rays: 1, soft: 0, fxaa: 0, parts: 1000 },
-  high: { scale: 1, cap: 1.75, msaa: 4, shadow: 2048, near: 18, far: 92, farEvery: 2, grass: [[900, 5.5, 25, .021, .54, .015], [560, 11, 66, .046, .58, .012]], tree: [44, 135, 640], detail: 1.35, bloom: 6, rays: 1, soft: 1, fxaa: 0, parts: 1600 },
+  low: { lod: .5, scale: .75, cap: 1, msaa: 0, shadow: 1024, near: 16, far: 58, farEvery: 6, nearEvery: 2, grass: [[330, 5.5, 15, .030, .50, .012]], tree: [20, 60, 300], detail: .8, bloom: 4, rays: 0, soft: 0, fxaa: 1, parts: 500 },
+  medium: { lod: 1, scale: 1, cap: 1.25, msaa: 4, shadow: 1536, near: 17, far: 74, farEvery: 3, grass: [[620, 5.5, 22, .024, .52, .014], [300, 11, 46, .055, .56, .010]], tree: [30, 96, 460], detail: 1, bloom: 5, rays: 1, soft: 0, fxaa: 0, parts: 1000 },
+  high: { lod: 1.7, scale: 1, cap: 1.75, msaa: 4, shadow: 2048, near: 18, far: 92, farEvery: 2, grass: [[900, 5.5, 25, .021, .54, .015], [560, 11, 66, .046, .58, .012]], tree: [44, 135, 640], detail: 1.35, bloom: 6, rays: 1, soft: 1, fxaa: 0, parts: 1600 },
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
@@ -68,14 +69,14 @@ export class Pipeline {
   shadows(scene, focus) {
     const S = this.q.shadow, R = [this.nearR || this.q.near, this.q.far], dir = U.uSunDir.value, r = this.r; U.uShadow.value = this.dummyTex; U.uPass.value = 1; if (this.frame === 0 || this.fresh) this.force = 2;
     const up = Math.abs(dir.y) > .97 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), up), inv = M.clone().transpose();
-    for (let c = 0; c < 2; c++) {
-      if (c === 1 && !this.force && this.frame % this.q.farEvery) continue;
+    shadowForms(true); for (let c = 0; c < 2; c++) {
+      if (!this.force && (c ? this.frame % this.q.farEvery : (this.frame + 1) % (this.q.nearEvery || 1))) continue;
       const p = focus.clone().applyMatrix4(inv), tx = 2 * R[c] / S; p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; p.applyMatrix4(M); const cam = this.sc[c];
       cam.matrixWorld.copy(M).setPosition(p.x + dir.x * 200, p.y + dir.y * 200, p.z + dir.z * 200); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.matrixWorldAutoUpdate = false; cam.left = cam.bottom = -R[c]; cam.right = cam.top = R[c]; cam.updateProjectionMatrix();
       r.setRenderTarget(this.shadow); this.shadow.viewport.set(c * S, 0, S, S); this.shadow.scissor.set(c * S, 0, S, S); this.shadow.scissorTest = true; r.setRenderTarget(this.shadow); r.clear(true, true, false); r.render(scene, cam);
       const b = new THREE.Matrix4().set(.25, 0, 0, .25 + c * .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); U.uShadowM.value[c].copy(b).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     }
-    if (this.force) this.force--; U.uShadowC.value.copy(focus); U.uShadowP.value.set(1 / S, U.uShadowP.value.y, R[0], R[1]); U.uShadow.value = this.shadowTex; U.uPass.value = 0;
+    shadowForms(false); if (this.force) this.force--; U.uShadowC.value.copy(focus); U.uShadowP.value.set(1 / S, U.uShadowP.value.y, R[0], R[1]); U.uShadow.value = this.shadowTex; U.uPass.value = 0;
   }
   render(scene, cam, focus, dt = .016) {
     const r = this.r, p = this.p; r.info.reset(); scene.updateMatrixWorld(); if (U.uShadowP.value.y > 0) this.shadows(scene, focus);

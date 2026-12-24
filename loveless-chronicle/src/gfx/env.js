@@ -13,7 +13,7 @@ export const U = {
   uLightP: { value: arr4(10) }, uLightC: { value: arr4(10) }, uLightN: { value: 0 },
   uBlank: { value: arr4(6) }, uBlankN: { value: 0 }, uBlankAll: { value: 0 }, uColorWave: { value: V4() },
   uWind: { value: V4(.8, .6, 1, 0) }, uWet: { value: 0 }, uFill: { value: V4(0, 1, 0, 0) }, uFillC: { value: V3(1, 1, 1) },
-  uNoise: { value: null }, uSurf: { value: null },
+  uNoise: { value: null }, uSurf: { value: null }, uCut: { value: V4() },
   uHeight: { value: null }, uCtrlA: { value: null }, uCtrlB: { value: null }, uTNormal: { value: null },
   // 空だけが使うもの
   uCloud: { value: V4(.5, 1, 0, 0) }, uCloudLit: { value: V3(1, 1, 1) }, uCloudDark: { value: V3(.6, .65, .75) }, uStars: { value: 0 }, uMoonDir: { value: V3(0, 1, 0) }, uRift: { value: 1 },

@@ -1,0 +1,205 @@
+"""遠目の形。人と魔物の部品に「どの頂点をどこへ寄せるか」の表を二段ぶん足す。頂点そのものは増やさない。
+使い方: python3 lods.py [ファイル名の一部…]   (people/ と beasts/ と weapons.bin。何度かけても同じ結果になる。
+部品を作りなおすと表は消えるので、造形のあとに必ずかける。忘れると test/names.mjs が知らせる)"""
+import glob, gzip, heapq, json, os, sys
+import numpy as np
+from numba import njit
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models')
+ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは8mから、二段めは22mから使う
+
+@njit(cache=True)
+def q_eval(q, p): x = p[0]; y = p[1]; z = p[2]; return max(0., q[0]*x*x + q[4]*y*y + q[7]*z*z + 2*(q[1]*x*y + q[2]*x*z + q[5]*y*z + q[3]*x + q[6]*y + q[8]*z) + q[9])
+@njit(cache=True)
+def q_add(q, n, d, w):
+    a = n[0]; b = n[1]; c = n[2]; q[0] += w*a*a; q[1] += w*a*b; q[2] += w*a*c; q[3] += w*a*d; q[4] += w*b*b; q[5] += w*b*c; q[6] += w*b*d; q[7] += w*c*c; q[8] += w*c*d; q[9] += w*d*d
+@njit(cache=True)
+def cross(a, b): return np.array((a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]))
+@njit(cache=True)
+def dskin(bi, bw, u, v):
+    s = 0.
+    for i in range(4):
+        w = bw[u, i]
+        for j in range(4):
+            if bi[v, j] == bi[u, i] and bw[v, j] > 0: w -= min(w, bw[v, j])
+        s += max(0., w)
+    return s
+
+@njit(cache=True)
+def best(w, V, head, nxt, F, alive, mat, N, C):
+    """角の頂点 w の、寄せ先の位置 V での相手。同じ材質のうち、向きと色のいちばん近いもの"""
+    b = -1; bd = 1e9; c = head[V]
+    while c >= 0:
+        if alive[c//3]:
+            x = F[c//3, c % 3]
+            if mat[x] == mat[w]:
+                d = 0.
+                for k in range(3): d += (N[x, k]-N[w, k])**2 + (C[x, k]-C[w, k])**2
+                if d < bd: bd = d; b = x
+        c = nxt[c]
+    return b, bd
+
+@njit(cache=True)
+def cost(U, V, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
+    d2 = 0.
+    for k in range(3): d2 += (P[U, k]-P[V, k])**2
+    e = q_eval(Q[U], P[V])/max(W[U], 1e-12); e2 = (q_eval(Q[U], P[V]) + q_eval(Q[V], P[V]))/max(W[U]+W[V], 1e-12); e = max(e, e2); at = 0.; c = head[U]
+    while c >= 0:
+        if alive[c//3]:
+            w = F[c//3, c % 3]; x, _ = best(w, V, head, nxt, F, alive, mat, N, C)
+            if x < 0:                                   # V の側に同じ材質が無い: U と V の両方を含む面だけなら、消えるのでかまわない
+                f = c//3; has = False
+                for k in range(3): has |= CL(F, f, k) == V
+                if not has: return 1e9
+            else:
+                a = 0.
+                for k in range(3): a += kn*(N[x, k]-N[w, k])**2
+                for k in range(4): a += .07*(C[x, k]-C[w, k])**2
+                a += .10*dskin(bi, bw, w, x)**2; at = max(at, a)
+        c = nxt[c]
+    return e + at*d2
+
+@njit(cache=True)
+def CL(F, f, k): return F[f, k+3]     # 面の角の、位置の番号
+
+@njit(cache=True)
+def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
+    nv = len(N); np_ = len(P); nf = len(F0); F = np.zeros((nf, 6), np.int64); alive = np.ones(nf, np.bool_); head = np.full(np_, -1, np.int64); nxt = np.full(nf*3, -1, np.int64); Q = np.zeros((np_, 10)); W = np.zeros(np_); par = np.arange(nv); gone = np.zeros(np_, np.bool_); ver = np.zeros(np_, np.int64)
+    E = {(0, 0): (0, 0, 0)}; del E[(0, 0)]
+    for f in range(nf):
+        for k in range(3): F[f, k] = F0[f, k]; F[f, k+3] = cls[F0[f, k]]
+        a, b, c = F[f, 3], F[f, 4], F[f, 5]
+        if a == b or b == c or a == c: alive[f] = False; continue
+        for k in range(3): i = f*3+k; nxt[i] = head[F[f, k+3]]; head[F[f, k+3]] = i
+        n = cross(P[b]-P[a], P[c]-P[a]); l = np.sqrt((n*n).sum())
+        if l < 1e-14: continue
+        n = n/l; ar = l/2; d = -(n*P[a]).sum()
+        for k in range(3): q = F[f, k+3]; q_add(Q[q], n, d, ar/3); W[q] += ar/3
+        for k in range(3):
+            i = F[f, k+3]; j = F[f, (k+1) % 3+3]; key = (min(i, j), max(i, j)); o0, o1, o2 = E[key] if key in E else (0, 0, 0); E[key] = (o0+1, f if o0 == 0 else o1, f if o0 == 1 else o2)
+    for key in E:                                          # 端と、材質の境目。線の形を守る
+        i, j = key; n_, f1, f2 = E[key]
+        if n_ == 2 and mat[F[f1, 0]] == mat[F[f2, 0]]: continue
+        for side in range(1 if n_ == 1 else 2):
+            f = f1 if side == 0 else f2
+            t = P[j]-P[i]; L = np.sqrt((t*t).sum())
+            if L < 1e-9: continue
+            fn = cross(P[F[f, 4]]-P[F[f, 3]], P[F[f, 5]]-P[F[f, 3]]); m = cross(t, fn); l = np.sqrt((m*m).sum())
+            if l < 1e-16: continue
+            m = m/l; d = -(m*P[i]).sum(); w = L*L*(3. if n_ == 1 else .8)
+            q_add(Q[i], m, d, w); q_add(Q[j], m, d, w)
+    h = [(0., 0, 0, 0, 0)]; h.pop()
+    for key in E:
+        i, j = key
+        for side in range(2):
+            u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+            if e < 1e8: heapq.heappush(h, (e, u, v, 0, 0))
+    out = np.zeros((len(errs), nv), np.int64); left = np.zeros(len(errs), np.int64); mark = np.zeros(np_, np.int64); stamp = 0
+    for li in range(len(errs)):
+        lim = errs[li]**2
+        while len(h):
+            if h[0][0] > lim: break
+            e, u, v, a, b = heapq.heappop(h)
+            if gone[u] or gone[v] or ver[u] != a or ver[v] != b: continue
+            # つながりが壊れないか(共通の隣は、共有する面の数と同じでなければならない)
+            stamp += 1; c = head[u]; shared = 0
+            while c >= 0:
+                f = c//3
+                if alive[f]:
+                    hv = False
+                    for k in range(3):
+                        q = F[f, k+3]; hv |= q == v
+                        if q != u and q != v: mark[q] = stamp
+                    shared += hv
+                c = nxt[c]
+            common = 0; c = head[v]; s2 = stamp + 1; stamp += 1
+            while c >= 0:
+                f = c//3
+                if alive[f]:
+                    for k in range(3):
+                        q = F[f, k+3]
+                        if mark[q] == s2 - 1: mark[q] = s2 + 1; common += 1
+                c = nxt[c]
+            stamp += 1
+            if common != shared or shared == 0: continue
+            # 面が裏がえらないか
+            ok = True; c = head[u]
+            while c >= 0 and ok:
+                f = c//3
+                if alive[f]:
+                    x, y, z = F[f, 3], F[f, 4], F[f, 5]
+                    if x != v and y != v and z != v:
+                        n0 = cross(P[y]-P[x], P[z]-P[x]); X, Y, Z = (v if x == u else x), (v if y == u else y), (v if z == u else z); n1 = cross(P[Y]-P[X], P[Z]-P[X]); l0 = np.sqrt((n0*n0).sum()); l1 = np.sqrt((n1*n1).sum())
+                        if (n0*n1).sum() < .35*l0*l1 or l1 < 1e-12: ok = False
+                        else:
+                            m = max(((P[X]-P[Y])**2).sum(), ((P[Y]-P[Z])**2).sum(), ((P[Z]-P[X])**2).sum())
+                            if l1 < .06*m and l1 < l0*.7: ok = False          # 針のような面を作らない
+                c = nxt[c]
+            if not ok: continue
+            # 寄せる
+            c = head[u]; last = -1; tg = {0: 0}; del tg[0]
+            while c >= 0:
+                if alive[c//3]:
+                    w = F[c//3, c % 3]
+                    if w not in tg: tg[w] = best(w, v, head, nxt, F, alive, mat, N, C)[0]
+                c = nxt[c]
+            c = head[u]
+            while c >= 0:
+                f = c//3
+                if alive[f]:
+                    if F[f, 3] == v or F[f, 4] == v or F[f, 5] == v: alive[f] = False
+                    else: k = c % 3; F[f, k] = tg[F[f, k]]; F[f, k+3] = v
+                last = c; c = nxt[c]
+            for w, t in tg.items(): par[w] = t if t >= 0 else -2
+            nxt[last] = head[v]; head[v] = head[u]; head[u] = -1; gone[u] = True; Q[v] += Q[u]; W[v] += W[u]; ver[v] += 1
+            stamp += 1; c = head[v]
+            while c >= 0:
+                f = c//3
+                if alive[f]:
+                    for k in range(3):
+                        q = F[f, k+3]
+                        if q != v and mark[q] != stamp:
+                            mark[q] = stamp
+                            for side in range(2):
+                                x = q if side == 0 else v; y = v if side == 0 else q; e = cost(x, y, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+                                if e < 1e8: heapq.heappush(h, (max(e, 0.), x, y, ver[x], ver[y]))
+                c = nxt[c]
+        for w in range(nv):
+            r = w
+            while par[r] >= 0 and par[r] != r: r = par[r]
+            out[li, w] = r
+        left[li] = alive.sum()
+    return out, left
+
+def reduce(v, n, c, m, bi, bw, f, r):
+    _, cls = np.unique(np.round(v, 6), axis=0, return_inverse=True); cls = cls.ravel(); P = np.zeros((cls.max()+1, 3)); P[cls] = v; _, mat = np.unique(m[:, [0, 3]], axis=0, return_inverse=True)
+    if bi is None: bi = np.zeros((len(v), 4), np.int64); bw = np.tile(np.array([1., 0, 0, 0]), (len(v), 1))
+    return run(P/r, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(ERR), .055)
+
+def load(path):
+    b = open(path, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b; hl = int.from_bytes(b[:4], 'little'); return json.loads(b[4:4+hl]), b[4+hl:]
+
+def add(path, size):
+    head, d = load(path); body = bytearray(); tot = [0, 0, 0]; R = None; stat = []
+    def put(a): off = len(body); body.extend(np.ascontiguousarray(a).tobytes()); body.extend(b'\0'*(-len(body) % 4)); return off
+    def get(m, k, t): return np.frombuffer(d, t, m['v']*4, m['attr'][k]).reshape(-1, 4)
+    r = size or max(.5*np.linalg.norm(np.subtract(m['max'], m['min'])) for m in head['meshes'].values())   # 魔物は、体の大きさなりに
+    for k, m in head['meshes'].items():
+        m['attr'] = {q: o for q, o in m['attr'].items() if q not in ('l1', 'l2')}; lo, hi = np.array(m['min']), np.array(m['max']); q = get(m, 'pos', '<i2'); v = q[:, :3]*((hi-lo)/65534) + (hi+lo)/2; n = get(m, 'nrm', 'i1')[:, :3]/127; c = get(m, 'col', 'u1')/255; mt = get(m, 'mat', 'u1'); f = np.frombuffer(d, '<u4' if m['i32'] else '<u2', m['i'], m['idx']).reshape(-1, 3)
+        bi = get(m, 'ski', 'u1') if 'ski' in m['attr'] else None; bw = get(m, 'skw', 'u1')/255 if bi is not None else None
+        (m1, m2), left = reduce(v, n, c, mt, bi, bw, f, r); t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
+        for a in m['attr']: at[a] = put(get(m, a, '<i2' if a == 'pos' else 'u1'))
+        at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); tot[0] += len(f); tot[1] += int(left[0]); tot[2] += int(left[1])
+    h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); old = os.path.getsize(path)
+    with open(path, 'wb') as fp: fp.write(gzip.compress(len(h).to_bytes(4, 'little') + h + bytes(body), 9, mtime=0))
+    return tot, old, os.path.getsize(path)
+
+if __name__ == '__main__':
+    import time
+    pick = [a for a in sys.argv[1:] if not a.startswith('-')]; S = np.zeros(5, np.int64); t0 = time.time()
+    for d in ('people', 'beasts', 'weapons.bin'):
+        for p in sorted(glob.glob(os.path.join(ROOT, d, '*.bin') if '.' not in d else os.path.join(ROOT, d))):
+            if pick and not any(q in p for q in pick): continue
+            t, o, n = add(p, {'people': 1., 'beasts': 0., 'weapons.bin': .5}[d]); S += np.array([*t, o, n])
+            if pick or '-v' in sys.argv: print(f'{os.path.basename(p):28} 面 {t[0]:6} → {t[1]:6} → {t[2]:6}  {o//1024}KB → {n//1024}KB')
+    print(f'面 合計 {S[0]} → {S[1]} → {S[2]}  {S[3]/1e6:.2f}MB → {S[4]/1e6:.2f}MB  {time.time()-t0:.0f}秒')
