@@ -9,7 +9,7 @@ import sys, importlib
 from arch_site import *
 from arch_pave import *
 import arch_site as AS
-MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land', 'arch_port']
+MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land', 'arch_port', 'arch_mine', 'arch_castle']
 for _m in MODS: importlib.import_module(_m)
 SITE = {}
 def site(f): SITE[f.__name__] = f; return f
@@ -206,6 +206,46 @@ def porttown():
     av = union(main, west, east, are, har, jobp, bea, shp, disc(74, 498, 13), disc(9, 508, 17), disc(105, 531, 9), rect(60, 580, 60, 8), disc(-4, 541, 3), disc(148, 540, 3), disc(-12, 566, 11), rect(66.5, 531, 7, 15), rect(74, 531, 7, 15), rect(60, 600, 90, 20), disc(150, 571, 6))
     for k, x, z, sc in (('pine', 70.4, 452.4, 1.), ('pine', 89.6, 465.2, .9), ('oak', 41.6, 512.0, .8), ('oak', 96.6, 517.0, .85), ('pine', 121.4, 494.0, 1.), ('oak', 30.0, 488.6, .85), ('pine', 24.6, 470.0, .9), ('oak', 100.6, 545.0, .9), ('pine', 116.6, 517.6, 1.), ('pine', 121.6, 531.0, 1.1), ('oak', 36.0, 546.0, 1.), ('pine', 24.6, 540.0, 1.1), ('oak', 13.0, 536.0, 1.), ('pine', 0, 482, 1.1), ('oak', -8.6, 494, 1.), ('pine', 60.6, 505.6, .55), ('lilac', 104.6, 512.4, .5)): t.tree(k, *f(x, z), sc)
     t.scatter(['pine', 'oak', 'oak'], 18, 48, 76, (.8, 1.15), 3.2, av); t.scatter(['bush', 'shrub', 'bush'], 60, 14, 74, (.6, 1.05), .6, av); t.scatter(['tuft', 'fern', 'tuft'], 34, 14, 74, (.7, 1.1), .3, av); return t
+
+@site
+def minetown():
+    t = Loc('minetown', 520, 300, 52); f = lambda x, z: (x-520, z-300); P = lambda n, x, z, a=0., **k: t.put(n, *f(x, z), a, **k); S = lambda n, x, z, a=0., **k: t.spot(n, *f(x, z), a, **k)
+    q = P('mn_inn', 508.6, 283.6, 5); t.marks(q, inn='keep', inn_c='cust'); q = P('mn_shop', 528.6, 283.8, -6); t.marks(q, shop_mine_general='keep', shop_mine_general_c='cust')
+    q = P('mn_forge', 549.4, 291.6, -62, y=top(546, 294, 6)-.15); t.marks(q, smith='smith', smith_c='smith_c', anvil='anvil')
+    q = P('mn_mina', 495.6, 319.6, 84); t.marks(q, mina_door='door'); S('mina', 502.6, 317.0, 100); S('elza', 502.2, 321.6, 70); q = P('mn_perch', 507.6, 313.4, 60); t.marks(q, perch='top')
+    P('mn_head', 565.4, 298.8, 188, r=5)
+    for n, x, z, a, pal in (('mn_house_a', 493.8, 293.4, 88, {}), ('mn_house_b', 491.6, 311.8, 96, {}), ('mn_house_a', 541.4, 277.4, -20, {1: '#cbb18a', 2: '#59647a'}), ('mn_house_b', 519.6, 268.4, 4, {1: '#d9c9ab'}), ('mn_house_a', 505.0, 267.6, 12, {1: '#d2bf9d'}), ('mn_house_a', 493.0, 275.6, 62, {1: '#c9b08c', 2: '#5b6472'}), ('mn_house_b', 514.0, 331.6, 172, {}), ('mn_house_a', 527.6, 333.4, 186, {1: '#d9c9ab', 2: '#59647a'}), ('mn_house_b', 543.6, 331.6, 202, {2: '#66718a'}), ('mn_house_a', 502.4, 335.0, 150, {})): P(n, x, z, a, pal=pal or None)
+    P('mn_gate', 487.8, 303.6, 88, r=2); P('mn_gate', 552.8, 316.6, 51, r=2); S('gate_w', 491.6, 303.4, -90); S('gate_mine', 549.0, 313.6, 52)
+    st = P('standing', 517.6, 293.6, 12); t.at(st, 'stone', 0, 1.55, 180)
+    # 仕事のない鉱夫たちの火鉢
+    P('mn_brazier', 531.4, 318.4)
+    for i, (x, z, a) in enumerate(((528.4, 319.6, 112), (532.4, 321.6, 198), (534.2, 317.0, -66))): q = P('logseat', x, z, a); t.at(q, f'seat{i*2+1}', -.42, .10, 0); t.at(q, f'seat{i*2+2}', .42, .10, 0)
+    S('miner_boss', 528.6, 315.6, -30)
+    # 軌道と鉱石
+    RL = [(541.6, 301.6), (546.6, 306.0), (553.8, 314.8), (562.6, 323.2), (571.8, 330.4), (581.4, 337.6), (593.4, 345.85), (597.4, 348.2)]; track(t.s, [p for p in RL[:5]]+[(577, 334.2)]); t.busy += [(*f(*p), 1.2) for p in curve(RL, 2.)]
+    P('mn_cart', 549.9, 309.8, 40, y=G(549.9, 309.8)+.18); P('mn_cart2', 543.2, 303.0, 47, y=G(543.2, 303.0)+.18); P('mn_ore', 556.6, 306.2, 20); P('mn_ore', 571.0, 318.4, 0, sc=1.2)
+    for n, x, z, a in (('barrels', 517.2, 290.0, 20), ('crates', 535.4, 289.8, 0), ('woodpile', 499.4, 290.6, 90), ('woodpile', 497.2, 309.0, 90), ('woodpile', 522.4, 273.6, 0), ('cartload', 503.4, 296.6, 80), ('sacks', 534.0, 287.4, 0), ('barrel', 541.0, 287.0, 0), ('trough', 512.2, 308.6, 60), ('laundry', 505.6, 327.0, 60), ('crates', 556.4, 312.0, 0), ('barrels', 560.6, 303.4, 0), ('signpost', 541.6, 315.8, 0), ('signpost', 495.6, 299.4, 0), ('well', 522.6, 308.4, 20), ('bench', 512.6, 290.6, 0), ('rocks', 511.6, 324.6, 0), ('rocks', 549.6, 324.6, 40), ('rocks', 534.6, 340.6, 0), ('pots', 501.6, 314.6, 90), ('flowerbed', 499.0, 324.6, 84), ('haystack', 536.4, 270.4, 0)): P(n, x, z, a)
+    for x, z, a in ((499.6, 299.6, 0), (510.6, 298.2, 40), (526.6, 294.6, -30), (536.6, 300.6, -90), (524.6, 312.8, 180), (510.8, 310.6, 130), (502.6, 311.4, 60), (560.0, 322.8, 230)): P('lamppost', x, z, a)
+    P('pole_bed', 513.0, 291.6, 90); P('pole_bottle', 523.0, 290.8, 90); P('pole_hammer' if 'pole_hammer' in MESH else 'pole_gear', 539.4, 294.4, 20)
+    for L in ([(497.6, 323.6), (503.6, 325.6), (507.6, 323.0)], [(500.6, 311.8), (505.0, 310.8)], [(490.6, 299.0), (498.6, 298.4)], [(490.6, 308.4), (496.0, 307.6)], [(533.6, 275.4), (524.0, 277.2)], [(536.0, 327.2), (546.6, 325.0)], [(480.6, 281.0), (482.4, 292.0), (485.6, 298.8)], [(485.6, 308.6), (483.6, 318.6), (486.0, 328.0)], [(558.0, 284.0), (561.6, 276.6), (556.0, 268.0)]): t.fence('lowwall', [f(*p) for p in L])
+    for i, (x, z, a) in enumerate(((522.6, 291.2, 150), (505.8, 304.6, 70), (537.6, 309.2, -110), (514.2, 312.6, 40), (555.0, 303.8, 140), (531.0, 298.6, -60))): S(f'npc{i+1}', x, z, a)
+    M = [(478, 304.4), (490, 303.6), (503, 302.4), (517, 301.6), (533, 306), (546, 311.6), (558, 321), (571, 332.6), (583, 340)]; main = lane(M, 3.1); sq = disc(520, 301, 9.4, 1.); yard = union(rect(508.4, 290.6, 6, 3.2, 5), rect(528.4, 290.4, 5, 3.4, -6), lane([(533, 303), (543.6, 296.2)], 3.6), disc(531.4, 318.4, 4.2), lane([(529, 309), (531, 317)], 1.7), lane([(505, 304), (502.6, 318.6)], 1.6), rect(508.6, 295.6, 4, 4), rect(527, 295.6, 4, 4))
+    hole = lambda x, z: np.hypot(x-522.6, z-308.4) < 1.2 or np.hypot(x-517.6, z-293.6) < .8
+    flags(t.s, minus(union(sq, main, yard), lambda X, Z: 1.*(X > 556)), (484, 284, 560, 326), size=1.15, paint=Paint(ROC, '#a29b93', var=.10, hue=.03, us=.55), block=hole, seed=23, h=.05, fade=.9, low=.9)
+    t.road(*[(*f(*p), 3.5) for p in M]); t.road((*f(520, 301), 10)); [t.road(*[(*f(*p), w) for p in L]) for L, w in (([(504, 291), (513, 290.4)], 3.2), ([(524, 290.4), (533, 289.8)], 3.4), ([(533, 303), (543.6, 296.2)], 4.), ([(531.4, 318.4), (531.4, 318)], 4.8), ([(529, 309), (531, 317)], 1.9), ([(505, 304), (502.6, 318.6)], 1.9), ([(553, 306), (560, 308)], 4.4), ([(566, 300), (567, 304)], 5.))]
+    t.pads(k=.5); t.walk(*[f(*p) for p in M]); t.walk(f(517, 301), f(510, 292)); t.walk(f(520, 301), f(528, 292)); t.walk(f(533, 304), f(543, 296.6)); t.walk(f(529, 309), f(531, 316)); t.walk(f(505, 303), f(502.6, 318))
+    av = union(main, sq, yard, lane(RL, 2.4), disc(566, 304, 7), disc(502, 318, 4)); 
+    for k, x, z, sc in (('pine', 486.6, 286.6, 1.1), ('pine', 499.6, 257.6, 1.2), ('pine', 533.6, 262.6, 1.1), ('pine', 551.6, 270.6, 1.2), ('pine', 508.6, 340.6, 1.2), ('pine', 536.6, 338.6, 1.), ('pine', 487.6, 324.6, 1.1), ('birch', 510.4, 320.4, .9), ('pine', 556.6, 332.6, 1.1), ('pine', 484.6, 268.6, 1.2)): t.tree(k, *f(x, z), sc)
+    t.scatter(['pine', 'pine', 'birch'], 16, 34, 51, (.85, 1.3), 3., av); t.scatter(['rock', 'shrub', 'rock', 'bush'], 34, 14, 51, (.6, 1.2), .6, av); t.scatter(['tuft', 'fern', 'tuft'], 26, 13, 51, (.7, 1.1), .3, av); return t
+@site
+def minegate():
+    t = Loc('minegate', 592, 345, 17); f = lambda x, z: (x-592, z-345); P = lambda n, x, z, a=0., **k: t.put(n, *f(x, z), a, **k); Y = 76.72
+    q = P('mg_portal', 593.6, 345.9, -120.6, y=Y, r=11); t.marks(q, door='door', door_c='door_c'); t.at(q, 'npc1', -4.6, 4.6, 150)
+    track(t.s, [(577, 334.2), (585, 340.2), (594.6, 346.6), (600.4, 349.9)], y=lambda x, z: max(float(G(x, z)), Y+.02 if (x-593.6)*.861+(z-345.9)*.509 > -1.2 else 0))
+    c = P('mn_cart', 584.2, 339.7, 54, y=G(584.2, 339.7)+.2); P('mn_ore', 582.6, 347.6, 30); P('mn_ore', 591.0, 334.6, 70, sc=.8); P('mn_cart2', 588.6, 351.2, 20)
+    for n, x, z, a in (('barrels', 594.0, 338.4, 0), ('crates', 587.4, 347.8, 60), ('lamppost2', 581.0, 342.6, 60), ('lamppost', 588.6, 336.4, -120), ('signpost', 579.6, 333.6, 0), ('rocks', 578.4, 346.6, 0), ('woodpile', 584.6, 351.8, 60), ('bench', 589.6, 348.8, -120)): P(n, x, z, a)
+    t.road((*f(571, 332.6), 3.6), (*f(583, 340), 4.4), (*f(593, 345.6), 3.6)); t.road((*f(586, 344), 6.)); t.walk(f(571, 332.6), f(583, 340), f(591, 344.4)); av = union(lane([(571, 332.6), (583, 340), (594, 346)], 4), disc(586, 343, 6.5)); t.pads(k=.6)
+    t.scatter(['pine'], 5, 9, 16, (.8, 1.1), 2.5, av, sec=(150, 330)); t.scatter(['rock', 'shrub', 'tuft'], 14, 6, 16, (.6, 1.1), .5, av); return t
 
 def build(names=None):
     mods = sorted({fn.__module__ for fn, _ in MESH.values()}); ns = [n for n in MESH if n not in AS.LOCAL]; force = set(os.environ.get('ARCH_FORCE', '').split(',')); bake_all(ns, force)

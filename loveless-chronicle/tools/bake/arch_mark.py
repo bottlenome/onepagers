@@ -225,7 +225,7 @@ def tw_gate(b):
             b.wall(q*6.0, .4, 4.3, 1.0, 0, -1, 15)
         w, h = 3.5, 9.2; P = ogive(w, h, 6); n = len(P); V = np.concatenate([P, np.full((n, 1), -.55)], 1); b.emit(V, np.tile([0, 0, 1.], (n, 1)), P, [(0, i, i+1) for i in range(1, n-1)], INKP.dim(.6))
         Q = ogive(w+.5, h+.35, 6); q = lambda S_, z: np.concatenate([S_, np.full((n, 1), z)], 1); b.grid([q(P, -.6), q(P, .05), q(Q, .05), q(Q, -.6)], GOLD, flip=True, crease=30); b.grid([q(P*[.86, .93], -.50), q(P*[.95, .97], -.50)], Paint(NON, '#c9b0ff', slot=GLOW, em=.8, var=0), flip=True)
-        b.light(0, 3.4, 2.2, '#c9b0ff', 2.6, 13, 0, 0); b.wall(0, -.8, 2.2, .5, 0, -1, 12)
+        b.light(0, 3.4, 2.2, '#c9b0ff', 1.6, 13, 0, 0); b.wall(0, -.8, 2.2, .5, 0, -1, 12)
     for q in (-1, 1): b.on((q*11.6, 0, zf+15.5), quill, 11.5, -q*.16)
 def quill(b, H=11., lean=.1):
     """墨壺に立つ大きな羽根ペン"""

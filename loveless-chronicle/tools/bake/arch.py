@@ -341,7 +341,8 @@ class K:
         a, b, c, d = A(a), A(b), A(c), A(d); e = b-a; n = unit(np.cross(e, (d+c)/2-(a+b)/2)); x = unit(e if np.linalg.norm(e) > 1e-6 else c-d); y = np.cross(n, x); H = float(((c+d)/2-(a+b)/2) @ y); o = a
         L = lambda t: ((a-o) @ x)*(1-t/H) + ((d-o) @ x)*t/H; R = lambda t: ((b-o) @ x)*(1-t/H) + ((c-o) @ x)*t/H
         if s.lo: s.emit([a, b, c, d], [n]*4, [(L(0), 0), (R(0), 0), (R(H), H), (L(H), H)], [(0, 1, 2), (0, 2, 3)], paint.but(surf=TIL), var=.03); return
-        if deck: s.emit([a+n*.004, b+n*.004, c+n*.004, d+n*.004], [n]*4, [(L(0), 0), (R(0), 0), (R(H), H), (L(H), H)], [(0, 1, 2), (0, 2, 3)], paint.dim(.55), var=0)
+        if deck:                                                      # 瓦の下地。屋根のたわみに沿うように細かく割る
+            nu, nv = (6, 3) if not s.lo else (2, 1); u_, v_ = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); u_ = u_.ravel(); v_ = v_.ravel(); q = np.outer((1-u_)*(1-v_), a)+np.outer(u_*(1-v_), b)+np.outer(u_*v_, c)+np.outer((1-u_)*v_, d)-n*.012; k_ = np.arange(nu*(nv+1)).reshape(nu, nv+1)[:, :nv].ravel(); s.emit(q, [n]*len(q), np.stack([u_*np.linalg.norm(b-a), v_*H], 1), np.concatenate([np.stack([k_, k_+nv+1, k_+nv+2], 1), np.stack([k_, k_+nv+2, k_+1], 1)]), paint.dim(.55), var=0)
         rows = max(1, int(round(H/te))); te = H/rows; T = []
         for j in range(rows):
             t0 = j*te; t1 = min(H, t0+te*1.22); tm = t0+te*.4; l, r = L(tm), R(tm); W = r-l
@@ -662,7 +663,7 @@ ICON = {
 }
 
 # ---------- 書き出し ----------
-def write(path, meshes, extra=None):
+def write(path, meshes, extra=None, coarse=False):
     """docs/design.md の .bin 形式。nrm.w に夜の灯り、uv は 1/1024 枚単位、lit は焼き込んだ光(平方根、上限4)。
     gzip がよく効くように enc=1 の並べ替えをする: 同じ桁どうしを集め(pos・nrm・col・uv・lit)、pos・uv・idx は一つ前との差で置く。読む側は site.js の parseBin"""
     head = {'enc': 1, 'meshes': {}, 'skels': {}, **(extra or {})}; body = bytearray()
@@ -671,9 +672,10 @@ def write(path, meshes, extra=None):
     for k, m in meshes.items():
         P, F = m['P'], np.asarray(m['F'])
         if not len(F): continue
-        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor(.0018/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
-        nr = np.concatenate([qz(m['N'], 127, 4), np.round(np.clip(m['G'], 0, 1)[:, None]*127/4)*4], 1).clip(-127, 127).astype(np.int8)
-        col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/3)*3).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = (np.round(np.clip(m['U'], -31.9, 31.9)*1024/4)*4).astype(np.int16)
+        lo, hi = P.min(0), P.max(0); sp = np.maximum(hi-lo, 1e-6); st = np.maximum(1, np.floor((.03 if coarse else .0018)/(sp/65534))); q = np.round(np.round(((P-lo)/sp*2-1)*32767/st)*st).clip(-32767, 32767).astype(np.int16); qz = lambda a, n, g: (np.round(np.clip(a, -1, 1)*n/g)*g)
+        gn, gc, gu = (15, 9, 128) if coarse else (4, 3, 4)            # 遠景は粗く丸めて小さくする
+        nr = np.concatenate([qz(m['N'], 127, gn), np.round(np.clip(m['G'], 0, 1)[:, None]*127/gn)*gn], 1).clip(-127, 127).astype(np.int8)
+        col = (np.round(np.clip(np.concatenate([m['C'], m['A'][:, None]], 1), 0, 1)*255/gc)*gc).clip(0, 255).astype(np.uint8); mat = np.round(np.clip(m['M'], 0, 255)).astype(np.uint8); uv = (np.round(np.clip(m['U'], -31.9, 31.9)*1024/gu)*gu).clip(-32767, 32767).astype(np.int16)
         key = np.concatenate([q.view(np.uint8).reshape(len(P), -1), nr.view(np.uint8), col, mat, np.ascontiguousarray(uv).view(np.uint8).reshape(len(P), -1)], 1); lit = None
         if m.get('L') is not None: lit = np.round(np.sqrt(np.clip(m['L']/4., 0, 1))*255/2)*2; lit = np.concatenate([lit, np.zeros((len(P), 1))], 1).clip(0, 255).astype(np.uint8); key = np.concatenate([key, lit], 1)
         _, first, inv = np.unique(np.ascontiguousarray(key).view([('', key.dtype)]*key.shape[1]).ravel(), return_index=True, return_inverse=True); order = np.argsort(first); rank = np.empty(len(first), int); rank[order] = np.arange(len(first)); first = first[order]; F = rank[inv.ravel()][F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]

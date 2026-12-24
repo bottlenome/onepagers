@@ -291,3 +291,8 @@ def _(b):
 
 from arch_site import MESH
 for _n in ('barrel', 'barrels', 'crate', 'crates', 'sacks', 'pots', 'bench', 'benchback', 'tableset', 'roundtable', 'stool', 'flowerbed', 'trough', 'logseat', 'campfire', 'rocks'): MESH[_n][1]['lo'] = False
+
+@mesh('mn_brazier', rays=30)
+def _(b):
+    """鉄籠の火"""
+    [b.beam((.42*np.cos(a), -.05, .42*np.sin(a)), (.22*np.cos(a), .75, .22*np.sin(a)), .05, .05, IRON, r=0) for a in (0, TAU/3, 2*TAU/3)]; b.lathe([(.22, .42), (.40, .55), (.46, .85), (.40, .85), (.30, .6), (0, .55)], IRON, seg=10); [b.beam((-.3*np.cos(a), .72, -.3*np.sin(a)), (.3*np.cos(a), .78, .3*np.sin(a)), .11, .11, Paint(BAR, '#5a3f30'), r=0) for a in (0, 1.1, 2.2)]; fire(b, 0, .70, 0, 1.15, 7); b.light(0, 1.4, 0, '#ff9a48', 2.8, 12, 1, 0); b.post(0, 0, .5, 0, 1)

@@ -132,7 +132,7 @@ def write_sites(names=None):
             b, l, _ = get(n, 2)
         if b: far[n+'__far'] = b
         if l and o['leaf_lo']: far[n+'__far_leaf'] = l
-    print('far.bin', write(os.path.join(OUT, 'far.bin'), far)//1024, 'KB', sum(len(d['F']) for d in far.values()), '面')
+    print('far.bin', write(os.path.join(OUT, 'far.bin'), far, coarse=True)//1024, 'KB', sum(len(d['F']) for d in far.values()), '面')
     for k, s in SITES.items():
         if names is not None and k not in names: continue
         out = {}

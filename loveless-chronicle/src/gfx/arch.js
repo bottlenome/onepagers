@@ -39,8 +39,14 @@ varying vec3 vL;
 // 遠くの目印は霧をうすくして、どこからでも形が読めるように
 vec3 finishFar(vec3 col, vec3 wp, vec3 n, vec3 v){ float b=blankAmt(wp); if(b>.002) col=mix(col,toPaper(col,wp,n,v),smoothstep(.18,.8,b)); return applyFog(col,mix(uCam,wp,.52)); }
 float flick(vec3 p){ float t=uTime*1.7+dot(floor(p*.5),vec3(3.1,1.7,5.3)); return .84+.10*sin(t*5.1)+.07*sin(t*8.7+1.3)+.05*sin(t*13.1); }
+#ifdef MIRROR
+uniform vec4 uMir;
+#endif
 void main(){
   if(uPass>.5) return;
+  #ifdef MIRROR
+    if(vW.y>uMir.w) discard;
+  #endif
   int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5); float em=vM.y, gloss=vM.z; vec3 n=normalize(vN), v=uCam-vW; float dist=length(v); v/=dist; float ao=vC.a; vec3 base=lin(vC.rgb);
   vec3 dpx=dFdx(vW),dpy=dFdy(vW),dnx=dFdx(n),dny=dFdy(n); vec2 ux=dFdx(vUv),uy=dFdy(vUv); float near=smoothstep(70.,14.,dist);
   vec4 s=texture(uSurf,vec3(vUv,float(layer))); vec3 bn=n; vec4 w1=texture(uNoise,vW.xz*.043+vW.y*.061), w2=texture(uNoise,vW.xz*.31+vW.y*vec2(.23,.29));
@@ -90,6 +96,9 @@ void main(){
   else if(slot==12){ c+=base*em*(2.6+.35*sin(uTime*1.3+dot(vW,vec3(.31,.17,.23)))); }
   else if(em>0.&&slot!=11) c+=base*em*2.;
   if(slot==15) c=toPaper(c,vW,bn,v)*mix(.55,1.,ao);
+  #ifdef MIRROR
+    c*=uMir.rgb;
+  #endif
   #ifdef FAR
     gl_FragColor=vec4(finishFar(c,vW,bn,v),1.);
   #else
@@ -102,6 +111,12 @@ const cache = new Map();
 export function archMaterial(kind = 'out') {
   if (cache.has(kind)) return cache.get(kind); const d = kind === 'in' ? { INTERIOR: 1, SPEC: 'vec3(0.)' } : { ...(kind === 'far' ? { FAR: 1 } : {}), SPEC: 'sunC*pow(nh,260.)*1.4' };
   const m = new THREE.ShaderMaterial({ defines: defs(d), uniforms: uniforms(own()), vertexShader: HEAD + VERT, fragmentShader: COMMON + SURF + FRAG }); cache.set(kind, m); return m;
+}
+
+// 湖に映る逆さの世界。水面より上へはみ出した所は捨てる
+export function mirrorMaterial(y = 0, tint = '#8090b8') {
+  const k = 'mir'; let m = cache.get(k); if (!m) { m = new THREE.ShaderMaterial({ defines: defs({ INTERIOR: 1, MIRROR: 1, SPEC: 'vec3(0.)' }), uniforms: uniforms({ ...own(), uMir: { value: new THREE.Vector4() } }), vertexShader: HEAD + VERT, fragmentShader: COMMON + SURF + FRAG }); cache.set(k, m); }
+  const c = new THREE.Color(tint); m.uniforms.uMir.value.set(c.r, c.g, c.b, y); return m;
 }
 
 // ---------- 葉や花の貼り絵(アトラス 4×2) ----------  R:濃淡 G:花びらの部分
@@ -181,6 +196,15 @@ export function shaftMaterial(kind = 'in') {
     #endif
     gl_FragColor=vec4(lin(vC.rgb)*a*1.35,1.); }` });
   cache.set(key, m); return m;
+}
+// ---------- 内部の湖(下に置いた映り込みの世界を透かす水面) ----------
+export function lakeMaterial() {
+  if (cache.has('lake')) return cache.get('lake');
+  const m = new THREE.ShaderMaterial({ defines: defs({ INTERIOR: 1 }), transparent: true, depthWrite: false, uniforms: uniforms(own()),
+    vertexShader: HEAD + `attribute vec4 aCol,aLit; varying vec3 vW,vL; varying vec4 vC; void main(){ vec4 wp=modelMatrix*vec4(position,1.); vW=wp.xyz; vC=aCol; vL=aLit.rgb*aLit.rgb*4.; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: COMMON + `varying vec3 vW,vL; varying vec4 vC; uniform vec3 uAirUp; void main(){ if(uPass>.5) discard; vec3 v=uCam-vW; float d=length(v); v/=d; vec2 a=texture(uNoise,vW.xz*.07+uTime*vec2(.010,.007)).rg-.5, b=texture(uNoise,vW.xz*.23-uTime*vec2(.013,-.010)).rg-.5; vec3 n=normalize(vec3((a.x+b.x*.7)*.30,1.,(a.y+b.y*.7)*.30)); float fr=.08+.92*pow(1.-sat(dot(n,v)),2.6); vec3 base=lin(vC.rgb);
+      vec3 c=base*(vL*1.2+uAirUp*1.4)+pointLights(vW,n,.4)*base*.5; float ln=texture(uNoise,vec2(vW.x*.10+a.x*.8,vW.z*.34)+uTime*.012).g; float hi=smoothstep(.60,.72,ln+b.x*.35); c+=hi*(vL*.55+uAirUp*.7)*(.25+.75*fr); float al=mix(.90,.26,fr); al=max(al,hi*.35); gl_FragColor=vec4(finish(c,vW,n,v),al); }` });
+  cache.set('lake', m); return m;
 }
 // 煙突の煙: 根もとの位置だけを渡せば、時刻で立ちのぼる
 export function makeSmoke(points) {

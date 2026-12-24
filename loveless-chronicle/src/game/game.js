@@ -72,7 +72,7 @@ export class Game extends Bus {
   // ---- 毎フレーム ----
   tick(rdt) {
     rdt = Math.min(rdt, .1); const n = Math.max(1, Math.ceil(rdt / .034)), dt = rdt / n; this.real += rdt; if (this.realT) for (let i = 0; i < this.realT.length; i++) if ((this.realT[i][0] -= rdt) <= 0) this.realT.splice(i--, 1)[0][1]();
-    this.input.frame(rdt, this.battle.on); if (this.paused) { this.cam.update(0, rdt); return; } let k = 1; if (this.slowT > 0) { this.slowT -= rdt; k = this.slowT <= 0 ? 1 : this.slowT < .15 ? lerp(1, this.slowK, this.slowT / .15) : this.slowK; } this.ts = k;
+    this.input.frame(rdt, this.battle.on); if (this.paused) { this.menuTick?.(rdt); this.cam.update(0, rdt); this.audio?.update?.(rdt, this.cam.pos, this.cam.yaw); return; } let k = 1; if (this.slowT > 0) { this.slowT -= rdt; k = this.slowT <= 0 ? 1 : this.slowT < .15 ? lerp(1, this.slowK, this.slowT / .15) : this.slowK; } this.ts = k;
     const h = this.hero; for (let s = 0; s < n; s++) {
       const w = dt * k; this.time += w; this.director?.update(w); if (h) { this.floorY = h.pos.y; h.update(this.slowAll ? w : dt * Math.max(k, this.slowT > 0 ? .9 : 1)); h.lookPoint.set(h.pos.x, h.pos.y + 1.6, h.pos.z); }
       for (const a of this.allies) { this.floorY = a.pos.y; a.update(w); } for (let i = 0; i < this.foes.length; i++) { const f = this.foes[i]; this.floorY = f.pos.y; f.update(w); if (f.gone) i--; } for (const a of this.npcs) { this.floorY = a.pos.y; a.update(w); } this.shots.update(w); this.updDanger(w); this.timers(w); this.updBattle(w); this.systems?.(w);

@@ -110,3 +110,30 @@ def bake_glow(site):
         for x, y, z, k, rg in L:
             d = P-[x, y, z]; l2 = (d*d).sum(1); a = np.clip(1-l2/(rg*rg), 0, 1)**2; nl = np.clip(((-d*body['N']).sum(1)/np.sqrt(l2+1e-4)+.25)/1.25, 0, 1); g += k*a*nl/(1+l2*.08)
         body['G'] = np.clip(g*.62, 0, 1)
+
+def ground(site, name, pts, fn, cell=CELL, lo=False, rays=0, seed=5, flat=1):
+    """地面の起伏に合わせて作る形。pts=中心線 [(x,z),…]。fn(b, 区間の点列) は世界座標で描く。40m の区画に分ける"""
+    P = A(pts); out = {}
+    for i in range(len(P)-1): m = (P[i]+P[i+1])/2; out.setdefault((int(np.floor(m[0]/cell)), int(np.floor(m[1]/cell))), []).append((P[i], P[i+1]))
+    for (i, j), L in out.items():
+        ox, oz = (i+.5)*cell, (j+.5)*cell; oy = G(ox, oz); r = []
+        for lod in ((0, 1) if lo else (0,)):
+            b = K(seed+i*7+j, lo=lod); b.M = np.eye(4); b.M[:3, 3] = (-ox, -oy, -oz); fn(b, L); r.append(b.pack(rays=rays)[0])
+        n = f'{site.id}_{name}{i}_{j}'; LOCAL[n] = (r[0], r[1] if lo else None); MESH[n] = (_none, dict(seed=0, pal={}, warp=None, rays=0, lm=0, lo=lo, aod=1, leaf_lo=False, meta={}, flat=flat)); site.place.append(dict(m=n, p=[r3(ox), r3(oy), r3(oz)], r=0))
+def curve(pts, step=1.):
+    """なめらかな曲線にして等間隔に刻む"""
+    P = A(pts); Q = [P[0]]
+    for i in range(len(P)-1):
+        p0, p1, p2, p3 = P[max(0, i-1)], P[i], P[i+1], P[min(len(P)-1, i+2)]; n = 12
+        for k in range(1, n+1): t = k/n; Q.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3))
+    Q = A(Q); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); n = max(1, int(round(s[-1]/step))); u = np.linspace(0, s[-1], n+1); return np.stack([np.interp(u, s, Q[:, k]) for k in range(Q.shape[1])], 1)
+def track(site, pts, gauge=.84, name='rail', y=None):
+    """トロッコの軌道"""
+    from arch import DARKWOOD, IRON, TIMB
+    H = y or (lambda x, z: float(G(x, z)))
+    def fn(b, L):
+        for a, c in L:
+            m = (a+c)/2; d = unit(c-a); n = A([d[1], -d[0]]); w = gauge/2; ya, yc = [max(H(*(p+n*w)), H(*(p-n*w)), H(*p)) for p in (a, c)]; ym = (ya+yc)/2
+            b.beam((m[0]-n[0]*(w+.28), ym+.02, m[1]-n[1]*(w+.28)), (m[0]+n[0]*(w+.28), ym+.02, m[1]+n[1]*(w+.28)), .20, .13, TIMB.dim(b.u(.8, 1.05)), r=0, skip='y-')
+            for q in (-1, 1): b.beam((*(a+n*w*q)[:1], ya+.13, (a+n*w*q)[1]), (*(c+n*w*q)[:1], yc+.13, (c+n*w*q)[1]), .06, .10, IRON, r=0, skip='y-')
+    ground(site, name, curve(pts, .62), fn)

@@ -1,8 +1,8 @@
 // 町(屋外)と内部(ダンジョン・玉座の間)の読み込み、配置、遠近の切替、当たり判定
 import * as THREE from 'three';
 import { U } from '../gfx/env.js';
-import { ARCH, archMaterial, leafMaterial, shaftMaterial, makeSmoke } from '../gfx/arch.js';
-import { fetchGz, sat, sstep, lerp } from '../core/util.js';
+import { ARCH, archMaterial, leafMaterial, shaftMaterial, lakeMaterial, mirrorMaterial, makeSmoke } from '../gfx/arch.js';
+import { fetchGz, sat, sstep, lerp, clamp } from '../core/util.js';
 
 export const SITE_BASE = 'assets/world/sites/';
 const CELL = 40, LOAD = 230, DROP = 420, STEP = .45, BODY = 1.6;
@@ -176,12 +176,14 @@ export class Interior {
   }
   build(M) {
     this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.chunks = [];
-    for (const k in M) { const m = M[k], t = k.startsWith('shaft') ? 2 : k.endsWith('_leaf') ? 1 : 0, me = new THREE.Mesh(asGeo(m), t === 2 ? shaftMaterial() : t ? leafMaterial('in') : archMaterial('in')); me.matrixAutoUpdate = false; me.renderOrder = t === 2 ? 65 : 3 + t; this.group.add(me); this.chunks.push(me); }
+    const pv = this.json.pvs; for (const k in M) { const m = M[k], t = k.startsWith('shaft') ? 2 : k.startsWith('lake') ? 3 : k.endsWith('_leaf') ? 1 : 0, me = new THREE.Mesh(asGeo(m), t === 2 ? shaftMaterial() : t === 3 ? lakeMaterial() : t ? leafMaterial('in') : archMaterial('in')); me.matrixAutoUpdate = false; me.renderOrder = t > 1 ? 63 + t : 3 + t; me.userData.pv = pv && t !== 2 ? pv.n.indexOf(/^(m\d|m-|lake)/.test(k) ? 'lake' : k.split('_')[0]) : -1; this.group.add(me); this.chunks.push(me); }
+    // 湖: まわりの景色を上下に返した写しを、水面の下に置く(形は共有)
+    const L = this.json.lake; if (L) { const mm = mirrorMaterial(L.y, L.tint), q = new THREE.Vector3(); for (const m of [...this.chunks]) { if (m.material !== archMaterial('in')) continue; m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere, [x0, z0, x1, z1] = L.box; q.set(clamp(s.center.x, x0, x1), s.center.y, clamp(s.center.z, z0, z1)); if (q.distanceTo(s.center) > s.radius * .6) continue; const me = new THREE.Mesh(m.geometry, mm); me.matrixAutoUpdate = false; me.matrix.makeScale(1, -1, 1).setPosition(0, 2 * L.y, 0); me.renderOrder = 5; me.userData.pv = pv ? pv.n.indexOf('lake') : -1; this.group.add(me); this.chunks.push(me); } }
     this.group.updateMatrixWorld(true);
   }
   // 内部の空気と光を共有の uniform に入れる。Env.indoor に渡して使う: env.indoor = u => inn.lightEnv(u)
   lightEnv(u = U) {
-    const a = this.air, L = (h, k = 1) => rgb(h || '#808080').map(v => lin(v) * k), up = L(a.up, a.amb ?? 1), dn = L(a.dn || a.up, (a.amb ?? 1) * .6), fog = L(a.fog || '#101018'), set = (q, c) => q.value.set(c[0], c[1], c[2]);
+    const a = this.now || this.air, L = (h, k = 1) => rgb(h || '#808080').map(v => lin(v) * k), up = L(a.up, a.amb ?? 1), dn = L(a.dn || a.up, (a.amb ?? 1) * .6), fog = L(a.fog || '#101018'), set = (q, c) => q.value.set(c[0], c[1], c[2]);
     set(u.uAmbSky, up.map(v => v * (a.body ?? 1.5))); set(u.uAmbGnd, dn.map(v => v * (a.body ?? 1.5))); set(ARCH.uAirUp, up); set(ARCH.uAirDn, dn); set(u.uSunCol, L(a.key || '#ffffff', a.keyk ?? .5)); u.uSunDir.value.set(...(a.keyd || [.28, .93, .22])).normalize(); u.uShadowP.value.y = a.shadow ?? .8;
     set(u.uZenith, L(a.sky || a.fog || '#101018')); set(u.uHorizon, fog); u.uSunGlow.value.set(0, 0, 0); u.uFogTint.value.set(1, 1, 1); u.uFog.value.set(a.d ?? .012, 0, 0, a.max ?? .9); u.uWet.value = 0; u.uStars.value = a.stars ?? 0; ARCH.uNight.value = 1;
   }
@@ -196,6 +198,11 @@ export class Interior {
   escape(x, z) { for (let r = .5; r < 12; r += .5) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * .3927) * r, Z = z + Math.sin(a * .3927) * r; if (this.dist(X, Z) > .3) return [X, Z]; } return null; }
   ray(a, b, r = .15) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(2, Math.ceil(L / .18)); for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; if (this.dist(x, z) < r || y < this.floor(x, z) + r || y > this.ceil(x, z) - r) return Math.max(0, (i - 1) / n); } return 1; }
   lights(pos, n = 8) { return this.lamp.near(pos, n, 1); }
-  update(cam) { const R = this.air.far || 140; for (const m of this.chunks || []) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam) - s.radius < R; } }
+  // 見える区画だけを出し(json.pvs は前もって調べた表)、場所ごとの空気(json.zones)をなめらかに混ぜる
+  update(cam) {
+    const R = this.air.far || 140, p = this.json.pvs; let set = null; if (p) { const i = Math.floor((cam.x - p.x0) / p.c), j = Math.floor((cam.z - p.z0) / p.c); if (i >= 0 && j >= 0 && i < p.w && j < p.h) set = (p.sets ??= p.m.map(m => new Set(m)))[p.i[j * p.w + i]]; }
+    for (const m of this.chunks || []) { const s = m.geometry.boundingSphere, q = m.userData.pv; m.visible = Math.hypot(s.center.x - cam.x, s.center.z - cam.z) - s.radius < R && (!set || q < 0 || set.has(q)); }
+    const Z = this.json.zones; if (Z) { let w0 = 1; const W = []; for (const z of Z) { const k = clamp(1 - (Math.hypot(cam.x - z.x, cam.z - z.z) - z.r) / (z.f || 8), 0, 1), w = k * k * (3 - 2 * k); if (w > 0) { W.push([w, z.air]); w0 *= 1 - w; } } if (!W.length) this.now = this.air; else { const t = W.reduce((a, w) => a + w[0], 0), a = this.now = { ...this.air }, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); for (const k in a) { const v = this.air[k]; let s = null; const add = (x, w) => { x = typeof x === 'string' ? hex(x) : Array.isArray(x) ? x : [x]; s = s ? s.map((q, i) => q + x[i] * w) : x.map(q => q * w); }; add(v, w0); for (const [w, z] of W) add(z[k] ?? v, w / t * (1 - w0)); a[k] = typeof v === 'string' ? '#' + s.map(q => Math.round(clamp(q, 0, 255)).toString(16).padStart(2, '0')).join('') : Array.isArray(v) ? s : s[0]; } } }
+  }
   dispose() { this.group?.traverse(o => o.geometry?.dispose()); this.group?.removeFromParent(); }
 }

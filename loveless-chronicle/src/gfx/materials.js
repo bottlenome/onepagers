@@ -58,7 +58,7 @@ void main(){
 
 const FRAG = /* glsl */`
 varying vec3 vW,vN,vO,vR; varying vec4 vC; flat varying vec4 vM;
-uniform vec3 uPal[9]; uniform vec4 uFlash; uniform float uDiss, uToon, uScale, uAlpha; uniform vec4 uGhost; uniform vec3 uUp;
+uniform float uKeep; uniform vec3 uPal[9]; uniform vec4 uFlash; uniform float uDiss, uToon, uScale, uAlpha; uniform vec4 uGhost; uniform vec3 uUp;
 #ifdef FACE
 ${FACE}
 #endif
@@ -71,7 +71,7 @@ void main(){
   int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5); float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW);
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   #ifdef OUTLINE
-    vec3 oc=base*.14+vec3(.012,.009,.02); oc*=lum(uAmbSky)*1.3+lum(uSunCol)*.18; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(finish(oc,vW,n,v),1.); return;
+    vec3 oc=base*.14+vec3(.012,.009,.02); oc*=lum(uAmbSky)*1.3+lum(uSunCol)*.18; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
   #endif
   float ao=vC.a; float isFace=0.,hl=0.; vec3 nG=n;
   #ifdef FACE
@@ -92,7 +92,7 @@ void main(){
   c+=base*em*3.2; if(isFace>.5) c=mix(c,vec3(1.35)*(L*.55+.25),hl*.9);
   c=mix(c,uFlash.rgb,uFlash.a); if(uGhost.a>0.){ vec3 g=uGhost.rgb*(.35+1.5*pow(1.-nv,1.7))+c*.18; c=mix(c,g,uGhost.a); }
   if(uDiss>0.) c=mix(vec3(.02,.015,.035),c,smoothstep(0.,.10,dz)*(1.-uDiss*.6));
-  gl_FragColor=vec4(finish(c,vW,n,v),1.);
+  gl_FragColor=vec4(uKeep>.5?applyFog(c,vW):finish(c,vW,n,v),1.);
 }`;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V4 = (x, y, z, w) => new THREE.Vector4(x, y, z, w);
@@ -102,7 +102,7 @@ const DEF = { main: '#8a8f9c', sub: '#5a5f6e', trim: '#d9b36a', hair: '#5a4334',
 
 export class Look {      // 1体ぶんの見た目(uniform のあつまり)
   constructor(pal = {}, o = {}) {
-    const p = { ...DEF, ...pal }; this.u = { uPal: { value: SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1)) }, uFlash: { value: V4(0, 0, 0, 0) }, uDiss: { value: 0 }, uToon: { value: o.toon ?? 1 }, uScale: { value: o.scale ?? 1 }, uAlpha: { value: 1 }, uGhost: { value: V4(0, 0, 0, 0) }, uUp: { value: V3(0, 1, 0) }, uOut: { value: o.outline ?? .0024 }, uSquash: { value: V4(0, 0, 0, 0) },
+    const p = { ...DEF, ...pal }; this.u = { uPal: { value: SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1)) }, uFlash: { value: V4(0, 0, 0, 0) }, uDiss: { value: 0 }, uKeep: { value: 0 }, uToon: { value: o.toon ?? 1 }, uScale: { value: o.scale ?? 1 }, uAlpha: { value: 1 }, uGhost: { value: V4(0, 0, 0, 0) }, uUp: { value: V3(0, 1, 0) }, uOut: { value: o.outline ?? .0024 }, uSquash: { value: V4(0, 0, 0, 0) },
       uFaceC: { value: V3(0, 0, 0) }, uEyeO: { value: V4(1, 1, 0, 0) }, uEyeS: { value: V4(.0235, .0265, .10, 0) }, uBrow: { value: V4(0, -.06, 1, .0021) }, uMouth: { value: V4(.0150, .4, 0, 0) }, uFaceX: { value: V4(.35, 0, 0, 0) }, uIris: { value: [hex('#2f4a7c'), hex('#7fb4e6')] }, uLine: { value: hex('#2a1f24') } };
     this.o = o;
   }

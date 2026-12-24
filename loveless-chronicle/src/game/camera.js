@@ -12,7 +12,7 @@ export class Cam {
   cut(s) { this.from.p.copy(this.pos); this.from.l.copy(this.look); this.from.f = this.c.fov; this.shot = s; this.shotT = 0; }
   release(t = .8) { if (!this.shot) return; this.from.p.copy(this.pos); this.from.l.copy(this.look); this.from.f = this.c.fov; this.shot = null; this.blend = t; this.blendT = t; }
   update(dt, rdt) {
-    const g = this.g, h = g.hero, I = g.input, W = g.world; this.t += rdt; const aspect = this.c.aspect; let fov = this.fov, px, look = T;
+    const g = this.g, h = g.hero, I = g.input, W = g.world; this.t += rdt; if (!this.shot) { const D = g.eng.pipe.p.dof; if (D.x > 0) D.x = Math.max(0, D.x - rdt * 1.6); } const aspect = this.c.aspect; let fov = this.fov, px, look = T;
     if (this.shot) {
       const s = this.shot; this.shotT += rdt; s.tick?.(s, this.shotT, rdt); const k = s.t ? sat(this.shotT / s.t) : 1, e = k * k * (3 - 2 * k); P.copy(s.pos); T.copy(s.look); if (s.sway) { P.x += Math.sin(this.t * .5) * s.sway; P.y += Math.sin(this.t * .37 + 1) * s.sway * .6; } this.pos.lerpVectors(this.from.p, P, e); this.look.lerpVectors(this.from.l, T, e); fov = lerp(this.from.f, s.fov || 38, e);
     } else if (h) {
