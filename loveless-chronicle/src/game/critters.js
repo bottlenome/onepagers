@@ -19,6 +19,7 @@ export class Critter extends Actor {
   go(x, z, mood = 'walk', T = 14) { this.goal = [x, z]; this.mood = mood; this.T = T; this.stuck = 0; if (this.doing) this.do(null, T); }
   next() {
     const H = this.H, K = this.K, p = this.pos, far = hyp(p.x - H.x, p.z - H.z); this.mood = 'stay';
+    if (this.g.director?.S?.on) { const [n, a, b] = some(K.day); return this.do(n, rand(a, b)); }      // 場面のあいだは、歩きださない
     if (far > H.R + .6 || (!asleep(this.g) && Math.random() < .4)) for (let i = 0; i < 10; i++) { const a = rand(0, TAU), home = far > H.R, d = home ? Math.sqrt(Math.random()) * H.R * .7 : rand(.5, 1) * K.step, x = (home ? H.x : p.x) + Math.sin(a) * d, z = (home ? H.z : p.z) + Math.cos(a) * d; if (hyp(x - H.x, z - H.z) < H.R && hyp(x - p.x, z - p.z) > .5 && fits(this.g.world, x, z, p.y, this.r)) { this.haste = far > H.R + 3 ? 2.6 : 1; return this.go(x, z, 'walk', hyp(x - p.x, z - p.z) / (K.walk * this.haste) + 3); } }
     if (asleep(this.g) && K.night) return this.do(K.night, rand(20, 50)); const [n, a, b] = some(K.day); this.do(n, rand(a, b));
   }
@@ -55,7 +56,7 @@ export class Critter extends Actor {
   friend(dt, h, d, v, fight) {
     const p = this.pos;
     if (this.mood === 'pet') { if (!this.nap) this.faceTo = this.to(h) + .5; if (this.T <= 0 || h.move?.act !== 'pet') { this.mood = 'stay'; this.met = 1; if (this.nap) this.T = rand(8, 20); else this.do('sit', rand(4, 9)); } return true; }
-    this.still = v < .3 && !fight && d < 7 ? this.still + dt : 0;
+    this.still = v < .3 && !fight && d < 7 && !this.g.director?.S?.on ? this.still + dt : 0;
     if (this.mood === 'stay' && this.doing !== 'sleep' && this.still > (this.met ? .6 : 2.4) && d > 1.15 && d < (this.met ? 7 : 4.5)) { const k = .86 / d; this.go(h.pos.x + (p.x - h.pos.x) * k, h.pos.z + (p.z - h.pos.z) * k, 'come', d / this.K.walk + 2); return true; }
     if (this.mood === 'come') { if (d < 1.05 || this.T <= 0 || this.stuck > .8 || v > 1) { this.mood = 'stay'; this.do('taunt', 1.3); if (d < 2) this.g.sfx('meow', p, .5); this.after = 'sit'; return true; } this.stuck = this.hitWall ? this.stuck + dt : 0; this.goal = [h.pos.x, h.pos.z]; const dx = h.pos.x - p.x, dz = h.pos.z - p.z; this.wantX = dx / d * this.K.walk * 1.5; this.wantZ = dz / d * this.K.walk * 1.5; return true; }
     if (this.after && this.T <= 0) { this.do(this.after, rand(6, 12)); this.after = null; return true; } if (this.mood === 'stay' && d < 2.2 && this.doing === 'sit') this.faceTo = this.to(h); return false;
@@ -87,7 +88,16 @@ export class Critters {
   update(dt) {
     const g = this.g, W = g.world, D = this.D, h = g.hero; if (!h || !D.st) return; if ((this.t -= dt) <= 0) { this.t = .5; this.stream(); }
     for (let i = 0; i < this.L.length; i++) { const a = this.L[i]; if (a.gone) { this.L.splice(i--, 1); continue; } g.floorY = a.pos.y; a.update(dt); }
+    this.manners();
     for (const H of this.H) if (H.L) for (let i = 0; i < H.L.length; i++) for (let j = i + 1; j < H.L.length; j++) { const a = H.L[i], b = H.L[j]; if (a.wing || b.wing || !a.mood || !b.mood) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, l = hyp(dx, dz) || .01, k = (a.r + b.r) * 1.15 - l; if (k > 0) { const s = k * Math.min(1, dt * 5) / l * .5; W.move(a.pos, a.r, -dx * s, -dz * s); W.move(b.pos, b.r, dx * s, dz * s); } }
+  }
+  // 場面の行儀: 画の手前をふさぐ子と、人に重なっている子は、その画のあいだだけ隠れる。画が変わるたびに見なおす
+  manners() {
+    const g = this.g, s = this.D.S?.on ? g.cam.shot : null; if (s === this.sh0 && !this.fresh) return; this.sh0 = s; this.fresh = 0; const C = s?.pos, L = s?.look;
+    for (const a of this.L) {
+      const w = a.wing || a, p = w.pos; let bad = false; if (s) { const vx = L.x - C.x, vz = L.z - C.z, t = ((p.x - C.x) * vx + (p.z - C.z) * vz) / (vx * vx + vz * vz + .01), y = C.y + (L.y - C.y) * t, d = Math.hypot(Math.max(0, hyp(p.x - C.x - vx * t, p.z - C.z - vz * t) - w.r), y - clamp(y, p.y, p.y + (w.h || .5))); bad = t > -.1 && t < 1.05 && d < .15 + .2 * t * hyp(vx, vz) || !a.wing && [...g.party, ...g.npcs].some(q => !q.gone && hyp(q.pos.x - p.x, q.pos.z - p.z) < w.r + .2); }
+      if (bad !== !!w.hid) { w.hid = bad; w.body.group.visible = !bad; }
+    }
   }
   // 群れのいる所。猫は町の印から
   locate(H) { const W = this.g.world; if (H.y !== undefined) return true; if (H.cat) { const q = W.sites?.ready && W.spot(H.site, H.at); if (!q || q.miss) return false; const s = Math.sin(q.yaw), c = Math.cos(q.yaw); H.x = q.x + s * H.f + c * H.r; H.z = q.z + c * H.f - s * H.r; H.y = W.floor(H.x, H.z, q.y + 1); return true; } H.y = W.floor(H.x, H.z); return true; }
@@ -98,7 +108,7 @@ export class Critters {
   async make(H) {
     const g = this.g, W = g.world, o = H.o || {}, q = {}; H.on = q; H.L = []; await beasts.need([LIFE[H.kind].fly || H.kind]); if (H.on !== q) return; const n = this.near < 60 ? Math.ceil(H.n * .6) : H.n;
     if (o.air) { for (let i = 0; i < n; i++) { const r = o.air[1] * rand(.6, 1.2), a = rand(0, TAU), y = Math.max(H.y, 0) + o.air[0] + rand(-3, 4), w = new Wing(g, H.x + Math.sin(a) * r, y, H.z + Math.cos(a) * r, { x: H.x + rand(-6, 6), y, z: H.z + rand(-6, 6), r, dir: i % 3 ? 1 : -1 }); H.L.push(w); this.L.push(w); } return; }
-    for (let i = 0; i < n; i++) { const a = new Critter(g, H.kind, H, { s: o.s?.[i], tame: o.tame, cat: H.cat, pal: o.pal }); if (H.cat) a.met = this.D.st.cats?.[H.cat] ? 1 : 0; const p = i || !H.cat ? a.spot() : null; a.place(p?.x ?? H.x, p?.z ?? H.z, rand(0, TAU), p?.y ?? H.y); a.T = 0; g.actors.add(a.body.group); H.L.push(a); this.L.push(a); }
+    for (let i = 0; i < n; i++) { const a = new Critter(g, H.kind, H, { s: o.s?.[i], tame: o.tame, cat: H.cat, pal: o.pal }); if (H.cat) a.met = this.D.st.cats?.[H.cat] ? 1 : 0; const p = i || !H.cat ? a.spot() : null; a.place(p?.x ?? H.x, p?.z ?? H.z, rand(0, TAU), p?.y ?? H.y); a.T = 0; g.actors.add(a.body.group); H.L.push(a); this.L.push(a); } this.fresh = 1;
   }
   clear(H) { for (const a of H.L || []) { a.dispose(); const i = this.L.indexOf(a); if (i >= 0) this.L.splice(i, 1); } H.L = null; H.on = null; }
   reset() { for (const H of this.H) if (H.on) this.clear(H); this.t = 0; }

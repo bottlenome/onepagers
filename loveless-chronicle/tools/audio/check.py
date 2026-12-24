@@ -36,7 +36,8 @@ res_ready res_fury res_surge res_counter res_chain sp_ready sp_cut sp_hit stance
 item_use item_get gold chest door gather×2 mine×2 forge×2 craft_ok craft_ng enh_ok enh_break equip warp
 mon_small×2 mon_beast×2 mon_brute×2 mon_ghost×2 mon_bird×2 mon_insect×2 mon_undead×2 mon_slime×2 mon_die×2
 dragon_roar×2 dragon_breath wing×2 quake charge
-ink×2 blank restore stone_crack fragment bell heartbeat wind_gust tear brush×4"""
+ink×2 blank restore stone_crack fragment bell heartbeat wind_gust tear brush×4
+baa×2 cluck×3 gull×2 meow×2 purr"""
 QUIET = {"title", "forest", "elf", "waste", "last", "cave", "oldcastle", "deep", "sad", "warm", "ending"}      # −17 より静かでよい曲
 
 
@@ -230,8 +231,8 @@ def sfx(man):
     off = (i / SR - man["sync"]) * 1000
     around = max(np.abs(x[:i - 40]).max(), np.abs(x[i + 40:i + int(.3 * SR)]).max())
     print(f"大きさ {size / 1e6:.2f} MB  長さ {len(x) / SR:.1f} 秒  位置合わせ {man['sync']} 秒: ずれ {off:+.3f} ms, 高さ {abs(x[i]):.2f}, まわり {db(around):.0f} dB")
-    if size > 1.8e6:
-        flag("sfx", "1.8 MB を超える")
+    if size > 2.0e6:                                 # はじめの目あては 1.8。動物の声(10 個)を足したので 2.0 に広げた
+        flag("sfx", "2.0 MB を超える")
     if abs(off) > .05 or abs(x[i]) < .9 or db(around) > -20:
         flag("sfx", "位置合わせの一打")
     want = {}

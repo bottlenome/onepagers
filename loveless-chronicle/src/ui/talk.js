@@ -41,7 +41,11 @@ export class Talk {
   async poem(L) { const e = h('div.poem', L.map(t => h('p', ...rich(t, this.st)))); this.ui.top.append(e); void e.offsetWidth; for (const p of e.children) { p.classList.add('in'); await this.wait(2.6); } await this.wait(2); e.classList.add('out'); await this.wait(1.1, 0); e.remove(); }
   // ---- 欠けた一字 ----
   async glyph(n, on) {
-    if (!on) { const e = h('div.glyph-s', wordOf({ blanks: n || 0 }, 'lone')); this.ui.top.append(e); void e.offsetWidth; e.classList.add('in'); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 1200); }, 4200); return; }
+    if (!on) {      // 人の顔に重ならない所に浮かべる。画が変わったら、そこで薄れる
+      const { g, hud, W, H, em } = this.ui, K = Math.tan(g.eng.camera.fov * Math.PI / 360), F = [...g.party, ...g.npcs].filter(a => !a.gone && a.h).map(a => hud.pt(a.pos.x, a.pos.y + a.h * .92, a.pos.z)).filter(p => p.d > .3).map(p => [p.x, p.y, H * .11 / (p.d * K) + 4.3 * em]), hit = ([x, y]) => F.some(f => Math.abs(f[0] - W * x) < f[2] && Math.abs(f[1] - H * y) < f[2]);
+      const [x, y] = [[.5, .3], [.7, .33], [.3, .33], [.82, .33], [.18, .33]].find(q => !hit(q)) || [.82, .3], e = h('div.glyph-s', { style: { left: x * 100 + '%', top: y * 100 + '%' } }, wordOf({ blanks: n || 0 }, 'lone')), shot = g.cam.shot; let t = 0; this.ui.top.append(e); void e.offsetWidth; e.classList.add('in');
+      raf(d => { t += d; if (t < 4.2 && (t < .4 || g.cam.shot === shot)) return; e.classList.add('out'); setTimeout(() => e.remove(), 1200); return false; }); return;
+    }
     const cap = [['', ''], ['おおうもの', '翼の下に、入れておくこと。'], ['こころ', '呼ぶたびに、ここが、どきっとすること。'], ['あゆみ', '会いに行く、足のこと。']][n], s = frag(wordSVG(n - 1, { cls: 'get' })).firstChild, e = h('div.glyph', h('div.glyph-c', s), h('div.glyph-t', h('small', '字のかけらが、戻ってきた'), h('b', cap[0]), h('p', cap[1]))); const fresh = [null, PARTS.cover, PARTS.heart, PARTS.walk][n]; this.ui.top.append(e); void e.offsetWidth; e.classList.add('in'); await this.wait(.9, 0);
     for (const i of fresh) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('class', 'new'); s.append(p); this.ui.sfx('brush', .7); await new Promise(r => { let t = 0; raf(d => { t += d / .42; p.setAttribute('d', stroke(WORD[i], sat(t))); if (t >= 1) { r(); return false; } }); }); } e.classList.add('done'); await this.wait(4.2); e.classList.add('out'); await this.wait(.8, 0); e.remove();
   }

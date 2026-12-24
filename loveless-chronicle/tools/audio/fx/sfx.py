@@ -1289,10 +1289,10 @@ def purr(r, k):
     """猫がのどを鳴らす: 吸う息と吐く息で、すこし高さが変わる"""
     d = 2.9
     br = np.sin(TAU * tt(d) / 1.45)                                                          # 息
-    ph = np.cumsum(26.5 + 1.6 * br + .8 * wander(d, 6, r)) / SR
+    ph = np.cumsum(26.5 + 1.6 * br + .8 * wander(d, 6, r)) / SR + .06                         # 押してすぐ鳴りはじめるように、頭の無音を切る
     pulse = np.clip(np.sin(TAU * ph), 0, 1) ** 3 * (1 + .25 * wander(d, 30, r))
     x = sweep(noise(d, r), 210 + 40 * br, 1.3) * 1.0 + sweep(noise(d, r), 520 + 90 * br, 1.6) * .5 + sweep(noise(d, r), 1500, 1.0) * .10
-    x = x * pulse * (.72 + .28 * np.abs(br)) * pts(d, [(0, 0), (.25, 1), (d - .5, .9), (d, 0)])
+    x = x * pulse * (.72 + .28 * np.abs(br)) * pts(d, [(0, .08), (.25, 1), (d - .5, .9), (d, 0)])
     return mix(d, (x, 0, 1.0), (osc(np.full(ln(d), 53.0), "sin") * pulse * pts(d, [(0, 0), (.25, .5), (d - .5, .45), (d, 0)]), 0, .35))
 
 
