@@ -187,7 +187,7 @@ def _(b):
             b.on((0, 5.75, D/2+.1), 'icon', 'swords', 1.5, GOLD, .08); [b.on((s2*(w+.45), 5.75, D/2-.2), brazier) for s2 in (-1, 1)]; [b.on((0, 0, D/2+.28), 'banner', s2*(w+.45), 4.1, .7, 2.4, CLOTH) for s2 in (-1, 1)]; b.quad((-w, .05, D/2+.4), (w, .05, D/2+.4), (w, .05, -D/2-.2), (-w, .05, -D/2-.2), SAND, n=(1, 3))
 
 # ---------- 波止場 ----------
-@mesh('pt_quay', rays=36, aod=2.)
+@mesh('pt_quay', low=-1.6, rays=36, aod=2.)
 def _(b):
     """岸壁 12m。原点は上面の中央、海は +z"""
     S = Paint(STN, '#cbbfae', var=.05, us=.36, dirt=.0); T = Paint(ROC, '#d9cdb9', var=.06, us=.6); b.box((0, -2.6, 0), (12.02, 5.2, 9), S, r=0, skip='y- y+ z-'); b.quad((-6, 0, 3.9), (6, 0, 3.9), (6, 0, -4.5), (-6, 0, -4.5), Paint(STN, '#c4b8a6', var=.02, us=.42), n=(4, 3))
@@ -197,7 +197,7 @@ def _(b):
     b.wall(0, 4.75, 6.02, .06, 0, -3, .05) if False else None
     if not b.lo:
         for x in (-4, 1): b.on((x, -1.2, 4.52), lambda b: b.tube([(.18*np.cos(t), .18*np.sin(t), .05) for t in np.arange(10)/10*TAU], .03, IRON, seg=4, closed=True))
-@mesh('pt_pier', pal={3: '#a08468'}, rays=36, aod=2.)
+@mesh('pt_pier', low=-1.5, pal={3: '#a08468'}, rays=36, aod=2.)
 def _(b):
     """木の桟橋。+z へ 27m。上面 y=0"""
     L, W = 27., 3.4; n = int(L/.30) if not b.lo else 9
@@ -274,7 +274,7 @@ def _(b):
         for i in range(11): x = -1.9+i*.38; b.tube([(x+.05*np.sin(y*3+i), y, .08*np.sin(y*2+i)) for y in (2.15, 1.6, 1.1, .5+.12*(i % 3))], .012, ROPE, seg=3, cap=False)
         for j in range(5): b.tube([(-1.95+i*.55, 1.95-j*.34-.10*np.sin(i/7*np.pi), .06*np.sin(i*1.3+j)) for i in range(8)], .012, ROPE, seg=3, cap=False)
         for i in range(5): b.ball((-1.6+i*.8, .62+.08*(i % 2), .02), .09, Paint(WOOD, ['#d8764f', '#e9dfca', '#4a80b0'][i % 3]), sub=1)
-@mesh('pt_mole', rays=30, aod=2.)
+@mesh('pt_mole', low=-2, rays=30, aod=2.)
 def _(b):
     """突堤 15m。+z へ。上面 0"""
     S = Paint(STN, '#cbbfae', var=.05, us=.36); T = Paint(ROC, '#d9cdb9', var=.06, us=.6); b.box((0, -4, 7.5), (6.4, 8, 15.04), S, r=0, skip='y- y+', top=(.92, 1)); b.quad((-2.6, 0, 15), (2.6, 0, 15), (2.6, 0, 0), (-2.6, 0, 0), Paint(STN, '#c4b8a6', var=.02, us=.42), n=(2, 5)); b.floor(0, 7.5, 3.0, 7.55, 0.)
@@ -282,7 +282,7 @@ def _(b):
         for i in range(7): b.box((q*2.75, .03, 1.07+i*2.143), (.62, .36, 2.11), T, r=.05, jit=.015)
         b.wall(q*3.05, 7.5, .06, 7.5, 0, -4, .5)
         for i in range(8 if not b.lo else 3): b.rock((q*(3.9+b.u(-.3, .8)), -2.4+b.u(-.6, .5), b.u(0, 15)), (b.u(1.4, 2.4), b.u(1.2, 2.), b.u(1.4, 2.4)), Paint(ROC, '#a39b92', us=.4), sub=1)
-@mesh('pt_molehead', rays=30, aod=2.)
+@mesh('pt_molehead', low=-1.6, rays=30, aod=2.)
 def _(b):
     """突堤の先の円い台(半径 9)"""
     S = Paint(STN, '#cbbfae', var=.05, us=.36); T = Paint(ROC, '#d9cdb9', var=.06, us=.6); b.lathe([(9.8, -9), (9.2, 0)], S, seg=28, losg=12); b.lathe([(8.7, 0), (4, .02), (0, .03)], Paint(STN, '#c4b8a6', var=.02, us=.42), seg=28, losg=12); b.lathe([(9.22, -.2), (9.24, .16), (9.1, .2), (8.6, .2), (8.55, .0)], T, seg=28, sharp=30, losg=12)

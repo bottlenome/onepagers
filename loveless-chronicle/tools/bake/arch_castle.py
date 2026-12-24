@@ -145,7 +145,7 @@ def _(b):
             for q in (-1, 1): b.on((0, 0, 0, q*np.pi/2), lambda b: [lancet(b, x, 1.2, 1., 2.4, T, z=W/2) for x in (-1.4, 1.4)])
 
 # ---------- 城壁 ----------
-@mesh('cs_wall', pal={4: '#35507a'}, rays=26, aod=3.)
+@mesh('cs_wall', low=-1.2, pal={4: '#35507a'}, rays=26, aod=3.)
 def _(b):
     """城壁 12m。+z が外"""
     L, H, T_ = 12., 8.4, 2.2; b.box((L/2, H/2-4, 0), (L+.02, H+8, T_), CWALL, r=0, skip='y- x- x+'); b.box((L/2, -2.2, T_/2+.25), (L+.02, 6.4, .7), CWALL, r=0, skip='y- x- x+ z-', top=(1, .3)); b.wall(L/2, 0, L/2+.05, T_/2+.05, 0, -9, H+1.4)
@@ -157,7 +157,7 @@ def _(b):
     for i in range(3):                                           # 内側の盲アーチと扶壁
         with b.at(2.+4*i, 0, -T_/2, np.pi): P_ = ogive(2.7, 5.2, 5); n = len(P_); V = np.concatenate([P_, np.full((n, 1), .02)], 1); b.emit(V, np.tile([0, 0, 1.], (n, 1)), P_, [(0, k, k+1) for k in range(1, n-1)], CWALL.dim(.70)); Q = ogive(3.3, 5.6, 5); q = lambda S_, z: np.concatenate([S_, np.full((n, 1), z)], 1); b.grid([q(P_, .02), q(P_, .16), q(Q, .16), q(Q, -.02)], TRM, flip=True, crease=30)
     for x in (0.02, 4., 8., 11.98): b.box((x, 2.7, -T_/2-.18), (.7, 6.6, .5), CWALL, r=.04, top=(.85, .4), skip='y-')
-@mesh('cs_wtower', pal={2: '#5b7396', 4: '#35507a'}, rays=28, aod=3.)
+@mesh('cs_wtower', low=-1.5, pal={2: '#5b7396', 4: '#35507a'}, rays=28, aod=3.)
 def _(b):
     b.tiny = .8; rtower(b, 0, 0, 3.9, -8, 12.2, CWALL, 8.6, wins=[(a, y, .7, 2.) for a, y in ((0, 5.6), (60, 8.6), (-60, 8.6), (120, 5.6), (-120, 5.6), (180, 8.6))], bands=(8.0,), seg=16, flag=CLOTH, paint=ROOF.but(surf=TIL, us=.45), trim=TRM, losg=8)
 @mesh('cs_gate', pal=P4, rays=32, aod=3.5)

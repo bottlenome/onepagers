@@ -8,7 +8,7 @@
 cd loveless-chronicle
 npm install          # three.js と esbuild だけ
 npm run dev          # http://localhost:8123/loveless-chronicle/ (直すたびに読み直すなら --watch も)
-npm run build        # dist/ を作り直す。公開されるのは dist/ なので、src/ を直したら必ずコミットに含める
+npm run build        # dist/ を作り直す。公開されるのは dist/ なので、src/ を直したら必ずコミットに含める(警告が一つでもあれば失敗にする)
 npm test             # 自動検証をぜんぶ(数分)
 ```
 
@@ -53,13 +53,25 @@ src/
 | `node test/words.mjs` | 結末より前に出してはいけない字 |
 | `node test/hits.mjs` | 魔物とボスの全部の技が、本当に当たるか・よけられるか |
 | `node test/species.mjs` | 魔物の体・部品・動きがそろい、組みたてて動かしても壊れないか |
+| `node test/reach.mjs` | 武器・爪・牙が、当たりの瞬間に本当に相手の体へ届いているか(下の「近接わざの長さ」) |
+| `node test/wild.mjs [--only=sheep,hen…]` | 野の生きものの居場所・過ごし方・逃げ方と、町の猫をなでるまで |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
-| `node test/side.mjs [places quests town duels jobs deep end]` | 寄り道: 依頼・宿・店・闘技場・影の試合・転職・隠し章・結末のあと |
+| `node test/side.mjs [pick places quests town duels jobs deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・隠し章・結末のあと |
 | `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない) |
 
 画面の確認は、ブラウザ(Playwright)で `?debug` を付けて開き、`__LC.step(n, 1/30, 1)` で一こまずつ進めて撮る。
 空や霧など描画の側の時計は、描いたとき(三つめの引数が真)にだけ進む。
+
+### 近接わざの長さ(`src/data/reach.js`)
+
+剣や牙の「本当に届く長さ」と「最も伸びる瞬間」は、骨を動かして測った表。**動き(`acts*.js`)・体・武器を変えたら測りなおす。** 手では直さない。
+
+```sh
+node test/reach.mjs --measure                       # 2〜3 分。分けて走らせるなら
+node test/reach.mjs --measure --part=1/3 --json=a   # 1/3・2/3・3/3 を並べて走らせ、
+node test/reach.mjs --merge=a,b,c                   # まとめる
+```
 
 ## 素材を作り直す
 
@@ -77,8 +89,18 @@ src/
 
 **人・魔物・武器を作り直したら、最後に必ず `lods.py` をかける。** 忘れると表が消えて、遠くの人まで細かい形で描く(`test/names.mjs` が知らせる)。
 
+### 建物を直すときの約束
+
+- **表の面しか描かない。** 建物の材質は片面だけなので、向きをまちがえた面や、板の裏は透けて消える。町の形は `arch_mend.py` が、人の立てる所からの光線で「外から裏が見える面」を探し、裏返すか、裏を足す(まわりの地面が原点より低い橋や崖の形には `@mesh(…, low=-3)` のように、その高さを書く)。迷宮は内側が見えるので、この自動の直しは効かない。面の向きに気をつける。
+- **重なった面はずらす。** 同じ平面に同じ向きの面が重なると、ちらつく。`arch_flat.py` が書き出す直前に 4mm ずつ沈める。
+- **保存の目盛りは共通。** 位置は格子に丸めて保存する。形ごとに格子の始まりが違うと、となりの区画との間に髪の毛ほどのすき間ができるので、始まりも目盛りの倍数にそろえてある(`write()`)。
+- **明るさは頂点に焼く。** 大きな壁を1枚の面で作ると、まんなかの影や光が出ない。`panel(step=…)` で割る。
+- 焼いた形は `tools/bake/__pycache__/arch/` に取っておき、次は変わった形だけを焼く。ふだんは部品の道具箱(`arch.py` など)を直すと全部焼きなおしになる(4コアで 15 分ほど)。`ARCH_KEEP=1` を付けると、その形の関数を直したものだけを焼く(道具箱の直しは反映されないので、仕上げには使わない)。
+
+### そのほか
+
 - 町の素材は建物の表 `arch_*.py` の組み合わせ。場所の名(`spots`)は [places.md](places.md) と一致させる。
-- 曲と効果音: `python tools/audio/build.py`(fluidsynth・FluidR3_GM.sf2・ffmpeg が要る)。`python tools/audio/check.py` が音量と長さを測る。
+- 曲と効果音: `python tools/audio/build.py`(fluidsynth・FluidR3_GM.sf2・ffmpeg が要る)。効果音だけなら `build.py sfx [名…]`(numpy だけで足りる)。`python tools/audio/check.py` が音量と長さを測る。
 - 書体: 画面に出る字だけを集めている。**新しい漢字を台本に足したら**、`npm i --no-save @fontsource/shippori-mincho @fontsource/zen-kaku-gothic-new` のあと `python tools/fonts.py node_modules/@fontsource`。足りない字は端末の書体で出る。
 
 ## 記録(セーブ)

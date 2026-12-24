@@ -12,7 +12,7 @@ def _(b):
         (0, 'f'): [win(-4.35, 1.3, 1.25, shutters=SH_G, box=FLW), gap(-1.42, 2.5, 2.25), door(1.42, 1.35, 2.3, arch=True, stone=STONE, lit=True, step=False), win(4.25, 1.7, 1.25, cross=(2, 1), lit=True)],
         (1, 'f'): [win(-4.5, .95, 1.15, y=.75, box=FLW, shutters=SH_G), win(-2.4, .95, 1.15, y=.75), win(2.4, .95, 1.15, y=.75), win(4.5, .95, 1.15, y=.75, box=FLW, shutters=SH_G)],
         (0, 'l'): [win(0, 1.0, 1.1)], (1, 'l'): [win(-1.4, .9, 1.1), win(1.4, .9, 1.1, box=FLW)], (1, 'r'): [win(0, .9, 1.1)], (0, 'b'): [win(-3.4, .9, 1.0), door(2.2, 1.2, 2.2), win(-.4, .9, 1.0)], (1, 'b'): [win(-3.2, .9, 1.1), win(0, .9, 1.1), win(3.2, .9, 1.1)]}, base=.42, jet=.28, style='fancy', styles={0: 'rail'}, solid=False)
-    gabled(b, w2, d2, y, 3.35, gw=(win(0, .85, 1.0, y=.75), win(0, .8, 1.0, y=.75)), moss=.12, cut=lambda p: abs(p[0]) < 1.75 and p[2] > 0 and p[1] < y+2.55, solid=False)
+    gabled(b, w2, d2, y, 3.35, gw=(win(0, .85, 1.0, y=.75), win(0, .8, 1.0, y=.75)), moss=.12, cut=lambda p: p[2] > 0 and abs(p[0]) < (1.72 if p[1] < y+.12 else 1.65*(1-(p[1]-y)/2.35)-.25), solid=False)
     # 玄関の上の大きな妻
     with b.at(0, 0, d2/2-.05):
         with b.at(0, 0, .42): gablewall(b, 3.3, y-.02, 2.35, w=win(0, 1.0, 1.05, y=.42, box=FLW, cross=(1, 1)), style='king')
@@ -141,7 +141,7 @@ def _(b):
 def _(b):
     """鉤の手に曲がった家"""
     W, D = 8.6, 5.0; y, w2, d2 = block(b, W, D, [2.8], {(0, 'f'): [door(-.55, 1.2, 2.2, arch=True, stone=STONE, lit=True), win(-2.9, 1.4, 1.1, cross=(2, 1), box=FLW, shutters=None)], (0, 'l'): [win(0, 1.0, 1.05, shutters=SH_G)], (0, 'r'): [win(0, .9, 1.0)], (0, 'b'): [win(-2.4, .9, 1.0), win(.4, .9, 1.0), win(2.8, .9, 1.0)]}, base=.32, style='arch')
-    gabled(b, w2, d2, y, 3.0, gw=(win(0, .8, .9, y=.6), win(0, .8, .9, y=.6)), moss=.15, cut=lambda p: p[0] > .95 and p[0] < 3.55+.2 and p[2] > .2 and p[1] < y+2.9-1.05*abs(p[0]-2.3)*1.1)
+    gabled(b, w2, d2, y, 3.0, gw=(win(0, .8, .9, y=.6), win(0, .8, .9, y=.6)), moss=.15, cut=lambda p: p[2] > .2 and abs(p[0]-2.3) < 1.85*min(1, 1-(p[1]-y)/2.55)-.25)
     with b.at(2.3, 0, D/2+1.1):
         yy, w3, d3 = block(b, 3.7, 2.6, [2.8], {(0, 'f'): [win(0, 1.7, 1.2, cross=(2, 1), box=FLW, lit=True)], (0, 'l'): [win(.2, .8, 1.0)]}, base=.32, style='brace')
         with b.at(0, 0, -.9): gabled(b, 3.7, 4.4, yy, 2.55, ridge='z', gw=(win(0, .8, .95, y=.6), None), moss=.15, ox=.4, oz=.45)

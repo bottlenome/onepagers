@@ -73,7 +73,7 @@ def gablef(b, w, y, h, z, stone, t=.7, trim=IVORYR, side=1, top=1.0):
             if not b.lo:
                 for i in range(1, int(L/1.5)): f = i/int(L/1.5); b.on((q*(w/2)*(1-f)+q*.18, y+h*f+.55, -t/2), 'ball', (0, 0, 0), (.20, .30, .20), trim)
         if top: b.box((0, y+h+.7, -t/2), (.5, 1.0, .5), trim, r=.08); b.tube([(0, y+h+1.1, -t/2), (0, y+h+2.6, -t/2)], [.10, .03], GOLD, seg=5); b.ball((0, y+h+1.75, -t/2), .24, GOLD)
-@mesh('ca_keep', pal={2: '#73859f', 4: '#9a7fc8'}, lm=150, rays=34, aod=5.)
+@mesh('ca_keep', low=-6.5, pal={2: '#73859f', 4: '#9a7fc8'}, lm=150, rays=34, aod=5.)
 def _(b):
     """王城。正面は +z。y=0 は高台の面"""
     S, T, R = IVORY, IVORYR, SLATEB; b.tiny = 1.0; b.ground = -7
@@ -319,7 +319,7 @@ def _(b):
         c, R = C[(i*5) % len(C)]; a = i*2.4; p = c+[R*.6*np.cos(a), -R*.5, R*.6*np.sin(a)]; L = 5+(i*7 % 9); b.tube([p, p-[0, L, 0]], .03, ROPE, seg=3, cap=False) if not b.lo else None; b.ball(tuple(p-[0, L+.5, 0]), (.55, .70, .55) if not b.lo else (.8, .9, .8), Paint(NON, '#ffcf7a', slot=NIGHT, em=1., var=0), sub=1)
 
 # ---------- 灯台 ----------
-@mesh('pt_light', pal={1: '#f6f1e6', 2: '#c9705c', 4: '#c9553d'}, lm=130, rays=40, aod=3.)
+@mesh('pt_light', low=-1.3, pal={1: '#f6f1e6', 2: '#c9705c', 4: '#c9553d'}, lm=130, rays=40, aod=3.)
 def _(b):
     """灯台。高さ 31m。戸口は +z"""
     W = Paint(PLA, '#f6f1e6', slot=1, var=.02, us=.4, dirt=.3); V = Paint(PLA, '#c9553d', slot=2, var=.02, us=.4); T = Paint(ROC, '#cfc6b6', var=.05, us=.6)

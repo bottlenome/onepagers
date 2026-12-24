@@ -10,9 +10,9 @@ G = Ground()
 r3 = lambda v: round(float(v), 3)
 r2 = lambda v: round(float(v), 2)
 
-def mesh(name, seed=None, pal=None, warp=None, rays=44, lm=0, lo=True, aod=2.4, leaf_lo=True, **meta):
-    """形を登録する。warp: story() の引数(辞書) lm: 遠くの目印(切替距離 m) lo: 遠景用の形も作る"""
-    def d(fn): MESH[name] = (fn, dict(seed=seed if seed is not None else sum(map(ord, name)) % 9973, pal=pal or {}, warp=warp, rays=rays, lm=lm, lo=lo, aod=aod, leaf_lo=leaf_lo, meta=meta)); return fn
+def mesh(name, seed=None, pal=None, warp=None, rays=44, lm=0, lo=True, aod=2.4, leaf_lo=True, low=0., **meta):
+    """形を登録する。warp: story() の引数(辞書) lm: 遠くの目印(切替距離 m) lo: 遠景用の形も作る low: まわりの地面が原点より低い所の高さ(橋や崖ぎわ。裏が見える面を探すのに使う)"""
+    def d(fn): MESH[name] = (fn, dict(seed=seed if seed is not None else sum(map(ord, name)) % 9973, pal=pal or {}, warp=warp, rays=rays, lm=lm, lo=lo, aod=aod, leaf_lo=leaf_lo, low=low, meta=meta)); return fn
     return d
 
 def _hash():
@@ -21,9 +21,9 @@ def _hash():
         if f in ('arch.py', 'arch_ray.py', 'arch_house.py', 'arch_props.py', 'arch_shop.py'): h.update(open(os.path.join(HERE, f), 'rb').read())
     return h.hexdigest()[:10]
 def bake(name, lod):
-    fn, o = MESH[name]; b = K(o['seed'], lo=lod); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']
+    fn, o = MESH[name]; b = K(o['seed'], lo=lod); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']; b.low = o['low']
     if o['warp']: b.warps.append(story(**{'seed': o['seed'], **o['warp']}))
-    fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d] or [np.zeros((1, 3))]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}); return body, lf, info
+    fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d] or [np.zeros((1, 3))]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}, mended=b.mended); return body, lf, info
 def path(name, lod): return os.path.join(CACHE, f'{name}.{lod}.pkl')
 def get(name, lod=0, force=False):
     """焼いた形。キャッシュがあればそれを返す"""

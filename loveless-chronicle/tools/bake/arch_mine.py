@@ -156,7 +156,7 @@ def _(b):
     with b.at(0, 2.3, 0, np.pi/2):
         R = 2.1; [b.on((0, 0, z), 'prism', [(np.cos(t)*R, np.sin(t)*R) for t in np.arange(18)/18*TAU]+[], -.05, .05, OAK) if False else [b.beam((R*np.cos(t), R*np.sin(t), z), (R*np.cos(t+TAU/14), R*np.sin(t+TAU/14), z), .14, .10, OAK, r=0) for t in np.arange(14)/14*TAU] for z in (-.45, .45)]; [b.beam((0, 0, z), (R*np.cos(t), R*np.sin(t), z), .09, .09, OAK, r=0) for z in (-.45, .45) for t in np.arange(7)/7*TAU]; [b.on((R*.93*np.cos(t), R*.93*np.sin(t), 0, 0, 0, t), 'box', (0, 0, 0), (.42, .05, .9), PLANK, 0) for t in np.arange(14)/14*TAU]; b.tube([(0, 0, -1.2), (0, 0, 1.2)], .12, IRON, seg=7)
 
-@mesh('mg_portal', pal=P3, rays=44, aod=4., lm=150)
+@mesh('mg_portal', low=-1.9, pal=P3, rays=44, aod=4., lm=150)
 def _(b):
     """坑口。岩山に組んだ材木の入口(+z が表)。床は y=0、奥行き 9m"""
     R = Paint(ROC, '#8f8881', var=.05, hue=.03, us=.34, dirt=.25)

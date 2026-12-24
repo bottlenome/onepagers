@@ -4,6 +4,7 @@
 import numpy as np, json, gzip, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arch_ray import Rays
+from arch_mend import mend
 NON, CLO, LEA, MET, WOOD, STN, TIL, PLA, ROC, BAR, SCA, FUR, BON, GRS, PAP, HAI = range(16)
 # 質感テクスチャを 1m あたり何枚分貼るか
 US = {NON: .3, CLO: 2., LEA: 1., MET: 1., WOOD: .9, STN: .46, TIL: .28, PLA: .30, ROC: .30, BAR: .35, SCA: 1., FUR: .8, BON: 1., GRS: .42, PAP: .35, HAI: 1.}
@@ -38,7 +39,7 @@ class K:
     """部品をためる作業台。at() で座標を入れ子にできる"""
     def __init__(s, seed=1, lo=0):
         """lo: 0=近景 1=中景 2=遠景(ごく粗い)"""
-        s.r = np.random.default_rng(seed); s.seed = seed; s.lo = bool(lo); s.far = lo == 2; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
+        s.r = np.random.default_rng(seed); s.seed = seed; s.low = 0.; s.mended = []; s.lo = bool(lo); s.far = lo == 2; s.M = np.eye(4); s.buf = []; s.leaf = []; s.walls = []; s.posts = []; s.floors = []; s.lights = []; s.pal = {}; s.warps = []; s.ground = 0.; s.aod = 2.4; s.smoke = []; s.marks = {}; s.meta = {}; s.tiny = .5; s.fade = None
     # ---- 座標 ----
     def at(s, x=0, y=0, z=0, yaw=0., pitch=0., roll=0., sc=1.): return _At(s, x, y, z, yaw, pitch, roll, sc)
     def mat(s, M): return _At(s, M=M)
@@ -238,7 +239,8 @@ class K:
                 if q-o[-1] < .05 and q not in (round(e, 4) for e in extra) and q != c[-1]: continue
                 m = max(1, int(np.ceil((q-o[-1])/step-.25))); o += [o[-1]+(q-o[-1])*k/m for k in range(1, m)]+[q]
             return np.array(o)
-        xs = cuts(x0, x1, [q for o in holes for q in (o[0], o[2])]); ys = cuts(y0, h, [q for o in holes for q in (o[1], o[3])]); X, Y = np.meshgrid(xs, ys); k = len(xs)
+        bends = [p[0] for p in _dp([(x, top(x)) for x in np.linspace(x0, x1, 49)], .12)[1:-1]] if s.lo and top is not None else []          # 遠景用: 屋根の下の三角の壁は、折れる所を必ず残す
+        xs = cuts(x0, x1, [q for o in holes for q in (o[0], o[2])]+bends); ys = cuts(y0, h, [q for o in holes for q in (o[1], o[3])]); X, Y = np.meshgrid(xs, ys); k = len(xs)
         if top is not None: tp = np.array([top(x) for x in xs]); Y = y0 + (Y-y0)*((tp-y0)/(h-y0))[None, :]
         P = np.stack([X, Y, np.zeros_like(X)], -1).reshape(-1, 3); F = []
         for j in range(len(ys)-1):
@@ -342,7 +344,7 @@ class K:
         L = lambda t: ((a-o) @ x)*(1-t/H) + ((d-o) @ x)*t/H; R = lambda t: ((b-o) @ x)*(1-t/H) + ((c-o) @ x)*t/H
         if s.lo: s.emit([a, b, c, d], [n]*4, [(L(0), 0), (R(0), 0), (R(H), H), (L(H), H)], [(0, 1, 2), (0, 2, 3)], paint.but(surf=TIL), var=.03); return
         if deck:                                                      # 瓦の下地。屋根のたわみに沿うように細かく割る
-            nu, nv = (6, 3) if not s.lo else (2, 1); u_, v_ = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); u_ = u_.ravel(); v_ = v_.ravel(); q = np.outer((1-u_)*(1-v_), a)+np.outer(u_*(1-v_), b)+np.outer(u_*v_, c)+np.outer((1-u_)*v_, d)-n*.012; k_ = np.arange(nu*(nv+1)).reshape(nu, nv+1)[:, :nv].ravel(); s.emit(q, [n]*len(q), np.stack([u_*np.linalg.norm(b-a), v_*H], 1), np.concatenate([np.stack([k_, k_+nv+1, k_+nv+2], 1), np.stack([k_, k_+nv+2, k_+1], 1)]), paint.dim(.55), var=0)
+            nu, nv = max(2, int(np.ceil(np.linalg.norm(b-a)/1.3))), max(2, int(np.ceil(H/1.3))); u_, v_ = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); u_ = u_.ravel(); v_ = v_.ravel(); q = np.outer((1-u_)*(1-v_), a)+np.outer(u_*(1-v_), b)+np.outer(u_*v_, c)+np.outer((1-u_)*v_, d)-n*.026; k_ = np.arange(nu*(nv+1)).reshape(nu, nv+1)[:, :nv].ravel(); s.emit(q, [n]*len(q), np.stack([u_*np.linalg.norm(b-a), v_*H], 1), np.concatenate([np.stack([k_, k_+nv+1, k_+nv+2], 1), np.stack([k_, k_+nv+2, k_+1], 1)]), paint.dim(.55), var=0)
         rows = max(1, int(round(H/te))); te = H/rows; T = []
         for j in range(rows):
             t0 = j*te; t1 = min(H, t0+te*1.22); tm = t0+te*.4; l, r = L(tm), R(tm); W = r-l
@@ -528,10 +530,11 @@ class K:
             if body: body['P'], body['N'] = _warp(w, body['P'], body['N'])
             if lf: p0 = lf['P'].copy(); lf['P'], lf['N'] = _warp(w, lf['P'], lf['N'])
             s.lights = [[*w(A([l[:3]]))[0], *l[3:]] for l in s.lights]; s.smoke = [[*w(A([q]))[0]] for q in s.smoke]
+        if body and s.low is not None: body = mend(body, s.low, say=s.mended)          # 外から裏が見える面を直す
         if body:
             if s.lo: body['A'] = np.clip(.55+.45*sstep(0, 3.0, body['P'][:, 1]-s.ground), 0, 1)*np.where(body['N'][:, 1] < -.3, .6, 1); body['G'] = np.zeros(len(body['P']))
             else:
-                R = Rays(body['P'], body['F']); a = R.ao(body['P']+body['N']*(body['E'][:, None]-.012), body['N'], s.aod, rays, s.ground) if rays else np.ones(len(body['P'])); a = np.clip(1-(1-a)*1.08*ao, aomin, 1); a = _unbury(R, body, a) if rays else a; body['A'] = a
+                R = Rays(body['P'], body['F']); a = R.ao(body['P']+body['N']*(body['E'][:, None]-.012), body['N'], s.aod, rays, s.ground) if rays else np.ones(len(body['P'])); a = np.clip(1-(1-a)*1.08*ao, aomin, 1); a = _unbury(R, body, a) if rays else a; body['A'] = np.where(body['E'] > .09, np.maximum(a, .52), a)          # 瓦は、ほかの屋根の下にもぐった角のせいで一枚まるごと黒くならないように
                 Lt = [l for l in s.lights if l[7]]; body['G'] = np.zeros(len(a))
                 if Lt: body['G'] = np.clip(R.light(body['P'], body['N'], [(l[0], l[1], l[2], l[4], 0, 0, l[5]*.9, .05) for l in Lt], 3, wrap=.25)[:, 0]*.62, 0, 1)
                 if lf: lf['A'] = lf['A']*np.clip(R.ao(lf['P']+lf['N']*.06, lf['N'], s.aod*.8, 20, s.ground)*.75+.25, .2, 1)
@@ -626,7 +629,7 @@ def story(H, eave=None, w=8, flare=.05, lean=(.0, .0), wob=.04, sag=.14, seed=0,
     r = np.random.default_rng(seed+77); q = r.uniform(0, TAU, 9); L = w/2
     def f(P):
         P = A(P); x, y, z = P[:, 0].copy(), P[:, 1].copy(), P[:, 2].copy(); t = np.clip(y/H, 0, 1.3); k = 1+flare*(1-np.clip(t, 0, 1))**2*np.clip(y*4+1, 0, 1); a = x if ridge == 'x' else z
-        if eave is not None: u = np.clip((y-eave*.9)/max(H-eave*.9, .1), 0, 1); y = y - sag*(1-np.clip(np.abs(a)/L, 0, 1.2)**2)*u
+        if eave is not None: u = np.clip((y-eave*.9)/max(H-eave*.9, .1), 0, 1)**1.6; y = y - sag*(1-np.clip(np.abs(a)/L, 0, 1.2)**2)*u
         X = x*k + lean[0]*t*t*H + wob*(np.sin(P[:, 1]*1.35+q[0]+P[:, 2]*.55)+.6*np.sin(P[:, 0]*1.1+q[1]+P[:, 1]*.8))*np.clip(y, 0, 1); Z = z*k + lean[1]*t*t*H + wob*(np.sin(P[:, 1]*1.2+q[2]+P[:, 0]*.6)+.6*np.sin(P[:, 2]*1.2+q[3]))*np.clip(y, 0, 1); Y = y + wob*.8*(np.sin(P[:, 0]*.95+q[4])+np.sin(P[:, 2]*1.05+q[5]))*np.clip(y*.6, 0, 1)
         if twist: g = twist*t; c, s_ = np.cos(g), np.sin(g); X, Z = X*c+Z*s_, Z*c-X*s_
         return np.stack([X, Y, Z], 1)

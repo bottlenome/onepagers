@@ -49,7 +49,7 @@ class Plan:
 class Inner:
     """一つの内部。b(K)に世界座標で物を置いていく"""
     def __init__(s, id, plan, seed=3, cell=.3, margin=.0, wall_noise=0., open=False):
-        s.id = id; s.plan = plan; s.b = K(seed); s.b.ground = -1e9; s.b.aod = 3.; s.cell = cell; s.wn = wall_noise; s.margin = margin; s.open = open; s.spots = {}; s.rooms = []; s.chests = []; s.ores = []; s.flowers = []; s.air = {}; s.shafts = []; s.lakes = []; s.mirror = None; s.area = []; s.zones = []; s.sun = None; s.sky = (0, 0, 0); s.block = []; s.holes = []; s.tops = []; s.r = np.random.default_rng(seed+1); s.rays = 40; s.extra = {}; s.bounce = 1.; s.pal = {1: '#e8dcc2', 2: '#6a6f7c', 3: '#7a5640', 4: '#c9553d'}
+        s.id = id; s.plan = plan; s.b = K(seed); s.b.ground = -1e9; s.b.low = None; s.b.aod = 3.; s.cell = cell; s.wn = wall_noise; s.margin = margin; s.open = open; s.spots = {}; s.rooms = []; s.chests = []; s.ores = []; s.flowers = []; s.air = {}; s.shafts = []; s.lakes = []; s.mirror = None; s.area = []; s.zones = []; s.sun = None; s.sky = (0, 0, 0); s.block = []; s.holes = []; s.tops = []; s.r = np.random.default_rng(seed+1); s.rays = 40; s.extra = {}; s.bounce = 1.; s.pal = {1: '#e8dcc2', 2: '#6a6f7c', 3: '#7a5640', 4: '#c9553d'}
         s.fl = lambda x, z: s.floor(np.asarray(x, float), np.asarray(z, float))
     # ---- 間取り ----
     def dist(s, x, z):
@@ -150,9 +150,9 @@ class Inner:
         s.split(M, 'c', body, cell)
         if leaf: s.split(M, 'c', leaf, cell, '_leaf')
         for i, (nm, f, fade) in enumerate(s.shafts):
-            k = K(7); k.fade = fade; f(k); q = k.pack(rays=0)[0]; q['L'] = np.zeros((len(q['P']), 3)); M[f'shaft{i}_{nm}'] = q
-        for nm, f in s.states: k = K(9); f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P'], q['N']); q['A'] = np.ones(len(q['P'])); M[nm] = q          # on_… は portrait(1) で現れ、off_… はその時に縮んで消える
-        for i, f in enumerate(s.lakes): k = K(8); f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P']+[0, .05, 0], np.tile([0, 1., 0], (len(q['P']), 1))); q['A'] = np.ones(len(q['P'])); M[f'lake{i}'] = q
+            k = K(7); k.low = None; k.fade = fade; f(k); q = k.pack(rays=0)[0]; q['L'] = np.zeros((len(q['P']), 3)); M[f'shaft{i}_{nm}'] = q
+        for nm, f in s.states: k = K(9); k.low = None; f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P'], q['N']); q['A'] = np.ones(len(q['P'])); M[nm] = q          # on_… は portrait(1) で現れ、off_… はその時に縮んで消える
+        for i, f in enumerate(s.lakes): k = K(8); k.low = None; f(k); q = k.pack(rays=0)[0]; q['L'] = shade(q['P']+[0, .05, 0], np.tile([0, 1., 0], (len(q['P']), 1))); q['A'] = np.ones(len(q['P'])); M[f'lake{i}'] = q
         kb = write(os.path.join(OUT, s.id+'.bin'), M)//1024; tr = sum(len(m['F']) for m in M.values()); Q = [[r2(l[0]), r2(l[1]), r2(l[2]), l[3], r2(l[4]), r2(l[5]), l[6], 0] for l in b.lights if l[7] != 2]; pv = s.pvs(M)
         j = dict(lights=Q, spots=s.spots, rooms=s.rooms, chests=s.chests, ores=s.ores, flowers=s.flowers, air=s.air, **({'zones': s.zones} if s.zones else {}), pvs=pv, **({'lake': s.mirror} if s.mirror else {}), **({'open': 1} if s.open else {}), **({'void': 1} if s.voidy else {}), **s.extra); p = os.path.join(OUT, s.id+'.json'); open(p+'.tmp', 'w').write(json.dumps(j, ensure_ascii=False, separators=(',', ':'))); os.replace(p+'.tmp', p); print(f'{s.id}.bin {kb} KB {tr} 面 {len(M)} 区画 灯り {len(Q)}  {time.time()-t0:.1f}s', flush=True); return s
     lid = None; voidy = False; clear = False; bare = False; under = None; states = ()

@@ -83,7 +83,7 @@ export class Wing {
 // 近くの群れだけを用意して、離れたら片づける
 export class Critters {
   constructor(g, D) { this.g = g; this.D = D; this.L = []; this.t = 0; g.critters = this; this.H = HERDS.map(([kind, x, z, R, n, o]) => ({ kind, x, z, R, n, o })); for (const id in CATS) { const [, , , [site, at, r, f, R], pal] = CATS[id]; this.H.push({ kind: 'cat', cat: id, site, at, r, f, R, n: 1, o: { pal } }); } }
-  get near() { return this.g.eng.q?.parts < 500 ? 44 : 70; }
+  get near() { return this.g.eng.q?.parts <= 500 ? 44 : 70; }
   update(dt) {
     const g = this.g, W = g.world, D = this.D, h = g.hero; if (!h || !D.st) return; if ((this.t -= dt) <= 0) { this.t = .5; this.stream(); }
     for (let i = 0; i < this.L.length; i++) { const a = this.L[i]; if (a.gone) { this.L.splice(i--, 1); continue; } g.floorY = a.pos.y; a.update(dt); }

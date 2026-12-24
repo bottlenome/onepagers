@@ -169,9 +169,9 @@ def woodbridge(b, L, ya, yb, hump, W, piers, water):
         for z in (-L/2, L/2, *(piers if len(piers) > 1 else [])): b.box((q*(hw-.05), Y(z)+1.0, z), (.22, 3.0, .22), TIMB, r=.03); b.on((q*(hw-.05), Y(z)+2.3, z, q*-np.pi/2), 'lantern', 0, 0, .1, arm=.36, size=1.3, k=1.9, rng=10) if z in (-L/2, L/2) or q > 0 else None; b.post(q*(hw-.05), z, .15, -5, Y(z)+2.5)
     for i in range(6): z0, z1 = -L/2+L*i/6-(.7 if i == 0 else 0), -L/2+L*(i+1)/6+(.7 if i == 5 else 0); b.floor(0, (z0+z1)/2, hw-.1, (z1-z0)/2, Y(max(z0, -L/2)), Y(min(z1, L/2)))
 # 原点の高さ = 橋ごとの基準。値は地形の断面(道と川の交わる所)から
-@mesh('br_1', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
+@mesh('br_1', low=-3.6, rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): stonebridge(b, 40, 6.85-5, 5.2-5, 1.7, 6.4, [(-10.6, 4.3), (0, 5.2), (10.6, 4.3)], 3.45-5)
-@mesh('br_3', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
+@mesh('br_3', low=-4, rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): stonebridge(b, 27, 17.7-17, 17.15-17, 1.0, 6.2, [(-5.2, 4.2), (5.2, 4.2)], 15-17)
-@mesh('br_5', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
+@mesh('br_5', low=-3.4, rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): woodbridge(b, 62, 32.2-32, 33.5-32, .7, 5.0, [-18.5, -6, 6.5, 19], 29.5-32)

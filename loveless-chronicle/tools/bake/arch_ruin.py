@@ -116,7 +116,7 @@ def slates(b, p, q, r_, s, holes=0., paint=OSL):
     if P: b.emit(P, np.tile(N, (len(P), 1)), U, F, paint, shade=np.repeat(g.uniform(.82, 1.08, len(P)//4), 4)[:, None]); b.emit(A(P)-N*.05, np.tile(-N, (len(P), 1)), U, F, OWD.dim(.6), var=0)
 
 W_ = dict(H=20, wob=.05, flare=.03, w=16, sag=.0, eave=12)
-@mesh('cg_gate', lm=170, rays=34, aod=4.5)
+@mesh('cg_gate', low=-1.4, lm=170, rays=34, aod=4.5)
 def _(b):
     """門。両わきの塔のうち北の塔は上が崩れている"""
     b.tiny = .5 if b.lo else 0; G_ = 13.4; W = 5.2; mer = lambda xs, h=1.25: [(x-.48, x+.48, h) for x in xs]
@@ -144,7 +144,7 @@ def _(b):
     if not b.lo: b.on((-10.2, -2.2, 5.6), rubble_, 2.2, 13, .9); b.on((12.0, -2.2, 5.2), rubble_, 1.4, 6, .7)
 def rubble_(b, r=1.6, n=9, s=.7, paint=OSR):
     for i in range(n): a = b.u(0, TAU); q = r*np.sqrt(b.u()); k = b.u(.55, 1.25)*s; b.box((q*np.cos(a), k*.22+max(0, .5-q/r*.5)*s, q*np.sin(a)), (k*1.35, k*.72, k*.95), paint, r=.05, rot=ry(b.u(0, 3)) @ rx(b.u(-.4, .4)), jit=.03)
-@mesh('cg_wing_r', lm=170, rays=30, aod=4.)
+@mesh('cg_wing_r', low=-1.4, lm=170, rays=30, aod=4.)
 def _(b):
     """南の城壁と、円錐の屋根が半分残る角の塔"""
     b.ground = -1.5; b.tiny = .5 if b.lo else 0; X0, X1 = 12.4, 33.5; H = 9.4;
@@ -161,7 +161,7 @@ def _(b):
             if b.lo: b.emit([p(a, 0), p(c, 0), p(c, k1*.99), p(a, k1*.99)], np.tile([np.sin((a+c)/2), .6, np.cos((a+c)/2)], (4, 1)), [(0, 0), (2, 0), (1, 5), (0, 5)], [(0, 1, 2), (0, 2, 3)], OSL)
             else: slates(b, p(a, 0), p(c, 0), p(c, k1*.98), p(a, k1*.98), .0 if k1 > .85 else .12); b.beam(p(a, .0), p(a, .97), .15, .18, OWD)
         b.lathe([(4.1, 12.3), (4.7, 12.42), (4.7, 12.6), (4.0, 12.6)], OT, seg=20 if not b.lo else 8)
-@mesh('cg_wing_l', lm=170, rays=30, aod=4.)
+@mesh('cg_wing_l', low=-1.4, lm=170, rays=30, aod=4.)
 def _(b):
     """北の城壁。大きく崩れ、角の塔も根もとしか残っていない"""
     b.ground = -1.5; b.tiny = .5 if b.lo else 0; H = 9.4; X0, X1 = -31, -12.4
@@ -171,7 +171,7 @@ def _(b):
         if not b.lo: vine(b, -20, -1.6, -13.5, 7.5, 46, .06)
     tower_(b, -33.8, -2.0, 4.0, -5, [(0, 1.0), (.2, 2.4), (.4, 5.6), (.5, 7.8), (.6, 6.4), (.8, 2.8), (1, 1.0)], .95, a0=-.5, seed=9, holes=[(.5, 2.6, .4, 2.0, 'flat')])
     if not b.lo: b.on((-24.2, -2.1, 1.6), rubble_, 3.2, 20, 1.0); b.on((-23.6, -2.1, -4.2), rubble_, 3.0, 16, 1.0); b.on((-29.6, -2.1, 3.2), rubble_, 1.9, 9, .8)
-@mesh('cg_hall', lm=170, rays=30, aod=4.5)
+@mesh('cg_hall', low=-1.4, lm=170, rays=30, aod=4.5)
 def _(b):
     """屋根を失った大広間。破風の三つの窓から空が見える"""
     b.ground = -1.5; b.tiny = .5 if b.lo else 0; W = 8.6; Z = -20.; L = 25.
@@ -188,7 +188,7 @@ def _(b):
             for x in (-7.2, -2.4, 2.4, 7.2): b.box((x, 1.6, .6), (1.1, 11.2, 1.3), OS, r=.04 if not b.lo else 0, top=(1, .4), skip='y-')
             b.wall(0, -.6, 12.4, .7, 0, -5, 9)
     ribarch(b, 15.6, 9.0, 12.4, Z-7.4, .75); ribarch(b, 15.6, 9.0, 12.4, Z-14.4, .75, .0, .40); ribarch(b, 15.6, 9.0, 12.4, Z-14.4, .75, .86, 1.)
-@mesh('cg_tower', lm=260, rays=30, aod=4.5)
+@mesh('cg_tower', low=-1.4, lm=260, rays=30, aod=4.5)
 def _(b):
     """折れた高い塔。裂けめから螺旋の階段と、落ちた床の梁が見える"""
     b.ground = -1.5; b.tiny = .5 if b.lo else 0; r = 5.4; a0 = .46
@@ -205,7 +205,7 @@ def _(b):
             for i in range(7): x = -3.6+i*1.2; w = np.sqrt(max(ri**2-x*x, .1)); b.beam((x, y, -w-.2), (x+b.u(-.1, .1), y+b.u(-.2, .05), -w+2*w*k*b.u(.75, 1.15)), .26, .32, OWD)
             b.prism([(ri*np.cos(t), ri*np.sin(t)) for t in np.linspace(np.pi, TAU, 9)]+[(ri*.7, 1.0), (.8, .4), (-1.0, 1.5), (-ri*.6, .6)], 0, .12, OWD.dim(1.15)) if False else [b.box((0, y+.22, -ri+.7+j*.42), (np.sqrt(max(ri**2-(ri-.7-j*.42)**2, .2))*2*b.u(.8, .98), .07, .38), OWD.dim(b.u(.9, 1.2)), r=0) for j in range(int(ri*2*k/.42))]
         b.beam((-1.2, 40.2, -4.4), (-2.2, 47.0, -4.7), .13, .13, OWD); b.on((-2.15, 46.6, -4.7, .35), lambda b: b.banner(1.1, 0, 2.2, 1.3, Paint(CLO, '#35507a', var=.05), 0, amp=.35))
-@mesh('cg_keep', lm=170, rays=30, aod=4.5)
+@mesh('cg_keep', low=-1.4, lm=170, rays=30, aod=4.5)
 def _(b):
     """四角い天守。屋根は二面だけ残る"""
     b.ground = -1.5; b.tiny = .5 if b.lo else 0; W = 10.6; H = 22.; X, Z = 17.6, -21.
@@ -224,7 +224,7 @@ def _(b):
         if not b.lo: b.on((W/2+1.8, -2.1, W/2+1.2), rubble_, 2.6, 16, 1.0); b.on((0, 0, W/2), vine, -4.6, -2, -.5, 10, 40, .06)
 def _zq(z, d=0): return [0, 0, z]
 def wayh(z): return -.0 if z < 19 else lerp(0., -7.05, np.clip((z-19)/23., 0, 1))
-@mesh('cg_way', lm=170, rays=34, aod=4.)
+@mesh('cg_way', low=-7.8, lm=170, rays=34, aod=4.)
 def _(b):
     """跳ね橋と、谷をのぼる石の道"""
     b.ground = -6.0; b.tiny = .4 if b.lo else 0; g = np.random.default_rng(4)

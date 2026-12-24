@@ -5,15 +5,15 @@ def win(x, w=.85, h=1.1, y=.95, **k): return dict(kind='win', x=x, w=w, h=h, y=y
 def door(x, w=1.15, h=2.2, **k): return dict(kind='door', x=x, w=w, h=h, y=0., **k)
 def gap(x, w, h=2.4, y=0., **k): return dict(kind='gap', x=x, w=w, h=h, y=y, **k)     # 穴だけ(売り台など)
 
-def facade(b, W, y0, y1, opens=(), wall=WALL, frame=TIMB, style='brace', bw=.18, seed=None, plain=False, ends=True, mid=None):
-    """1階ぶんの壁面(局所 x: 横, y: 上, z: 外)。opens の寸法に合わせて柱と筋交いを割りつける"""
+def facade(b, W, y0, y1, opens=(), wall=WALL, frame=TIMB, style='brace', bw=.18, seed=None, plain=False, ends=True, mid=None, foot=0.):
+    """1階ぶんの壁面(局所 x: 横, y: 上, z: 外)。opens の寸法に合わせて柱と筋交いを割りつける。foot: 土台の石の陰まで壁をのばす長さ"""
     H = y1-y0; holes = []; r = b.r
     for o in opens:
         x, w, h, y = o['x'], o['w'], o['h'], y0+o['y']; k = {a: v for a, v in o.items() if a not in ('kind', 'x', 'w', 'h', 'y')}
         if o['kind'] == 'win': holes.append(b.window(x, y, w, h, paint=k.pop('paint', frame), **k))
         elif o['kind'] == 'door': holes.append(b.door(x, w, h, y=y0 if y0 > .8 else o.get('y', 0)+y0, **k))
         else: holes.append((x-w/2, y, x+w/2, y+h))
-    b.panel(W, y1, holes, wall, y0=y0)
+    b.panel(W, y1, holes, wall, y0=y0-foot)
     if plain: return
     t = b.timber
     if style == 'none': return
@@ -23,7 +23,7 @@ def facade(b, W, y0, y1, opens=(), wall=WALL, frame=TIMB, style='brace', bw=.18,
     seg.append((x, W/2))
     for a, c in seg:
         if c-a > .15: t((a, y0+bw*.5), (c, y0+bw*.5), bw, frame, z=.06)
-    t((-W/2, y1-bw*.5), (W/2, y1-bw*.5), bw*1.1, frame, z=.07)
+    t((-W/2, y1-bw*.5-.08), (W/2, y1-bw*.5-.08), bw*1.1, frame, z=.07)          # 少し下げないと、急な屋根では瓦を突き抜ける
     # 柱
     xs = {-W/2+bw*.5, W/2-bw*.5} if ends else set()
     for o in holes: xs |= {o[0]-bw*.62, o[2]+bw*.62}
@@ -79,7 +79,7 @@ def block(b, w, d, hs, walls=None, base=.42, jet=0., wall=WALL, low=None, frame=
         for s, a in SIDES.items():
             L, off = (W, D/2) if s in 'fb' else (D, W/2)
             with b.at(yaw=a):
-                with b.at(0, 0, off): facade(b, L, y, y+h, walls.get((i, s), ()), wall=wl, frame=frame, style=('none' if stone and i == 0 else st))
+                with b.at(0, 0, off): facade(b, L, y, y+h, walls.get((i, s), ()), wall=wl, frame=frame, style=('none' if stone and i == 0 else st), foot=.12 if i == 0 and plinth else 0.)
         if stone and i == 0: b.quoins(W, D, y, y+h)
         elif corners: b.corner(W, D, y, y+h, paint=frame)
         if i > 0 and jet > 0:
