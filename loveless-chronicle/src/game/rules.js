@@ -39,6 +39,8 @@ export function monster(id, lv, o = {}) {
   const m = MONSTERS[id], s = { hp: lv * 10 + 10, atk: Math.floor(lv * 3 + 2), def: lv * 2, matk: lv * 2, mdef: lv * 2, spd: lv * 2 + 2 }; if (m.resist === 'p') { s.def = Math.floor(s.def * 1.4); s.mdef = Math.floor(s.mdef * .7); } if (m.resist === 'm') { s.mdef = Math.floor(s.mdef * 1.4); s.def = Math.floor(s.def * .7); }
   s.hp = Math.round(s.hp * (o.hp || 2.4)); return { id, name: m.name, level: lv, ...s, maxHp: s.hp, resist: m.resist, special: m.special, drops: m.drops, boss: false };
 }
+// 敵から受ける傷は割合の式。引き算だと、鎧の厚い職は1、薄い職は半分も減ってしまう
+export const foeDamage = (atk, def, rnd = Math.random) => Math.max(1, Math.round(atk * .52 * Math.pow(atk / (atk + def * .9), .8) + .5 + rnd() * 2));
 export const damage = (atk, def, rnd = Math.random) => Math.max(1, Math.floor(atk - def * .5 + rnd() * 5 - 2));
 export const goldOf = (lv, rnd = Math.random) => lv * 3 + Math.floor(rnd() * (lv * 2 + 1));
 
