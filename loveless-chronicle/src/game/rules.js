@@ -37,7 +37,7 @@ export function resonance(p) { const w = p.eq.weapon, a = p.eq.armor; let best =
 export function monster(id, lv, o = {}) {
   const b = BOSSES[id]; if (b) return { id, boss: true, ...b, maxHp: b.hp, level: b.lv };
   const m = MONSTERS[id], s = { hp: lv * 10 + 10, atk: Math.floor(lv * 3 + 2), def: lv * 2, matk: lv * 2, mdef: lv * 2, spd: lv * 2 + 2 }; if (m.resist === 'p') { s.def = Math.floor(s.def * 1.4); s.mdef = Math.floor(s.mdef * .7); } if (m.resist === 'm') { s.mdef = Math.floor(s.mdef * 1.4); s.def = Math.floor(s.def * .7); }
-  s.hp = Math.round(s.hp * (o.hp || 1.9)); return { id, name: m.name, level: lv, ...s, maxHp: s.hp, resist: m.resist, special: m.special, drops: m.drops, boss: false };
+  s.hp = Math.round(s.hp * (o.hp || 2.4)); return { id, name: m.name, level: lv, ...s, maxHp: s.hp, resist: m.resist, special: m.special, drops: m.drops, boss: false };
 }
 export const damage = (atk, def, rnd = Math.random) => Math.max(1, Math.floor(atk - def * .5 + rnd() * 5 - 2));
 export const goldOf = (lv, rnd = Math.random) => lv * 3 + Math.floor(rnd() * (lv * 2 + 1));

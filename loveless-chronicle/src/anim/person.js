@@ -121,4 +121,4 @@ export class Person {
   dispose() { this.group.removeFromParent(); for (const m of this.mats) m.dispose(); }
 }
 const smooth = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, ZZ = new THREE.Vector3(0, 0, 1), YY = new THREE.Vector3(0, 1, 0);
-Person.prototype.jolt = 0; Person.prototype.joltD = [0, 0];
+Person.Look_ = Look; Person.prototype.jolt = 0; Person.prototype.joltD = [0, 0];
