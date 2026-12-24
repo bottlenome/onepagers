@@ -133,7 +133,7 @@ def stonebridge(b, L, ya, yb, hump, W, arches, water, lamps=True):
     zz = np.unique(np.concatenate([zs]+[c+r*np.cos(np.linspace(0, np.pi, 11 if not b.lo else 5)) for c, r in sp]+[[c+q*(r+.001)] for c, r in sp for q in (-1, 1)])); zz = zz[(zz >= -L/2) & (zz <= L/2)]
     top = A([(0, Y(z), z) for z in zz]); bot = A([(0, under(z), z) for z in zz])
     for q in (-1, 1): b.grid([[(q*hw, p[1], p[2]) for p in bot], [(q*hw, p[1], p[2]) for p in top]], RB, flip=q > 0, uv=[[(p[2]*RB.us, p[1]*RB.us) for p in bot], [(p[2]*RB.us, p[1]*RB.us) for p in top]], raw=True, N=[[(q, 0, 0)]*len(zz)]*2)
-    b.grid([[(x, p[1]+.03*(1-(x/hw)**2), p[2]) for p in top] for x in (-hw, -hw/2, 0, hw/2, hw)], Paint(STN, '#bdb1a0', us=.5, var=.02), flip=True, uv=[[(p[2]*.5, x*.5) for p in top] for x in (-hw, -hw/2, 0, hw/2, hw)], raw=True)
+    b.grid([[(x, p[1]+.03*(1-(x/hw)**2), p[2]) for p in top] for x in (-hw, -hw/2, 0, hw/2, hw)], Paint(STN, '#bdb1a0', us=.5, var=.02), flip=False, uv=[[(p[2]*.5, x*.5) for p in top] for x in (-hw, -hw/2, 0, hw/2, hw)], raw=True)
     for c, r in sp:                                            # 迫石と内側
         th = np.linspace(0, np.pi, 13 if not b.lo else 5); yc = Y(c)-.75-r*1.02
         b.grid([[(x, yc+r*1.02*np.sin(t), c+r*np.cos(t)) for t in th] for x in (-hw, hw)], RB.dim(.75), flip=True)
@@ -169,9 +169,9 @@ def woodbridge(b, L, ya, yb, hump, W, piers, water):
         for z in (-L/2, L/2, *(piers if len(piers) > 1 else [])): b.box((q*(hw-.05), Y(z)+1.0, z), (.22, 3.0, .22), TIMB, r=.03); b.on((q*(hw-.05), Y(z)+2.3, z, q*-np.pi/2), 'lantern', 0, 0, .1, arm=.36, size=1.3, k=1.9, rng=10) if z in (-L/2, L/2) or q > 0 else None; b.post(q*(hw-.05), z, .15, -5, Y(z)+2.5)
     for i in range(6): z0, z1 = -L/2+L*i/6-(.7 if i == 0 else 0), -L/2+L*(i+1)/6+(.7 if i == 5 else 0); b.floor(0, (z0+z1)/2, hw-.1, (z1-z0)/2, Y(max(z0, -L/2)), Y(min(z1, L/2)))
 # 原点の高さ = 橋ごとの基準。値は地形の断面(道と川の交わる所)から
-@mesh('br_1', rays=36, aod=3., lm=170)
+@mesh('br_1', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): stonebridge(b, 40, 6.85-5, 5.2-5, 1.7, 6.4, [(-10.6, 4.3), (0, 5.2), (10.6, 4.3)], 3.45-5)
-@mesh('br_3', rays=36, aod=3., lm=170)
+@mesh('br_3', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): stonebridge(b, 27, 17.7-17, 17.15-17, 1.0, 6.2, [(-5.2, 4.2), (5.2, 4.2)], 15-17)
-@mesh('br_5', rays=36, aod=3., lm=170)
+@mesh('br_5', rays=36, aod=3., lm=170, pal={3: '#8a6448'})
 def _(b): woodbridge(b, 62, 32.2-32, 33.5-32, .7, 5.0, [-18.5, -6, 6.5, 19], 29.5-32)

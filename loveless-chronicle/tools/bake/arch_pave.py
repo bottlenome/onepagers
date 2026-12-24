@@ -45,34 +45,56 @@ def flags(site, region, box, size=.9, paint=FLAG, seed=3, gap=.05, h=.05, jit=.6
             for k in range(n): V.append((P[k, 0]-ox, y0[k], P[k, 1]-oz)); N.append(unit((d[k, 0], .75, d[k, 1]))); U.append((P[k]-m)*paint.us+uo); C.append(col*.62); A_.append(.45)
             F += [(b, b+k, b+k+1) for k in range(1, n-1)] + [q for k in range(n) for q in ((b+k, b+n+k, b+n+(k+1) % n), (b+k, b+n+(k+1) % n, b+(k+1) % n))]
         _put(site, f'{site.id}_{name}{i}_{j}', (ox, oy, oz), V, N, U, F, C, A_, paint, low)
-def drape(site, region, box, paint=COBBLE, name='st', h=.035, step=1.5, low=None, thr=.5, tint=None):
-    """地形の三角形とぴったり同じ割り方の敷物。石畳の質感を貼る"""
-    S = 768; x0, z0, x1, z1 = box; i0, i1 = int(np.floor((x0+S)/1.5-.5)), int(np.ceil((x1+S)/1.5-.5)); j0, j1 = int(np.floor((z0+S)/1.5-.5)), int(np.ceil((z1+S)/1.5-.5)); X = -S+(np.arange(i0, i1+1)+.5)*1.5; Z = -S+(np.arange(j0, j1+1)+.5)*1.5; XX, ZZ = np.meshgrid(X, Z); W = region(XX, ZZ); H = G(XX, ZZ); r = np.random.default_rng(7); out = {}
-    ce = (W[:-1, :-1]+W[1:, :-1]+W[:-1, 1:]+W[1:, 1:])/4
-    for j, i in zip(*np.where(ce > thr)): out.setdefault((int(np.floor((X[i]+.75)/CELL)), int(np.floor((Z[j]+.75)/CELL))), []).append((i, j))
+def drape(site, region, box, paint=COBBLE, name='st', h=.035, step=1.5, low=None, thr=.5, tint=None, kerb=.24):
+    """地形の三角形とぴったり同じ割り方の敷物。石畳の質感を貼る。縁は region の線で切り、縁石を並べる(kerb=幅)"""
+    S = 768; x0, z0, x1, z1 = box; i0, i1 = int(np.floor((x0+S)/1.5-.5)), int(np.ceil((x1+S)/1.5-.5)); j0, j1 = int(np.floor((z0+S)/1.5-.5)), int(np.ceil((z1+S)/1.5-.5)); X = -S+(np.arange(i0, i1+1)+.5)*1.5; Z = -S+(np.arange(j0, j1+1)+.5)*1.5; XX, ZZ = np.meshgrid(X, Z); W = region(XX, ZZ)-thr; W = np.where(np.abs(W) < 1e-3, 1e-3, W); H = G(XX, ZZ); out = {}
+    ce = np.max([W[:-1, :-1], W[1:, :-1], W[:-1, 1:], W[1:, 1:]], 0)
+    for j, i in zip(*np.where(ce > 0)): out.setdefault((int(np.floor((X[i]+.75)/CELL)), int(np.floor((Z[j]+.75)/CELL))), []).append((i, j))
     for (ci, cj), L in out.items():
         ox, oz = (ci+.5)*CELL, (cj+.5)*CELL; oy = G(ox, oz); idx = {}; V = []; N = []; U = []; F = []; C = []; A_ = []
-        def v(i, j):
-            if (i, j) not in idx:
-                idx[(i, j)] = len(V); x, z = X[i], Z[j]; V.append((x-ox, H[j, i]-oy+h, z-oz)); N.append(G.normal(x, z)); U.append(((x-ox)*paint.us, (z-oz)*paint.us)); n = _bump(A([[x*.21, 0, z*.21]]))[0]; C.append(paint.col*(1+.09*n)*(tint(x, z) if tint else 1)); A_.append(.72+.28*float(np.clip(W[j, i]*1.3, 0, 1)))
-            return idx[(i, j)]
-        for i, j in L: a, b, c, d = v(i, j), v(i+1, j), v(i, j+1), v(i+1, j+1); F += [(a, c, b), (b, c, d)]
-        _put(site, f'{site.id}_{name}{ci}_{cj}', (ox, oy, oz), V, N, U, F, C, A_, paint, low)
+        def add(key, x, y, z, w):
+            if key not in idx: idx[key] = len(V); V.append((x-ox, y-oy+h, z-oz)); N.append(G.normal(x, z)); U.append(((x-ox)*paint.us, (z-oz)*paint.us)); n = _bump(A([[x*.21, 0, z*.21]]))[0]; C.append(paint.col*(1+.09*n)*(tint(x, z) if tint else 1)); A_.append(.74+.26*float(np.clip(w*3, 0, 1)))
+            return idx[key]
+        def corner(a): return add(a, X[a[0]], H[a[1], a[0]], Z[a[1]], W[a[1], a[0]])
+        def cross(a, b):
+            if a > b: a, b = b, a
+            wa, wb = W[a[1], a[0]], W[b[1], b[0]]; t = wa/(wa-wb); f = lambda p, q: p+(q-p)*t; return add((a, b), f(X[a[0]], X[b[0]]), f(H[a[1], a[0]], H[b[1], b[0]]), f(Z[a[1]], Z[b[1]]), 0)
+        E = []
+        for i, j in L:
+            a, b, c, d = (i, j), (i+1, j), (i, j+1), (i+1, j+1)
+            for T in ((a, c, b), (b, c, d)):
+                q = []; e = []
+                for k in range(3):
+                    p, n = T[k], T[(k+1) % 3]; wp, wn = W[p[1], p[0]] > 0, W[n[1], n[0]] > 0
+                    if wp: q.append(corner(p))
+                    if wp != wn: v = cross(p, n); q.append(v); e.append((v, wp))
+                F += [(q[0], q[k], q[k+1]) for k in range(1, len(q)-1)]
+                if len(e) == 2: E.append((e[0][0], e[1][0]) if e[0][1] else (e[1][0], e[0][0]))
+        if kerb:
+            for k, (p, q) in enumerate(E):                                     # 縁石: 内側から外へ
+                P, Q = A(V[p]), A(V[q]); d = Q-P; l = np.hypot(d[0], d[2])
+                if l < .08: continue
+                o = A([-d[2], 0, d[0]])/l; mid = (P+Q)/2; g = float(region(ox+mid[0]+o[0]*.3, oz+mid[2]+o[2]*.3)-thr); o = -o if g > 0 else o; m = max(1, int(round(l/.55))); up = A([0, .055, 0]); col0 = paint.col*1.05
+                for r in range(m):
+                    a_, b_ = P+d*(r+.03)/m, P+d*(r+.97)/m; w = kerb*(1+.25*np.sin(k*7.1+r*3.3)); cl = col0*(1+.10*np.sin(k*3.7+r*5.1)); n0 = len(V); v = [a_+up, b_+up, b_+o*w+up*.7, a_+o*w+up*.7, b_+o*(w+.03)-up*2, a_+o*(w+.03)-up*2]
+                    for e, y in enumerate(v): V.append(tuple(y)); N.append((0, 1, 0) if e < 2 else tuple(unit(o*.5+A([0, 1, 0]))) if e < 4 else tuple(unit(o+A([0, .5, 0])))); U.append((float(e in (1, 2, 4))*.3+k*.37, (e > 1)*.2+r*.21)); C.append(cl*(1 if e < 4 else .6)); A_.append(1. if e < 4 else .5)
+                    F += [(n0, n0+1, n0+2), (n0, n0+2, n0+3), (n0+3, n0+2, n0+4), (n0+3, n0+4, n0+5)]
+        _put(site, f'{site.id}_{name}{ci}_{cj}', (ox, oy, oz), V, N, U, F, C, A_, paint, low, flat=1)
 from arch import _bump
-def _put(site, name, o, V, N, U, F, C, A_, paint, low):
-    V, N, U, F, C, A_ = A(V), A(N), A(U), np.array(F, int), A(C), A(A_); fn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); fl = fn[:, 1] < 0; F[fl] = F[fl][:, ::-1]; M = np.tile([paint.surf, 0, paint.gloss*255, 0], (len(V), 1)).astype(float); body = dict(P=V, N=N, C=C, M=M, U=U, F=F, A=A_, G=np.zeros(len(V)))
+def _put(site, name, o, V, N, U, F, C, A_, paint, low, flat=2):
+    V, N, U, F, C, A_ = A(V), A(N), A(U), np.array(F, int), A(C), A(A_); fn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); fl = (fn*(N[F].sum(1))).sum(1) < 0; F[fl] = F[fl][:, ::-1]; M = np.tile([paint.surf, 0, paint.gloss*255, 0], (len(V), 1)).astype(float); body = dict(P=V, N=N, C=C, M=M, U=U, F=F, A=A_, G=np.zeros(len(V)))
     lo = None
     if low is not None:                      # 遠景: 3m 角の粗い敷物
         ox, oy, oz = o; ce = V[F].mean(1); key = {}; ar = np.abs(fn[:, 1])/2
         for c, a in zip(ce, ar): k = (int(np.floor(c[0]/3)), int(np.floor(c[2]/3))); key[k] = key.get(k, 0)+a
         idx = {}; P2 = []; F2 = []
         def v(i, j):
-            if (i, j) not in idx: idx[(i, j)] = len(P2); P2.append((i*3., G(ox+i*3., oz+j*3.)-oy+.07, j*3.))
+            if (i, j) not in idx: idx[(i, j)] = len(P2); P2.append((i*3., G(ox+i*3., oz+j*3.)-oy+.16, j*3.))
             return idx[(i, j)]
         for (i, j), a in key.items():
             if a > 4.2: q = [v(i, j), v(i, j+1), v(i+1, j+1), v(i+1, j)]; F2 += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
         if F2: n = len(P2); lo = dict(P=A(P2), N=np.tile([0, 1., 0], (n, 1)), C=np.tile(paint.col*low, (n, 1)), M=np.tile([paint.surf, 0, 10, 0], (n, 1)).astype(float), U=A(P2)[:, [0, 2]]*paint.us, F=np.array(F2), A=np.ones(n), G=np.zeros(n))
-    LOCAL[name] = (body, lo); MESH[name] = (_none, dict(seed=0, pal={}, warp=None, rays=0, lm=0, lo=lo is not None, aod=1, leaf_lo=False, meta={})); site.place.append(dict(m=name, p=[r3(o[0]), r3(o[1]), r3(o[2])], r=0)); site.local.append((name, o))
+    LOCAL[name] = (body, lo); MESH[name] = (_none, dict(seed=0, pal={}, warp=None, rays=0, lm=0, lo=lo is not None, aod=1, leaf_lo=False, meta={}, flat=flat)); site.place.append(dict(m=name, p=[r3(o[0]), r3(o[1]), r3(o[2])], r=0)); site.local.append((name, o))
 def _none(b): pass
 def bake_glow(site):
     """敷石に町じゅうの灯りの輪を焼き込む"""

@@ -41,7 +41,7 @@ export function makeSurfaces(renderer) {
 
 // 継ぎ目のないノイズ(RGBA)
 export function makeNoise(renderer) {
-  const N = 512, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
+  const N = 512, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
   const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', depthTest: false, depthWrite: false, fragmentShader: /* glsl */`precision highp float; varying vec2 vUv;
   float hs(vec2 p,float P,float s){ p=mod(p,P)+s; vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   vec2 gr(vec2 i,float P,float s){ float a=hs(i,P,s)*6.2832; return vec2(cos(a),sin(a)); }

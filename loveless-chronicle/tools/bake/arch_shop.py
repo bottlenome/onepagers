@@ -3,8 +3,8 @@ from arch_props import *
 
 GLASSC = ['#4f8f86', '#b8574a', '#6c68b0', '#c99a3f', '#5d8a4a', '#8fb3c9']
 def bottle(b, h=.24, col='#4f8f86', fat=1.):
-    r = h*.26*fat; g = Paint(NON, col, gloss=.95, var=.12); b.lathe([(r*.8, 0), (r, h*.06), (r, h*.42), (r*.36, h*.66), (r*.32, h*.86), (r*.46, h*.88), (r*.46, h*.94), (0, h*.94)], g, seg=7, sharp=50); b.lathe([(r*.30, h*.93), (r*.26, h*1.04), (0, h*1.04)], OAK, seg=5)
-def jar(b, h=.20, col='#c9a27a'): r = h*.42; b.lathe([(r*.7, 0), (r, h*.3), (r, h*.7), (r*.72, h*.88), (r*.80, h*.94), (0, h*.96)], Paint(PLA, col, gloss=.35, us=1.5), seg=7, sharp=60)
+    r = h*.26*fat; g = Paint(NON, col, gloss=.95, var=.12); b.lathe([(r*.88, 0), (r, h*.42), (r*.36, h*.68), (r*.40, h*.93), (0, h*.94)], g, seg=6, sharp=70); b.lathe([(r*.30, h*.92), (0, h*1.05)], OAK, seg=4)
+def jar(b, h=.20, col='#c9a27a'): r = h*.42; b.lathe([(r*.7, 0), (r, h*.45), (r*.74, h*.88), (r*.82, h*.95), (0, h*.96)], Paint(PLA, col, gloss=.35, us=1.5), seg=6, sharp=70)
 def bread(b, k=1.): b.ball((0, .05*k, 0), (.13*k, .065*k, .075*k), BREAD, sub=1, rough=.05)
 def bookup(b, n=5, h=.24):
     x = 0

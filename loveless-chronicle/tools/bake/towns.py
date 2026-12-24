@@ -9,7 +9,7 @@ import sys, importlib
 from arch_site import *
 from arch_pave import *
 import arch_site as AS
-MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land']
+MODS = ['arch_props', 'arch_t1', 'arch_mark', 'arch_land', 'arch_port']
 for _m in MODS: importlib.import_module(_m)
 SITE = {}
 def site(f): SITE[f.__name__] = f; return f
@@ -154,9 +154,58 @@ def castle():
 @site
 def elfvillage():
     t = Loc('elfvillage', -400, -390, 62); t.put('el_tree', -4, -22, 10, y=48.2); return t
+def top(x, z, r):
+    """半径 r の中でいちばん高い地面"""
+    a = np.linspace(0, TAU, 25); return max(float(G(x+q*r*np.cos(t), z+q*r*np.sin(t))) for q in (0, .33, .66, 1) for t in a)
 @site
 def porttown():
-    t = Loc('porttown', 70, 500, 78); q = t.put('pt_light', 66, 122, 200, y=2.2); t.s.moves.append(dict(m='shaft_beam', p=t.s.at(q, (0, 23.8, 0)), r=0, axis=[0, 1, 0], speed=.35)); return t
+    t = Loc('porttown', 70, 500, 78); f = lambda x, z: (x-70, z-500); P = lambda n, x, z, a=0., **k: t.put(n, *f(x, z), a, **k); S = lambda n, x, z, a=0., **k: t.spot(n, *f(x, z), a, **k); QY = 1.55
+    # 店と宿
+    inn = P('pt_inn', 50.5, 492, 90); t.marks(inn, inn='keep', inn_c='cust', seat1='s1', seat2='s2', seat3='s3', seat4='s4', seat5='s5', seat6='s6')
+    q = P('pt_weapon', 97, 482.6, -90); t.marks(q, shop_port_weapon='keep', shop_port_weapon_c='cust'); q = P('pt_armor', 98, 504.6, -90); t.marks(q, shop_port_armor='keep', shop_port_armor_c='cust'); q = P('pt_item', 60.5, 468.6, 90); t.marks(q, shop_port_item='keep', shop_port_item_c='cust')
+    job = P('pt_job', 105, 531, -90, y=top(105, 531, 6.4)); t.marks(job, job='job', job_c='job_c', job_ring='ring')
+    ar = P('pt_arena', 9, 508, 0, y=top(9, 508, 10)); S('arena_in', 21.4, 508, -90); S('arena_mid', 9, 508, -90); S('arena_foe', 2.4, 508, 90)
+    q = P('pt_desk', 29.6, 500.6, 62); t.marks(q, arena='keep', arena_c='cust')
+    # 家並み
+    A1 = {1: '#fbf5ea', 2: '#c0704f'}; HS = [('pt_house_a', 62.4, 455.4, 96, {}), ('pt_house_b', 47.5, 466.2, 8, {}), ('pt_house_d', 34, 465.6, 14, {}), ('pt_house_a', 22.0, 459.6, 10, {2: '#c0704f'}), ('pt_house_b', 94.6, 459.0, -98, {1: '#fdf0dc', 2: '#4a80b0'}), ('pt_house_a', 95.4, 470.4, -92, {2: '#c0704f', 1: '#fdf3e0'}), ('pt_house_d', 111.4, 474.6, 4, {2: '#4a80b0'}), ('pt_house_b', 113.4, 505.6, 176, {}), ('pt_house_a', 122.8, 503.6, 168, {}),
+          ('pt_house_a', 53.4, 511.6, 90, {2: '#c0704f'}), ('pt_house_b', 51.6, 521.6, 92, {2: '#4a80b0'}), ('pt_house_d', 52.6, 533.0, 88, {}), ('pt_house_a', 51.8, 544.6, 90, {}), ('pt_house_a', 86.8, 516.8, -88, {}), ('pt_house_b', 87.0, 544.2, -92, {1: '#fdf0dc'}), ('pt_house_d', 38.6, 519.4, 96, {2: '#c0704f'}), ('pt_house_b', 37.4, 487.0, -84, {}),
+          ('pt_house_c', 41.4, 560.6, 2, {}), ('pt_house_a', 53.8, 560.0, 0, {1: '#fdf0dc'}), ('pt_house_d', 80.6, 559.8, 0, {}), ('pt_house_a', 90.4, 560.2, -2, {2: '#c0704f'}), ('pt_house_b', 101.6, 559.4, -4, {1: '#fbf5ea', 2: '#4a80b0'}), ('pt_house_b', 118.6, 549.4, -28, {}), ('pt_house_c', 24.2, 560.8, 3, {2: '#4a80b0', 1: '#fbf5ea'})]
+    for n, x, z, a, pal in HS: P(n, x, z, a, pal=pal or None)
+    P('pt_gate', 80.2, 447.6, 7, r=2.5); P('pt_gate', 9.6, 472.4, 100, r=2.5); P('pt_gate', 126.4, 485.6, 82, r=2.5)
+    # 広場と市場
+    P('pt_fountain', 74, 497.6); st = P('standing', 84.4, 488.6, -128); t.at(st, 'stone', 0, 1.55, 180)
+    for n, x, z, a, pal in (('pt_stall_fish', 64.2, 522.4, 92, {}), ('pt_stall_fruit', 63.8, 528.6, 90, {}), ('pt_stall_pot', 63.4, 534.8, 88, {}), ('pt_stall_fruit', 77.4, 525.6, -90, {4: '#d8764f'}), ('pt_stall_fish', 77.0, 532.0, -88, {4: '#c99a3f'}), ('pt_stall_pot', 76.6, 538.4, -90, {4: '#6fa79b'}), ('pt_stall_fish', 62.8, 541.4, 90, {4: '#d8764f'})): P(n, x, z, a, pal=pal or None)
+    P('questboard', 86.0, 496.4, -90); S('board', 84.2, 496.2, 90); S('market', 70.6, 530, 180)
+    # 波止場
+    for i in range(8): P('pt_quay', 16+i*12, 580, 0, y=QY, r=0)
+    for x in (28, 64, 100): P('pt_pier', x, 584.4, 0, y=QY-.05, r=1)
+    a = 32.3; d = (np.sin(np.radians(a)), np.cos(np.radians(a)))
+    for i in range(3): P('pt_mole', 109.2+d[0]*12.2*i, 582.8+d[1]*12.2*i, a, y=QY+.012*i, sc=.813, r=0)
+    P('pt_molehead', 136, 622, a, y=QY+.05, r=0); li = P('pt_light', 136, 622, 206, y=1.3); t.s.moves.append(dict(m='shaft_beam', p=t.s.at(li, (0, 23.8, 0)), r=0, axis=[0, 1, 0], speed=.35))
+    t.at(li, 'lighthouse', 0, 6.4, 180); t.at(li, 'edda', 2.6, 5.2, 20)
+    for i, x in enumerate((36, 41.5, 47, 52.5, 58, 70, 75.5, 81)): S(f'quay{i+1}', x, 583.7, 0, y=QY)
+    S('pier_end', 64, 609.4, 0, y=QY); P('pt_crane', 89.4, 578.4, 40, y=QY)
+    for n, x, z, r, pal in (('pt_boat', 24.6, 592, 8, {}), ('pt_boat', 31.8, 600, 170, {4: '#d8764f'}), ('pt_boat2', 23.0, 604.6, 12, {}), ('pt_boat', 60.6, 590, -5, {4: '#c99a3f'}), ('pt_boat2', 69.0, 597, 184, {4: '#4a80b0', 1: '#f0dcb4'}), ('pt_boat', 67.6, 607.4, 0, {4: '#6fa79b'}), ('pt_boat', 96.4, 593, 6, {4: '#d8764f'}), ('pt_boat2', 105.0, 603, 176, {4: '#6fa79b'}), ('pt_boat', 45, 588.4, 84, {4: '#f4efe4'})): P(n, x, z, r, y=0., pal=pal or None, r=0) if False else t.s.moves.append(dict(m=n, p=[x, .02, z], r=round(np.radians(r), 3), axis=[0, 0, 1], speed=.9+.1*(x % 3), sway=.045, **({'pal': {str(k): v for k, v in pal.items()}} if pal else {})))
+    sh = P('pt_ship', -12, 564.6, 0, y=1.75, r=9); S('ship', -5.4, 571, -120); S('shipwright', -5.6, 560.4, 40)
+    P('pt_boat', 131.8, 568.6, 70, y=1.35, pal={4: '#4a80b0'}); P('pt_nets', 124.4, 566.4, 20); P('pt_nets', 14.8, 570.8, 80); P('pt_nets', 128.6, 561.4, 100); S('beach', 150, 571, 20)
+    # 暮らしの道具
+    for n, x, z, a in (('barrels', 33.4, 572.6, 0), ('crates', 58.0, 571.4, 20), ('crates', 72.4, 572.6, 200), ('barrels', 86.0, 575.0, 40), ('sacks', 91.4, 573.6, 0), ('cart', 47.6, 570.4, 80), ('barrel', 13.0, 578.4, 0), ('crates', 104.0, 576.6, 90), ('barrels', 5.4, 560.6, 0), ('crate', 60.6, 536.8, 0), ('sacks', 79.8, 528.8, 0), ('barrels', 62.6, 518.6, 0), ('cartload', 84.0, 524.8, 100), ('pots', 60.0, 481.0, 0), ('pots', 92.0, 499.0, 90), ('pots', 91.8, 510.0, 90), ('pots', 57.4, 505.4, 90), ('benchback', 66.6, 505.8, 150), ('benchback', 80.0, 506.4, 210), ('bench', 66.8, 489.8, 50),
+                       ('flowerbed', 88.6, 453.6, 90), ('flowerbed', 69.4, 463.4, 80), ('laundry', 42.6, 476.0, 85), ('laundry', 104.6, 488.8, 95), ('laundry', 44.6, 528.6, 5), ('signpost', 73.6, 451.6, 0), ('well', 27.0, 474.6, 30), ('trough', 86.4, 466.6, 0), ('rocks', 141, 549, 0), ('rocks', 143.6, 584, 60), ('bench', 60.0, 577.0, 0), ('bench', 78.4, 576.8, 0), ('crates', 36.6, 498.2, 0), ('barrels', 29.4, 514.6, 0)): P(n, x, z, a)
+    for x, z, a in ((66.6, 509.6, 130), (82.2, 509.8, -130), (66.4, 484.8, 60), (81.6, 484.4, -60), (73.4, 460.4, 90), (84.6, 469.4, -90), (64.6, 516.6, 90), (76.6, 519.6, -90), (62.0, 547.6, 90), (75.2, 548.6, -90), (40.0, 476.2, 0), (24.6, 478.6, 180), (111, 482.4, 0), (110.6, 494.2, 180), (45.6, 506.6, 180), (33.0, 503.6, 0), (38.6, 573.6, 0), (65.6, 573.6, 0), (95.4, 573.6, 0), (97.4, 527, -90), (97.4, 535, -90), (20.4, 573.4, 0)): P('lamppost2', x, z, a)
+    P('pole_bed', 60.6, 484.6, 90); P('pole_swords', 90.6, 478.2, 90); P('pole_shield', 91.2, 508.6, 90); P('pole_bottle', 67.4, 474.2, 90)
+    for L in ([(118.6, 480.6), (106.4, 480.4)], [(104.6, 494.6), (117.4, 494.6)], [(57.4, 477.2), (45.0, 477.0)], [(30.6, 471.4), (16.4, 470.6)], [(44.8, 499.4), (44.8, 484.2)], [(123, 543), (132, 551)], [(75.2, 457.8), (74.4, 463.6)], [(86.0, 463.4), (86.6, 456.6)], [(45.0, 551.6), (60.4, 551.6)], [(79.6, 551.8), (108.6, 551.8)], [(30, 566.6), (19.0, 566.6)]): t.fence('pt_wall', [f(*p) for p in L], L=4.)
+    # 人
+    S('gate_n', 79.6, 453.6, 185); S('gate_w', 15.0, 474.2, 100); S('gate_e', 121.0, 486.8, -95)
+    for i, (x, z, a) in enumerate(((68.6, 491.6, 130), (71.0, 518.4, 20), (66.6, 531.0, -70), (74.6, 536.0, 80), (82.0, 501.6, -140), (34.0, 480.0, 100), (55.0, 569.8, 30), (88.0, 570.4, -20), (110.4, 489.0, -70), (29.6, 505.4, -140))): S(f'npc{i+1}', x, z, a)
+    # 道と石畳
+    main = lane([(80.6, 440), (78.6, 470), (74, 498), (70, 530), (67.4, 576)], 3.9); west = lane([(4, 471.6), (30, 476.6), (56, 480.6), (76, 482)], 2.7); east = lane([(76, 492), (100, 492.6), (131, 486)], 3.0); are = lane([(70, 502.6), (50, 503.2), (36, 505), (22, 508)], 2.5); har = rect(60, 570.6, 50, 5.6, soft=.8); jobp = lane([(70, 531), (98, 531)], 2.6); bea = lane([(104, 570), (126, 562)], 2.2); shp = lane([(12, 570), (0, 562)], 2.4)
+    sq = disc(74, 497.6, 11.6, .8); yard = union(rect(66.5, 531, 4.5, 14), rect(74.0, 531, 4.4, 13.4), rect(86.4, 482.4, 7.6, 3.2), rect(89, 504.4, 6.4, 3.2), rect(70.6, 468.8, 6.4, 3.4), rect(59, 492, 4, 7.6), disc(105, 531, 7.6), disc(29.5, 503, 3.4)); hole = lambda x, z: np.hypot(x-74, z-497.6) < 2.3 or np.hypot(x-105, z-531) < 6.6
+    flags(t.s, sq, (62, 485, 87, 511), size=1.05, paint=Paint(ROC, '#d3c4ab', var=.09, hue=.03, us=.55), block=hole, seed=14, h=.05, low=.9); allp = union(main, west, east, are, har, jobp, bea, shp, yard); drape(t.s, minus(allp, disc(74, 497.6, 11.2, .4)), (2, 438, 134, 579), Paint(STN, '#c6b8a2', var=.02, us=.42), low=.9)
+    for L, w in (([(80.6, 436), (78.6, 470), (74, 498), (70, 530), (67.4, 574)], 4.4), ([(4, 471.6), (30, 476.6), (56, 480.6), (76, 482)], 3.2), ([(76, 492), (100, 492.6), (131, 486)], 3.4), ([(70, 502.6), (50, 503.2), (36, 505), (22, 508)], 3.0), ([(14, 571), (108, 571)], 6.0), ([(70, 531), (98, 531)], 3.0), ([(104, 570), (126, 562)], 2.7), ([(12, 570), (0, 562)], 3.0), ([(74, 497.6), (74, 498)], 12), ([(66, 520), (66, 543)], 4), ([(75, 520), (75, 543)], 4), ([(105, 531), (105, 531.5)], 8.0), ([(9, 508), (9, 508.5)], 15.2), ([(80, 482.4), (92, 482.4)], 3.4), ([(83, 504.4), (93, 504.4)], 3.3), ([(66, 468.8), (77, 468.8)], 3.6), ([(59, 486), (59, 498)], 3.6)): t.road(*[(*f(*p), w+.5) for p in L], k=.42)
+    t.pads(); t.walk(f(80, 450), f(78.6, 470), f(74, 489)); t.walk(f(74, 506), f(70, 530), f(67.4, 572)); t.walk(f(10, 472.6), f(30, 476.6), f(56, 480.6), f(76, 482)); t.walk(f(80, 492), f(100, 492.6), f(126, 486)); t.walk(f(68, 502.6), f(50, 503.2), f(36, 505), f(24, 508)); t.walk(f(18, 572), f(60, 571.4), f(104, 571)); t.walk(f(70, 531), f(97, 531)); t.walk(f(104, 570), f(126, 562), f(148, 570))
+    av = union(main, west, east, are, har, jobp, bea, shp, disc(74, 498, 13), disc(9, 508, 17), disc(105, 531, 9), rect(60, 580, 60, 8), disc(-4, 541, 3), disc(148, 540, 3), disc(-12, 566, 11), rect(66.5, 531, 7, 15), rect(74, 531, 7, 15), rect(60, 600, 90, 20), disc(150, 571, 6))
+    for k, x, z, sc in (('pine', 70.4, 452.4, 1.), ('pine', 89.6, 465.2, .9), ('oak', 41.6, 512.0, .8), ('oak', 96.6, 517.0, .85), ('pine', 121.4, 494.0, 1.), ('oak', 30.0, 488.6, .85), ('pine', 24.6, 470.0, .9), ('oak', 100.6, 545.0, .9), ('pine', 116.6, 517.6, 1.), ('pine', 121.6, 531.0, 1.1), ('oak', 36.0, 546.0, 1.), ('pine', 24.6, 540.0, 1.1), ('oak', 13.0, 536.0, 1.), ('pine', 0, 482, 1.1), ('oak', -8.6, 494, 1.), ('pine', 60.6, 505.6, .55), ('lilac', 104.6, 512.4, .5)): t.tree(k, *f(x, z), sc)
+    t.scatter(['pine', 'oak', 'oak'], 18, 48, 76, (.8, 1.15), 3.2, av); t.scatter(['bush', 'shrub', 'bush'], 60, 14, 74, (.6, 1.05), .6, av); t.scatter(['tuft', 'fern', 'tuft'], 34, 14, 74, (.7, 1.1), .3, av); return t
 
 def build(names=None):
     mods = sorted({fn.__module__ for fn, _ in MESH.values()}); ns = [n for n in MESH if n not in AS.LOCAL]; force = set(os.environ.get('ARCH_FORCE', '').split(',')); bake_all(ns, force)

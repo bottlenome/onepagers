@@ -22,7 +22,7 @@ def _hash():
 def bake(name, lod):
     fn, o = MESH[name]; b = K(o['seed'], lo=lod); b.pal = {str(k): v for k, v in o['pal'].items()}; b.aod = o['aod']
     if o['warp']: b.warps.append(story(**{'seed': o['seed'], **o['warp']}))
-    fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}); return body, lf, info
+    fn(b); t = [w for w in b.warps]; body, lf = b.pack(rays=o['rays']); P = np.concatenate([d['P'] for d in (body, lf) if d] or [np.zeros((1, 3))]); info = dict(pal=b.pal, walls=b.walls, posts=b.posts, floors=b.floors, lights=b.lights, smoke=b.smoke, marks=b.marks, lo=P.min(0).tolist(), hi=P.max(0).tolist(), lm=o['lm'], meta={**o['meta'], **b.meta}); return body, lf, info
 def path(name, lod): return os.path.join(CACHE, f'{name}.{lod}.pkl')
 def get(name, lod=0, force=False):
     """焼いた形。キャッシュがあればそれを返す"""
@@ -117,6 +117,7 @@ def write_sites(names=None):
         o['rad'] = r2(rd); o['top'] = r2(i['hi'][1])
         if i['pal']: o['pal'] = i['pal']
         if i['lm']: o['lm'] = i['lm']
+        if MESH[n][1].get('flat'): o['flat'] = MESH[n][1]['flat']          # 敷物: 1=中景でも近景の形 2=中景は遠景の形
         jm[n] = o
     os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, 'sites.json'); js = json.dumps(dict(mesh=jm, sites={k: s.json() for k, s in SITES.items()}), ensure_ascii=False, separators=(',', ':')); open(p+'.tmp', 'w').write(js); os.replace(p+'.tmp', p); print('sites.json', len(js)//1024, 'KB', len(allm), '形', sum(len(s.place) for s in SITES.values()), '配置')
     far = {}                                 # 遠景: 目印(lm)は粗い形をいつも、ほかは大きな物だけをごく粗く

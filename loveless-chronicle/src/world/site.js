@@ -35,7 +35,7 @@ function* merging(parts, ox, oy, oz) {
     const a = m.pos, b = m.nrm, x0 = p[0] - ox, y0 = p[1] - oy, z0 = p[2] - oz; C.set(m.col, v * 4); M.set(m.mat, v * 4); T.set(m.uv, v * 2);
     for (let i = 0; i < m.v; i++) {
       const j = (v + i) * 3, k = (v + i) * 4, x = a[i * 3] * S, y = a[i * 3 + 1] * S, z = a[i * 3 + 2] * S, nx = b[i * 4], nz = b[i * 4 + 2]; P[j] = x * c + z * s + x0; P[j + 1] = y + y0; P[j + 2] = z * c - x * s + z0; N[k] = nx * c + nz * s; N[k + 1] = b[i * 4 + 1]; N[k + 2] = nz * c - nx * s; N[k + 3] = b[i * 4 + 3];
-      const w = M[k + 3]; if (w > 0 && w < 5 && M[k] < 32) { const u = pal[w]; C[k] = Math.min(255, C[k] * 2 * u[0]); C[k + 1] = Math.min(255, C[k + 1] * 2 * u[1]); C[k + 2] = Math.min(255, C[k + 2] * 2 * u[2]); M[k + 3] = 0; }
+      const w = M[k + 3]; if (w > 0 && w < 5 && M[k] < 32) { const u = pal[w]; C[k] = Math.min(255, C[k] * 2 * u[0]); C[k + 1] = Math.min(255, C[k + 1] * 2 * u[1]); C[k + 2] = Math.min(255, C[k + 2] * 2 * u[2]); M[k + 3] = w === 4 && M[k + 1] > 0 ? 11 : 0; }
     }
     for (let i = 0; i < m.i; i++) I[q + i] = m.index[i] + v; v += m.v; q += m.i; yield 0;
   }
@@ -91,7 +91,7 @@ const turn = (q, x, z) => { const S = q.s ?? 1, a = q.r || 0, c = Math.cos(a), s
 export class Sites {
   static async load(base = SITE_BASE) { const [j, far] = await Promise.all([fetch(base + 'sites.json').then(r => { if (!r.ok) throw new Error('sites.json ' + r.status); return r.json(); }), loadShapes(base + 'far.bin').catch(() => ({ meshes: {} }))]); const s = new Sites(j, base); await s.initFar(far); return s; }
   constructor(json, base = SITE_BASE) {
-    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 50; this.group = null; this.queue = []; this.time = 0; this.S = {};
+    this.json = json; this.base = base; this.mesh = json.mesh; this.sites = json.sites; this.solid = new Solid(); this.lamp = new Lights(); this.flora = []; this.night = null; this.near = 42; this.group = null; this.queue = []; this.time = 0; this.S = {};
     for (const id in this.sites) {
       const s = this.sites[id]; if (s.flora) this.flora.push(...s.flora);
       for (const q of s.place) { const m = this.mesh[q.m]; if (!m) continue; const k = q.s ?? 1, a = q.r || 0, y = q.p[1]; if (!q.ghost) { for (const w of m.walls || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.wall([x, z, w[2] * k, w[3] * k, w[4] + a, y + w[5] * k, y + w[6] * k]); } for (const w of m.posts || []) { const [x, z] = turn(q, w[0], w[1]); this.solid.post([x, z, w[2] * k, y + w[3] * k, y + w[4] * k]); } for (const f of m.floors || []) { const [x, z] = turn(q, f[0], f[1]); this.solid.floorAt([x, z, f[2] * k, f[3] * k, f[4] + a, y + f[5] * k, f[6] === undefined ? undefined : y + f[6] * k]); } } for (const l of m.lights || []) { const [x, z] = turn(q, l[0], l[2]); this.lamp.add([x, y + l[1] * k, z, l[3], l[4], l[5] * k, l[6], l[7]]); } }
@@ -126,7 +126,7 @@ export class Sites {
   mesh1(geo, mat, o, near, k) { const m = new THREE.Mesh(geo, mat); m.position.set(...o); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.renderOrder = k ? 4 : 3; if (near) m.layers.enable(1); this.group.add(m); return m; }
   *build(c, M, suf, slot) {
     const kind = c.lm ? 'far' : 'out', near = slot === 'near', out = []; // 影は近景だけが落とす
-    for (const lf of [0, 1]) { const parts = []; for (const q of c.items) { const m = M[q.m + suf + (lf ? '_leaf' : '')]; if (m) parts.push(place(q, m, this.mesh[q.m])); } if (!parts.length) continue; const g = yield* merging(parts, ...c.o); if (g) out.push(this.mesh1(g, lf ? leafMaterial(kind) : archMaterial(kind), c.o, near, lf)); }
+    for (const lf of [0, 1]) { const parts = []; for (const q of c.items) { const fl = suf === '__lo' && !lf && this.mesh[q.m]?.flat, m = fl ? fl === 1 ? M[q.m] : this.farM[q.m + '__far'] : M[q.m + suf + (lf ? '_leaf' : '')]; if (m) parts.push(place(q, m, this.mesh[q.m])); } if (!parts.length) continue; const g = yield* merging(parts, ...c.o); if (g) out.push(this.mesh1(g, lf ? leafMaterial(kind) : archMaterial(kind), c.o, near, lf)); }
     for (const m of out) m.visible = slot === 'far'; c[slot] = out; c.lv = -1; return out;
   }
   *raise(c, M) { if (!c.lm) yield* this.build(c, M, '__lo', 'mid'); yield* this.build(c, M, '', 'near'); }

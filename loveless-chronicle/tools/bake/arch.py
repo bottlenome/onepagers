@@ -467,23 +467,23 @@ class K:
             a, b = -w/2+w*i/n, -w/2+w*(i+1)/n; P = []; k = 5 if not s.lo else 2
             for j in range(k): t = j/(k-1); P.append([(a, y-drop*t-sag*np.sin(t*np.pi), d*t), ((a+b)/2, y-drop*t-sag*np.sin(t*np.pi)-.015, d*t), (b, y-drop*t-sag*np.sin(t*np.pi), d*t)])
             pt = paint if i % 2 == 0 or stripe is None else stripe; s.grid(P, pt, flip=True, both=True)
-            if scallop: e = P[-1]; q = [(p[0], p[1]-(.17 if m == 1 else .10), p[2]+.01) for m, p in enumerate(e)]; s.grid([e, q], pt.but(slot=FLAP) if pt.slot == 0 else pt, flip=True, both=True, flap=None if pt.slot else np.array([[0, 0, 0], [.25, .35, .25]]))
+            if scallop: e = P[-1]; q = [(p[0], p[1]-(.17 if m == 1 else .10), p[2]+.01) for m, p in enumerate(e)]; s.grid([e, q], pt.but(slot=FLAP) if pt.slot == 0 else pt, flip=True, both=True, flap=np.array([[0, 0, 0], [.25, .35, .25]]))
         if pole:
             for q in (-1, 1): s.beam((q*(w/2-.04), -(poleh or 0) if poleh is not None else y-drop-1.95, d-.04), (q*(w/2-.04), y-drop-.03, d-.04), .075, .075, TIMB, r=.015)
             s.beam((-w/2, y-drop-.02, d-.03), (w/2, y-drop-.02, d-.03), .06, .06, TIMB, r=.012)
     def banner(s, x, y, w, h, paint=CLOTH, z=.12, tail=True, amp=.45, icon=None, rod=True, icol=None):
         """下げ旗"""
-        k = 6 if not s.lo else 2; P = []; fl = []
-        for j in range(k+1): t = j/k; P.append([(x-w/2, y-h*t, z), (x, y-h*t-(0 if not tail or j < k else -w*.28*0), z+.02), (x+w/2, y-h*t, z)]); fl.append([t*amp]*3)
+        k = 6 if not s.lo else 2; P = []; fl = []            # 布の枠(4)のままでも、mat.g があれば読み込み側がはためかせる
+        for j in range(k+1): t = j/k; P.append([(x-w/2, y-h*t, z), (x, y-h*t, z+.02), (x+w/2, y-h*t, z)]); fl.append([(max(0, t-.62)/.38 if icon else t)*amp]*3)
         if tail: P[-1] = [(x-w/2, y-h, z), (x, y-h+w*.34, z+.02), (x+w/2, y-h, z)]
-        s.grid(P, paint.but(slot=FLAP) if paint.slot == 0 else paint, flip=True, both=True, flap=np.array(fl) if paint.slot == 0 else None)
+        s.grid(P, paint.but(slot=FLAP) if paint.slot == 0 else paint, flip=True, both=True, flap=np.array(fl))
         if rod: s.tube([(x-w/2-.1, y+.02, z), (x+w/2+.1, y+.02, z)], .022, TIMB, seg=5); s.ball((x-w/2-.12, y+.02, z), .04, BRASS); s.ball((x+w/2+.12, y+.02, z), .04, BRASS)
         if icon:
             with s.at(x, y-h*.42, z+.03): s.icon(icon, min(w*.62, h*.4), icol or GOLD, .015)
     def flag(s, x, y, z, L=1.6, h=.7, paint=CLOTH, yaw=0., amp=1.):
         """旗竿の旗(風になびく)"""
         with s.at(x, y, z, yaw):
-            k = 8 if not s.lo else 3; P = [[(L*i/k, h/2*(1-.65*i/k), 0) for i in range(k+1)], [(L*i/k, 0, 0) for i in range(k+1)], [(L*i/k, -h/2*(1-.65*i/k), 0) for i in range(k+1)]]; s.grid(P, paint.but(slot=FLAP), both=True, flap=np.tile(np.linspace(0, 1, k+1)*amp, (3, 1)))
+            k = 8 if not s.lo else 3; P = [[(L*i/k, h/2*(1-.65*i/k), 0) for i in range(k+1)], [(L*i/k, 0, 0) for i in range(k+1)], [(L*i/k, -h/2*(1-.65*i/k), 0) for i in range(k+1)]]; s.grid(P, paint.but(slot=FLAP) if paint.slot == 0 else paint, both=True, flap=np.tile(np.linspace(0, 1, k+1)*amp, (3, 1)))
     # ---- 絵看板 ----
     def icon(s, name, size, paint=GOLD, t=.03):
         """読める字を使わない絵の印。中心が原点、+z が表"""
