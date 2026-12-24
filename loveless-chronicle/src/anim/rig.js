@@ -94,7 +94,8 @@ const CARRY = .72;   // まわりの空気が体といっしょに動く割合�
 const g0 = V(), g1 = V(), dv = V(), a0 = V(), b0 = V(), pp = V(), pq = Q(), iq = Q(), rq = Q();
 export class Springs {
   constructor(rig, list) {      // list: [{ bones:[名前…], par:'chest', k:かたさ, d:減衰, g:重さ, hit:[[骨a,骨b,半径]…], tip:先端までの長さ }]
-    this.rig = rig; this.C = list.filter(c => rig.b[c.bones[0]]).map(c => { const J = rig.J, B = c.bones.map(n => rig.b[n]), R = c.bones.map(n => J[n]); const L = B.map((b, i) => i < B.length - 1 ? R[i + 1].clone().sub(R[i]) : (i ? R[i].clone().sub(R[i - 1]) : V().set(0, -1, 0)).normalize().multiplyScalar(c.tip || .12)); return { ...c, B, L, len: L.map(v => v.length()), P: B.map(() => V()), O: B.map(() => V()), root: V().subVectors(R[0], J[c.par]) }; }); this.fresh = 1;
+    this.rig = rig; this.C = list.filter(c => rig.b[c.bones[0]]).map(c => { const J = rig.J, B = c.bones.map(n => rig.b[n]), R = c.bones.map(n => J[n]); const L = B.map((b, i) => i < B.length - 1 ? R[i + 1].clone().sub(R[i]) : (i ? R[i].clone().sub(R[i - 1]) : V().set(0, -1, 0)).normalize().multiplyScalar(c.tip || .12)); const far = R.map((p, i) => (c.hit || []).map(([a, b, r, k]) => { if (!k) return r; const e = p.clone().add(L[i]), d = J[b].clone().sub(J[a]), t = e.clone().sub(J[a]).dot(d) / d.lengthSq(); return t < .02 || t > .98 ? r : e.distanceTo(J[a].clone().addScaledVector(d, t)) * k; }));       // k: 仕立てた時の距離に対する割合まで近づける
+      return { ...c, B, L, far, len: L.map(v => v.length()), P: B.map(() => V()), O: B.map(() => V()), root: V().subVectors(R[0], J[c.par]) }; }); this.fresh = 1;
   }
   reset() { this.fresh = 1; }
   update(dt, root, wind) {      // root: 人物の Group(matrixWorld 更新済み)
@@ -108,7 +109,7 @@ export class Springs {
       for (let s = 0; s < sub; s++) for (let i = 0; i < c.B.length; i++) {
         const p = c.P[i], o = c.O[i], par = i ? c.P[i - 1] : a0; g0.copy(p); p.add(dv.subVectors(p, o).sub(b0).multiplyScalar(Math.exp(-c.d * h)).add(b0)); o.copy(g0); p.y -= c.g * h * h * 9.8; if (wind) { p.x += wind.x * h * h * (c.w || 1); p.z += wind.z * h * h * (c.w || 1); }
         g1.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc).add(par); p.lerp(g1, 1 - Math.exp(-c.k * (1 - i * .18) * h * 60 * .02));
-        for (const q of hits) { const r = q[2] * sc; dv.subVectors(q.B, q.A); const t = clamp(g1.subVectors(p, q.A).dot(dv) / Math.max(dv.lengthSq(), 1e-6), 0, 1); g1.copy(q.A).addScaledVector(dv, t); dv.subVectors(p, g1); const l = dv.length(); if (l < r && l > 1e-5) p.copy(g1).addScaledVector(dv, r / l); }
+        for (const q of hits) { const r = (q[3] ? Math.max(q[2], c.far[i][hits.indexOf(q)]) : q[2]) * sc; dv.subVectors(q.B, q.A); const t = clamp(g1.subVectors(p, q.A).dot(dv) / Math.max(dv.lengthSq(), 1e-6), 0, 1); g1.copy(q.A).addScaledVector(dv, t); dv.subVectors(p, g1); const l = dv.length(); if (l < r && l > 1e-5) p.copy(g1).addScaledVector(dv, r / l); }
         dv.subVectors(p, par); const l = dv.length() || 1; p.copy(par).addScaledVector(dv, c.len[i] * sc / l);
       }
       // 骨の回転へ

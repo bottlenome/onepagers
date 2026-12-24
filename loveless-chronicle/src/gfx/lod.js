@@ -3,14 +3,19 @@ import * as THREE from 'three';
 const MADE = new WeakMap();
 // 寄せ先の表(models.js の far)から、面の表を作る。つぶれた面は捨て、最後の頂点は元の材質のものにする(材質は最後の頂点で決まる)
 export function coarse(g, k) {
-  let L = MADE.get(g); if (!L) MADE.set(g, L = []); if (L[k]) return L[k]; const to = g.userData.far[k], I = g.index.array, P = g.attributes.position.array, M = g.attributes.aMat.array, out = new I.constructor(I.length); let o = 0;
+  let L = MADE.get(g); if (!L) MADE.set(g, L = []); if (L[k]) return L[k]; const X = g.userData.idx; let ix = X?.[k]; if (!ix) { ix = sheet(g, k); if (X) X[k] = ix; }
+  const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(ix); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; r.userData = g.userData; return L[k] = r;
+}
+function sheet(g, k) {
+  const to = g.userData.far[k], I = g.index.array, P = g.attributes.position.array, M = g.attributes.aMat?.array, Q = g.attributes.aLay?.array, out = new I.constructor(I.length); let o = 0;
   const same = (a, b) => a === b || (P[a * 3] === P[b * 3] && P[a * 3 + 1] === P[b * 3 + 1] && P[a * 3 + 2] === P[b * 3 + 2]);
-  for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]]; if (same(a, b) || same(b, c) || same(a, c)) continue; const q = I[i + 2] * 4, is = v => M[v * 4] === M[q] && M[v * 4 + 3] === M[q + 3]; if (is(c) || !(is(a) || is(b))) { out[o++] = a; out[o++] = b; out[o++] = c; } else if (is(a)) { out[o++] = b; out[o++] = c; out[o++] = a; } else { out[o++] = c; out[o++] = a; out[o++] = b; } }
-  const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(out.slice(0, o), 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; r.userData = g.userData; return L[k] = r;
+  for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]]; if (same(a, b) || same(b, c) || same(a, c)) continue; const q = I[i + 2] * 4, is = M ? v => M[v * 4] === M[q] && M[v * 4 + 3] === M[q + 3] : v => Q[v] === Q[I[i + 2]]; if (is(c) || !(is(a) || is(b))) { out[o++] = a; out[o++] = b; out[o++] = c; } else if (is(a)) { out[o++] = b; out[o++] = c; out[o++] = a; } else { out[o++] = c; out[o++] = a; out[o++] = b; } }
+  return new THREE.BufferAttribute(out.slice(0, o), 1);
 }
 // 体の形の貸し出し。だれも使わなくなった形は、いくつかだけ手もとに残し、古いものから捨てる(遊ぶほどに増えつづけないように)
 const SHELF = new Set();
 export function lend(map, key, make) { let e = map.get(key); if (!e) { map.set(key, e = { g: make(), map, key, n: 0, t: 0 }); SHELF.add(e); } e.n++; return e; }
+export function drop(g) { for (const q of MADE.get(g) || []) if (q) { for (const n in q.attributes) q.deleteAttribute(n); q.setIndex(null); q.dispose(); } MADE.delete(g); }       // 一人ずつ持つ形(顔)の後かたづけ
 export function giveBack(e) { if (e && --e.n <= 0) e.t = performance.now(); }
 export function tidy(keep = 12, age = 40000) {
   const now = performance.now(), idle = [...SHELF].filter(e => e.n <= 0).sort((a, b) => a.t - b.t); let k = idle.length - keep;

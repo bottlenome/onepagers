@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { loadBin, merge, makeBones } from '../gfx/models.js';
 import { Look, hex } from '../gfx/materials.js';
+import { CharaLook } from '../gfx/chara.js';
+import { loadFace, FaceMesh, weights } from './face.js';
 import { lend, giveBack } from '../gfx/lod.js';
 import { HumanRig, Springs, P, N } from './rig.js';
 import { STANCE, ACT, stance, clip, sample } from './acts.js';
@@ -12,11 +14,14 @@ import { TAU, clamp, sat, lerp, damp, wrapPi, hyp } from '../core/util.js';
 export const lib = {
   base: 'assets/models/', info: null, part: new Map(), wait: new Map(), geo: new Map(), wgeo: new Map(), pgeo: new Map(), weap: null, props: null,
   async init(base) { if (base) this.base = base; const [i, m, w] = await Promise.all([fetch(this.base + 'people/people.json').then(r => r.json()), fetch(this.base + 'people/more.json').then(r => r.ok ? r.json() : null).catch(() => null), loadBin(this.base + 'weapons.bin'), loadBin(this.base + 'props.bin').then(b => { this.props = b.meshes; })]); if (m) { for (const k of ['skels', 'H', 'grip']) Object.assign(i[k], m[k]); i.parts.push(...m.parts); } this.info = i; this.weap = w.meshes; this.has = new Set(i.parts); },
-  need(names) { return Promise.all([...new Set(names)].filter(n => this.has.has(n) && !this.part.has(n)).map(n => this.wait.get(n) || this.wait.set(n, loadBin(this.base + 'people/' + n + '.bin').then(b => { this.part.set(n, b.meshes[n]); this.wait.delete(n); })).get(n))); },
+  need(names) { return Promise.all([...new Set(names)].filter(n => this.has.has(n) && !this.part.has(n)).map(n => this.wait.get(n) || this.wait.set(n, (n.startsWith('face_') ? loadFace(this.base + 'people/' + n + '.bin') : loadBin(this.base + 'people/' + n + '.bin').then(b => b.meshes[n])).then(b => { this.part.set(n, b); this.wait.delete(n); })).get(n))); },
   prop(id) { let g = this.pgeo.get(id); if (!g && this.props?.[id]) { g = merge([this.props[id]]); g.computeBoundingSphere(); g.userData = this.props[id].meta || {}; this.pgeo.set(id, g); } return g; },
   weapon(id) { let g = this.wgeo.get(id); if (!g && this.weap[id]) { g = merge([this.weap[id]]); g.userData = { ...this.weap[id].meta, far: g.userData.far }; this.wgeo.set(id, g); } return g; },
 };
-export const partsOf = s => { const k = s.kind || 'A', o = []; if (s.outfit) o.push(`outfit_${s.outfit}_${k}`); if (s.head !== null) o.push(`head_${s.head || 'n'}_${k}`); if (s.hair) o.push(`hair_${s.hair}_${k}`); if (s.beard) o.push(`beard_${s.beard}_${k}`); for (const g of s.gear || []) o.push(`gear_${g}_${k}`); for (const g of s.parts || []) o.push(g); return o; };
+// 顔の型。age で選ぶ(girl lady boy prince man kid oldm oldf)。耳は head: 'elf' で長くなる
+export const faceOf = s => s.head === null || s.parts ? s.mask || null : `face_${s.age || { A: 'boy', B: 'girl', C: 'man' }[s.kind || 'A']}_${s.head === 'elf' ? 'e' : 'h'}`;
+const bodyParts = s => { const k = s.kind || 'A', o = []; if (s.outfit) o.push(`wear_${s.outfit}_${k}`); if (s.hair) o.push('hair_' + s.hair); if (s.beard) o.push('beard_' + s.beard); for (const g of s.gear || []) o.push('gear_' + g); for (const g of s.parts || []) o.push(g); return o; };
+export const partsOf = s => { const o = bodyParts(s), f = faceOf(s); if (f) o.push(f); return o; };
 
 // ---- 表情 ----  目の開き, 笑い目, 眉[高さ 角度 そり], 口[幅 口角 開き], 頬
 export const FACE = {
@@ -32,7 +37,7 @@ const lead = f => (r, pq) => { const a = f(swing(r, 'L'), swing(r, 'R')); axis.s
 const CHAINS = [
   { bones: ['skF1', 'skF2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => Math.max(l, r, 0) * .92) }, { bones: ['skB1', 'skB2'], par: 'hips', k: 4, d: 6, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => Math.min(l, r, 0) * .92) },
   { bones: ['skL1', 'skL2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead(l => l * .55) }, { bones: ['skR1', 'skR2'], par: 'hips', k: 5, d: 7, g: .9, tip: .34, hit: LEG, lead: lead((l, r) => r * .55) },
-  ...['L', 'M', 'R'].map(s => ({ bones: ['cp' + s + 1, 'cp' + s + 2, 'cp' + s + 3], par: 'chest', k: .9, d: 3.2, g: 1, w: 1.1, tip: .52, hit: [['hips', 'chest', .165], ...LEG] })),
+  ...['L', 'M', 'R'].map(s => ({ bones: ['cp' + s + 1, 'cp' + s + 2, 'cp' + s + 3], par: 'chest', k: .9, d: 3.2, g: 1, w: 1.1, tip: .52, hit: [['hips', 'chest', .165, 1], ...LEG.map(q => [...q, .72])] })),
   { bones: ['hrB1', 'hrB2', 'hrB3'], par: 'head', k: 4.5, d: 5, g: .55, w: .5, tip: .16, hit: [['chest', 'neck', .125]] }, { bones: ['hrL1', 'hrL2'], par: 'head', k: 6, d: 6, g: .5, w: .4, tip: .14, hit: [['chest', 'neck', .125]] }, { bones: ['hrR1', 'hrR2'], par: 'head', k: 6, d: 6, g: .5, w: .4, tip: .14, hit: [['chest', 'neck', .125]] },
 ];
 // しまった武器の置き場所: [骨, 位置, 回転(度)]
@@ -44,14 +49,15 @@ const tg = new Float32Array(N), ac = new Float32Array(N), D = Math.PI / 180;
 
 export class Person {
   constructor(spec) {
-    this.spec = spec; const k = this.kind = spec.kind || 'A', names = partsOf(spec).filter(n => lib.part.has(n)), key = names.join('+'), g = (this.shelf = lend(lib.geo, key, () => merge(names.map(n => lib.part.get(n)), true))).g;
-    const meta = names.map(n => lib.part.get(n).meta?.pal).find(p => p && p.main) || {}; this.look = new Look({ ...meta, ...(spec.pal || {}) }, { face: 1, outline: spec.outline }); this.look.u.uFaceC.value.fromArray(lib.info.H[k]); if (spec.iris) spec.iris.forEach((h, i) => this.look.u.uIris.value[i].copy(hex(h))); if (spec.lash) this.look.u.uLine.value.copy(hex(spec.lash));
-    const u = this.look.u; this.base = { eyeW: spec.eyeW || .0235, eyeH: spec.eyeH || .0265, tilt: spec.tilt ?? .10, brow: spec.brow || .0021, wr: spec.wrinkle || 0, scar: spec.scar || 0, dead: spec.dead || 0, blush: spec.blush ?? 1 };
+    this.spec = spec; const k = this.kind = spec.kind || 'A', H = lib.info.H[k], names = bodyParts(spec).filter(n => lib.part.has(n)), key = k + ':' + names.join('+'), M = names.map(n => lib.part.get(n)), cut = M.map(m => m.meta?.cut).find(Boolean), g = (this.shelf = lend(lib.geo, key, () => merge(M.map((m, i) => m.meta?.local ? { m, off: H, cut: names[i].startsWith('hair_') && cut } : m), true))).g;
+    const meta = M.map(m => m.meta?.pal).find(p => p && p.main) || {}, P0 = { ...meta, ...(spec.pal || {}) }, rich = this.rich = !!g.attributes.aTan; this.look = rich ? new CharaLook(P0, { outline: spec.outline }) : new Look(P0, { face: 1, outline: spec.outline }); if (!rich) this.look.u.uFaceC.value.fromArray(H); if (spec.iris) spec.iris.forEach((h, i) => this.look.u.uIris.value[i].copy(hex(h))); if (spec.lash) this.look.u.uLine.value.copy(hex(spec.lash));
+    const u = this.look.u, F = lib.part.get(faceOf(spec)); if (rich) { const hs = M.find((m, i) => m.shade && names[i].startsWith('hair_')); if (hs && !cut) { u.uHairT.value = hs.shade; u.uHairS.value = 1; } const fo = M.find(m => m.fold); if (fo) { u.uFoldT.value = fo.fold; u.uFoldP.value.set(...fo.foldP, spec.fold ?? 1); } if (spec.tip) { u.uHairTip.value.copy(hex(spec.tip)); u.uHairX.value.x = spec.tipK ?? 1; } if (spec.browC) u.uBrowC.value.copy(hex(spec.browC)); } this.base = { tilt: spec.tilt || 0, bh: spec.browH || 0, ba: spec.browA || 0, wr: spec.wrinkle || 0, scar: spec.scar || 0, dead: spec.dead || 0, blush: spec.blush ?? 1, lip: spec.lip || 0, pupil: spec.pupil || 1 };
     const bones = makeBones(lib.info.skels[k]); this.group = new THREE.Group(); this.inner = new THREE.Group(); this.group.add(this.inner); this.inner.add(bones[0]); this.inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), I = new THREE.Matrix4();
     this.meshes = [0, 1].map(o => { const m = new THREE.SkinnedMesh(g, this.look.material(!!o)); if (!o) m.layers.enable(1); m.frustumCulled = false; this.inner.add(m); m.bind(sk, I); return m; }); this.outline = this.meshes[1]; this.mats = this.meshes.map(m => m.material);
+    if (F) { const hb = bones.find(b => b.name === 'head'), J = lib.info.skels[k].find(b => b[0] === 'head')[2]; this.fm = new FaceMesh(F, this.look, new THREE.Vector3(H[0] - J[0], H[1] - J[1], H[2] - J[2])); for (const m of this.fm.meshes) hb.add(m); }
     this.rig = new HumanRig(bones, lib.info, k); const has = new Set(); const si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; for (let i = 0; i < si.length; i++) if (sw[i]) has.add(si[i]); const used = n => { const i = bones.findIndex(b => b.name === n); return has.has(i); };
     this.springs = new Springs(this.rig, CHAINS.filter(c => c.bones.some(used)));
-    this.scale = spec.scale || 1; this.group.scale.setScalar(this.scale); if (spec.headScale) { const hb = this.rig.b.head; hb.scale.setScalar(spec.headScale); }
+    this.scale = spec.scale || 1; this.group.scale.setScalar(this.scale); { const q = (spec.headScale || 1) * (HEAD_K[k] || 1); if (q !== 1) this.rig.b.head.scale.setScalar(q); }
     this.height = (this.rig.J.head.y + .17) * this.scale; this.radius = .32 * this.scale; this.hgt = this.rig.h * this.scale;
     this.out = stance(spec.stance || 'relax').slice(); this.off = new Float32Array(N); this.offT = 1; this.offD = .2; this.jump = 0; this.ph = Math.random(); this.t = Math.random() * 10; this.idle = spec.idle || 'relax'; this.combat = false; this.a = null; this.heading = 0; this.pitch = 0; this.speed = 0; this.dir = 0; this.bank = 0; this.rate = 1; this.spinY = 0; this.tum = 0; this.air = 0;
     this.face = 'neutral'; this.fc = FACE.neutral.slice(); this.blink = Math.random() * 4; this.talking = 0; this.mouth = 0; this.gaze = [0, 0]; this.lookPos = null; this.foot = { drop: 0, L: { y: 0, rx: 0, rz: 0, w: 0 }, R: { y: 0, rx: 0, rz: 0, w: 0 } }; this.events = [];
@@ -99,6 +105,7 @@ export class Person {
     { const R = this.rig, w = this.wp && !this.sheathed && this.wkind !== 'bow' && !m.air && !tum; R.wlen = w ? this.wlen * (this.wkind === 'staff' ? .58 : .96) : 0; R.dig = a?.c.dig ?? .05; R.floor = w && m.ground && !this.lod ? (this.floorFn ??= (x, z) => { const p = this.group.position, r = this.group.rotation.y + this.spinY, s = Math.sin(r), c = Math.cos(r), k = this.scale; return clamp((this.groundFn(p.x + (x * c + z * s) * k, p.z + (z * c - x * s) * k) - p.y) / k, -.6, .6); }) : null; this.groundFn = m.ground; }
     this.rig.solve(O, this.foot); if (this.swap && (this.swap[0] -= dt) <= 0) { const f = this.swap[1]; this.swap = null; f(); }
     if (this.string && !this.sheathed) this.bowUpdate(a); G.updateMatrixWorld(true); if (this.lod < 2) this.springs.update(dt, this.inner, m.wind); if (this.lod < 2) { this.faceUpdate(dt); for (const c of this.springs.C) c.B[0].updateMatrixWorld(true); }
+    if (this.rich) { this.look.u.uBase.value.set(G.position.x, G.position.y, G.position.z, this.height); this.fm?.aim(); }
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 6); const f = this.look.u.uFlash.value; f.w = this.flash * .85; }
   }
   lookUpdate(dt) {
@@ -116,14 +123,16 @@ export class Person {
   faceUpdate(dt) {
     const f = FACE[this.face] || FACE.neutral, c = this.fc, u = this.look.u, B = this.base; for (let i = 0; i < 9; i++) c[i] = damp(c[i], f[i], 11, dt); c[9] = damp(c[9] || 0, f[9] || 0, f[9] ? 1.6 : 3, dt); u.uTear.value = c[9]; this.blink -= dt; if (this.blink < -.13) this.blink = 1.6 + Math.random() * 4; const bl = this.blink < 0 ? Math.abs(1 + this.blink / .065) : 1; const op = Math.min(c[0], 1.2) * (c[0] > .1 ? bl : 1);
     if (this.talking > 0) { this.mouthT = (this.mouthT || 0) - dt; if (this.mouthT <= 0) { this.mouthT = .06 + Math.random() * .07; this.mouthG = Math.random() < .22 ? .05 : .25 + Math.random() * .65; } this.mouth = damp(this.mouth, this.mouthG, 26, dt); } else this.mouth = damp(this.mouth, 0, 16, dt);
-    u.uEyeO.value.set(op * (this.wink === 'L' ? 0 : 1), op * (this.wink === 'R' ? 0 : 1), this.gaze[0], this.gaze[1]); u.uEyeS.value.set(B.eyeW, B.eyeH, B.tilt, c[1]); u.uBrow.value.set(c[2], c[3], c[4], B.brow); u.uMouth.value.set(c[5], c[6], Math.max(c[7], this.mouth * (1 - c[7] * .5)), 0); u.uFaceX.value.set(c[8] * B.blush, B.wr, B.scar, B.dead);
+    if (!this.fm) return; const w = W9; for (let i = 0; i < 9; i++) w[i] = c[i]; w[0] = op; w[7] = Math.max(c[7], this.mouth * (1 - c[7] * .5)); const L = this.wink === 'L', R = this.wink === 'R'; OPT.lidL = L ? 0 : 1; OPT.lidR = R ? 0 : 1; OPT.winkL = L ? 1 : 0; OPT.winkR = R ? 1 : 0; OPT.tilt = B.tilt; OPT.bh = B.bh; OPT.ba = B.ba; this.fm.set(weights(w, OPT));
+    u.uLids.value.x = Math.min(1, op); u.uGaze.value.set(this.gaze[0], this.gaze[1], B.pupil * (c[0] > 1.05 ? .84 : 1), B.dead); u.uMakeup.value.set(c[8] * B.blush, B.wr, B.scar, B.lip);
   }
   hit(dx, dz, k = 1) { const s = Math.sin(this.group.rotation.y), c = Math.cos(this.group.rotation.y); this.jolt = Math.min(1, .55 * k); this.joltD = [dx * c - dz * s, -(dx * s + dz * c)]; this.flash = 1; }
   setFlash(r, g, b) { this.look.u.uFlash.value.set(r, g, b, 0); }
   // 骨や武器の位置(世界座標)
   point(name, o) { if (name === 'tip' || name === 'base') { if (!this.wp) return o.setFromMatrixPosition(this.rig.b.handR.matrixWorld); return o.set(0, 0, name === 'tip' ? this.wlen * (this.wkind === 'staff' ? .58 : .96) : .10).applyMatrix4(this.wp.matrixWorld); } if (name === 'center') name = 'chest'; const b = this.rig.b[name]; return o.setFromMatrixPosition(b ? b.matrixWorld : this.group.matrixWorld); }
-  set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; } get lod() { return this._lod || 0; }
-  dispose() { if (!this.shelf) return; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); this.meshes[0].skeleton.dispose(); giveBack(this.shelf); this.shelf = null; }
+  set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; if (this.fm) this.fm.outline.visible = v < 1; } get lod() { return this._lod || 0; }
+  dispose() { if (!this.shelf) return; this.group.removeFromParent(); this.fm?.dispose(); for (const m of this.mats) m.dispose(); this.meshes[0].skeleton.dispose(); giveBack(this.shelf); this.shelf = null; }
 }
+const W9 = new Array(10).fill(0), OPT = {}, HEAD_K = { A: 1.07, B: 1.09, C: 1.05 };       // 頭は少し大きめに見せる
 const smooth = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, ZZ = new THREE.Vector3(0, 0, 1), YY = new THREE.Vector3(0, 1, 0);
 Person.Look_ = Look; Person.prototype.jolt = 0; Person.prototype.joltD = [0, 0];

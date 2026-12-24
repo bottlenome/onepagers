@@ -2,6 +2,7 @@
 // 初めて出る物のところで画が引っかかるのを防ぐ。見本の材質は捨てないので、人や魔物が出たり消えたりするたびに作り直すことも起きない
 import * as THREE from 'three';
 import { Look } from './materials.js';
+import { CharaLook } from './chara.js';
 import { archMaterial, leafMaterial, shaftMaterial, lakeMaterial, mirrorMaterial, smokeMaterial } from './arch.js';
 import { fxMaterials } from './fx.js';
 
@@ -9,6 +10,7 @@ import { fxMaterials } from './fx.js';
 function samples() {
   const S = new THREE.Scene(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const put = (m, Kind = THREE.Mesh) => S.add(new Kind(g, m));
   const body = new Look(), face = new Look({}, { face: 1 }), thing = new Look({}, { double: 1 }); for (const line of [false, true]) { put(body.material(line), THREE.SkinnedMesh); put(face.material(line), THREE.SkinnedMesh); put(body.material(line)); } put(thing.material(false));
+  const who = new CharaLook(); for (const line of [false, true]) { put(who.material(line), THREE.SkinnedMesh); put(who.faceMaterial(line)); }
   for (const k of ['out', 'far', 'in']) { put(archMaterial(k)); put(leafMaterial(k)); } for (const m of [shaftMaterial('in'), shaftMaterial('out'), lakeMaterial(), mirrorMaterial(), smokeMaterial(), ...fxMaterials()]) put(m); put(new THREE.LineBasicMaterial(), THREE.Line); return S;
 }
 let shelf = null;

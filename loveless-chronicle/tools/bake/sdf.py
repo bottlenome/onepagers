@@ -173,6 +173,9 @@ def write_bin(path, meshes, skels, extra=None):
     for k, m in meshes.items():
         v = m['v']; lo, hi = v.min(0), v.max(0); sp = np.maximum(hi-lo, 1e-6); q = np.round(((v-lo)/sp*2-1)*32767).astype(np.int16); q = np.concatenate([q, np.zeros((len(q), 1), np.int16)], 1)
         n = np.concatenate([np.round(np.clip(m['n'], -1, 1)*127).astype(np.int8), np.zeros((len(v), 1), np.int8)], 1); at = {'pos': put(q), 'nrm': put(n), 'col': put(np.round(m['c']*255).astype(np.uint8)), 'mat': put(np.round(m['m']).astype(np.uint8))}
+        if m.get('uv') is not None: at['uv'] = put(np.round(np.clip(m['uv']/4, -1, 1)*32767).astype(np.int16)); at['tan'] = put(np.round(np.clip(m['tan'], -1, 1)*127).astype(np.int8)); at['out'] = put(np.round(np.clip(m['out'], -1, 1)*127).astype(np.int8))
+        if m.get('fold') is not None: at['uvb'] = put(np.round(np.clip(m['uv2'], 0, 1)*65535).astype(np.uint16)); b_, w_, h_, k_ = m['fold']; m.setdefault('meta', {})['fold'] = [w_, h_, put(np.frombuffer(b_, np.uint8)), len(b_), round(k_, 6)]
+        if m.get('tex') is not None: h_, w_ = m['tex'].shape[:2]; m.setdefault('meta', {})['tex'] = [w_, h_, put(m['tex'])]
         if m.get('b') is not None: at['ski'] = put(m['b']); at['skw'] = put(m['w'])
         big = len(v) > 65535; head['meshes'][k] = {'v': len(v), 'i': int(m['f'].size), 'min': [round(float(x), 5) for x in lo], 'max': [round(float(x), 5) for x in hi], 'skel': m.get('skel'), 'attr': at, 'idx': put(m['f'].astype(np.uint32 if big else np.uint16)), 'i32': big, 'meta': m.get('meta', {})}
     h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); os.makedirs(os.path.dirname(path), exist_ok=True)
