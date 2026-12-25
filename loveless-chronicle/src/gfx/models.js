@@ -29,12 +29,21 @@ function press(P, i0, n, cut) {
     const f = 1 + ((1 + w * (1 - Math.exp((1 - r) / w))) / r - 1) * t; P[i * 3] = x * f; P[i * 3 + 1] = CR[1] + (y - CR[1]) * f; P[i * 3 + 2] = CR[2] + (z - CR[2]) * f;
   }
 }
-// 部品をまとめて一つの形にする。parts: [mesh | {m, slot(v), mtx, off, cut}]。chara: 人物の材質で描く(古い部品だけでも)
+// 高い襟の服では、うしろの長い髪を襟の内側へ入れる(角度が負なら、襟の外へ流す)。k: [首の軸の奥ゆき, うしろからの角度, 上から順に(高さ, 半径)…] (立ち姿の座標)、H: 頭の中心
+function tuckIn(P, i0, n, k, H) {
+  const m = k.length / 2, zx = k[0] - H[2], end = k[k.length - 2]; for (let i = i0; i < i0 + n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1] + H[1], z = P[i * 3 + 2] - zx, r = Math.hypot(x, z); if (y > k[2] + .06 || r < .02) continue; const f = Math.min(1, Math.max(0, (Math.abs(k[1]) - Math.atan2(Math.abs(x), -z) * 57.3) / 32)); if (!f) continue;
+    if (k[1] < 0) { const R = k[3] - Math.max(0, y - k[2]) * 1.1 + Math.max(0, r - .055) * .4, q = 1 + (Math.max(r, R) / r - 1) * f; P[i * 3] = x * q; P[i * 3 + 2] = zx + z * q; continue; }
+    let R = k[3]; if (y > k[2]) R += (y - k[2]) * 1.6; else if (y <= end) R = Math.max(.012, k[k.length - 1] - (end - y) * .22); else for (let j = 2; j < m; j++) { const a = k[j * 2 - 2], b = k[j * 2]; if (y > b) { R = k[j * 2 + 1] + (k[j * 2 - 1] - k[j * 2 + 1]) * (y - b) / (a - b); break; } }
+    const c = R * .72, w = R - c; if (r <= c) continue; const q = 1 + ((c + w * (1 - Math.exp((c - r) / w))) / r - 1) * f; P[i * 3] = x * q; P[i * 3 + 2] = zx + z * q;
+  }
+}
+// 部品をまとめて一つの形にする。parts: [mesh | {m, slot(v), mtx, off, cut, tuck}]。chara: 人物の材質で描く(古い部品だけでも)
 export function merge(parts, skinned, chara) {
   let n = 0, t = 0; const L = parts.map(p => p.m ? p : { m: p }); for (const { m } of L) { n += m.v; t += m.i; } const far = L.some(l => l.m.maps) && [new Uint32Array(n), new Uint32Array(n)];
   const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4), I = n > 65535 ? new Uint32Array(t) : new Uint16Array(t), B = skinned && new Uint8Array(n * 4), W = skinned && new Uint8Array(n * 4), rich = chara || L.some(l => l.m.uv), X = rich && new Int16Array(n * 2), T = rich && new Int8Array(n * 4), O = rich && new Int8Array(n * 4), Y = L.some(l => l.m.uvb) && new Uint16Array(n * 2); let v = 0, q = 0; const V = new THREE.Vector3(), nm = new THREE.Matrix3();
-  for (const { m, slot, mtx, bone, off, cut } of L) {
-    P.set(m.pos, v * 3); if (cut) press(P, v, m.v, cut); if (off) for (let i = v * 3, e = i + m.v * 3; i < e; i += 3) { P[i] += off[0]; P[i + 1] += off[1]; P[i + 2] += off[2]; } N.set(m.nrm, v * 4); C.set(m.col, v * 4); M.set(m.mat, v * 4); if (slot) for (let i = 0; i < m.v; i++) M[(v + i) * 4 + 3] = slot[M[(v + i) * 4 + 3]] ?? M[(v + i) * 4 + 3];
+  for (const { m, slot, mtx, bone, off, cut, tuck } of L) {
+    P.set(m.pos, v * 3); if (cut) press(P, v, m.v, cut); if (tuck) tuckIn(P, v, m.v, tuck, off); if (off) for (let i = v * 3, e = i + m.v * 3; i < e; i += 3) { P[i] += off[0]; P[i + 1] += off[1]; P[i + 2] += off[2]; } N.set(m.nrm, v * 4); C.set(m.col, v * 4); M.set(m.mat, v * 4); if (slot) for (let i = 0; i < m.v; i++) M[(v + i) * 4 + 3] = slot[M[(v + i) * 4 + 3]] ?? M[(v + i) * 4 + 3];
     if (mtx) { nm.getNormalMatrix(mtx); for (let i = 0; i < m.v; i++) { V.fromArray(m.pos, i * 3).applyMatrix4(mtx).toArray(P, (v + i) * 3); V.set(m.nrm[i * 4], m.nrm[i * 4 + 1], m.nrm[i * 4 + 2]).applyMatrix3(nm).normalize().multiplyScalar(127); N[(v + i) * 4] = V.x; N[(v + i) * 4 + 1] = V.y; N[(v + i) * 4 + 2] = V.z; } }
     if (rich) { if (m.uv) { X.set(m.uv, v * 2); T.set(m.tan, v * 4); O.set(m.out, v * 4); } else for (let i = 0; i < m.v; i++) { O[(v + i) * 4] = m.nrm[i * 4]; O[(v + i) * 4 + 1] = m.nrm[i * 4 + 1]; O[(v + i) * 4 + 2] = m.nrm[i * 4 + 2]; O[(v + i) * 4 + 3] = 127; } }
     if (m.uvb) Y.set(m.uvb, v * 2);

@@ -157,6 +157,7 @@ float motif(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7; floa
   else if(id==8){ vec2 c=vec2((fract(s/.030)-.5)*.030,d-.0130); float a=atan(c.x,c.y), r=length(c), f=mix(.0026,.0085,pow(abs(cos(a*2.)),7.)); m=max(smoothstep(px,-px,r-f),max(bandAA(d-.0025,.0008,px),bandAA(d-.0235,.0008,px))); vec2 e=vec2((fract(s/.030+.5)-.5)*.030,d-.0130); m=max(m,smoothstep(.0017+px,.0017-px,length(e))); }   // 星
   return m; }
 // 布いちめんの柄。q は布の上の位置(m)
+vec3 starAt(vec2 c){ float h=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); return vec3(.18+.64*fract(h*57.31+.17),.18+.64*fract(h*91.7+.37),h); }
 float weave(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7, m=0.;
   if(id==20){ vec2 g=abs(fract(q/.060)-.5)*.060; m=max(bandAA(g.x-.012,.0055,px),bandAA(g.y-.012,.0055,px))*.5+.5*bandAA(g.x-.012,.0055,px)*bandAA(g.y-.012,.0055,px); m=max(m,max(bandAA(g.x-.026,.0008,px),bandAA(g.y-.026,.0008,px))*.8); }   // 格子
   else if(id==21) m=bandAA((fract(q.x/.028)-.5)*.028,.0042,px);                                                                                        // 縦じま
@@ -164,6 +165,8 @@ float weave(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7, m=0.
   else if(id==23){ vec2 P=vec2(.072,.092); vec2 k=q/P; k.x+=mod(floor(k.y),2.)*.5; vec2 c=(fract(k)-.5)*P; float a=atan(c.x,c.y), r=length(c); float f=.0150+.0065*cos(a*4.); m=bandAA(r-f,.0010,px); m=max(m,smoothstep(px,-px,r-.0050-.0030*cos(a*8.))); m=max(m,bandAA(length(c-vec2(0.,.030*sign(c.y)))-.0055,.0010,px)); }   // 花紋
   else if(id==24){ vec2 P=vec2(.050,.050); vec2 k=q/P; k.x+=mod(floor(k.y),2.)*.5; vec2 c=(fract(k)-.5)*P; m=smoothstep(.0040+px,.0040-px,length(c)); }   // 水玉
   else if(id==25){ vec2 c=vec2((fract(q.x/.0085)-.5)*2.,fract(q.y/.0075)); m=smoothstep(.20,.75,abs(abs(c.x)-.5+abs(c.y-.5)*.55)); }                    // 編み目
+  else if(id==26){ vec2 P=vec2(.086,.074), k=floor(q/P); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 c=k+vec2(i,j); vec3 h=starAt(c), g=starAt(c+vec2(1.,0.)); vec2 a=(c+h.xy)*P, b=(c+vec2(1.,0.)+g.xy)*P, e=abs(q-a); float R=mix(.0036,.0105,h.z*h.z);
+    m=max(m,smoothstep(1.+px*1.6/R,1.-px*1.6/R,sqrt(e.x/R)+sqrt(e.y/R))); m=max(m,smoothstep(R*.24+px,R*.24-px,length(e))); if(h.z>.42){ vec2 d=b-a, w=q-a; float t=clamp(dot(w,d)/dot(d,d),.14,.86); m=max(m,smoothstep(.00055+px,.00055-px,length(w-d*t))*.62); } } }   // 星図: 大小の星と、つなぐ線
   return m; }
 vec3 shadeOf(vec3 b, vec3 t){ float l=lum(b); vec3 s=mix(vec3(l),b,1.22); return max(s,0.)*t; }
 void main(){

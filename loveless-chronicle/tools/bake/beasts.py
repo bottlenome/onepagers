@@ -542,7 +542,7 @@ def serpent():
 
 # ================= 鳥の仲間 =================
 def lerpc(q, P): t = np.linspace(0, 1, len(P)); return np.array([np.interp(q, t, A3(P)[:, i]) for i in range(3)])
-def fwing(b, par, S_, E, W, H, L, w, n=(6, 6, 3), ang=(8, 74, 92, 104), slot='hair', surf='paper', ink=.64, cov=(.50, 1.0), cslot='main', r=.034, tone=.5, tint=None, camber=.10, up=(0, 1, 0), seg=5, asurf='fur', atone=.5, jag_=.0, tris=150, ao=1.0, gloss=.12, name='', skip=None, inkv=None):
+def fwing(b, par, S_, E, W, H, L, w, n=(6, 6, 3), ang=(8, 74, 92, 104), slot='hair', surf='paper', ink=.64, cov=(.50, 1.0), cslot='main', r=.034, tone=.5, tint=None, camber=.10, up=(0, 1, 0), seg=5, asurf='fur', atone=.5, jag_=.0, tris=150, ao=1.0, gloss=.12, name='', skip=None, inkv=None, prof=None, rows=()):
     """羽の翼(左右)。S_ 肩 E ひじ W 手首 H 手先: ひらいた形で左側を書く。L 羽の長さ(手先, 手首, ひじ, 肩)、ang 羽の向き(度: 0 真横 90 後ろ)
     骨: wa wb wc 腕、wd we wf wg は手先・手首・ひじ・肩にある羽の束(たたむと重なって閉じる)"""
     S_, E, W, H = map(A3, (S_, E, W, H)); J = [H, W, E, S_]; up = nz(up); bk = nz(np.cross((1, 0, 0), up)); ot = np.cross(up, bk); D_ = lambda a: ot*np.cos(np.radians(a))+bk*np.sin(np.radians(a))
@@ -552,14 +552,16 @@ def fwing(b, par, S_, E, W, H, L, w, n=(6, 6, 3), ang=(8, 74, 92, 104), slot='ha
     fr = ['wd', 'we', 'wf', 'wg']; N = sum(n); tint = tint or (lambda t, k, i: 1.06-.16*(i % 2)-.10*np.abs(k))
     Q = [i/n[0] for i in range(n[0])]+[1+i/n[1] for i in range(n[1])]+[2+i/max(n[2]-1, 1) for i in range(n[2])]
     def feather(q, i, l, wd, lift, sl, tn, ink_, sg):
-        j = min(int(q), 2); f = q-j; p = J[j]*(1-f)+J[j+1]*f; a = ang[j]*(1-f)+ang[j+1]*f; d = D_(a); C = np.stack([p+d*l*t-up*camber*l*t*t+up*lift for t in np.linspace(0, 1, sg)]); W_ = {fr[j]: 1-f, fr[j+1]: f}; prof = np.interp(np.linspace(0, 1, sg), (0, .25, .7, .9, 1), (.45, .92, 1.0, .72, .10))*wd
+        j = min(int(q), 2); f = q-j; p = J[j]*(1-f)+J[j+1]*f; a = ang[j]*(1-f)+ang[j+1]*f; d = D_(a); C = np.stack([p+d*l*t-up*camber*l*t*t+up*lift for t in np.linspace(0, 1, sg)]); W_ = {fr[j]: 1-f, fr[j+1]: f}; wv = np.interp(np.linspace(0, 1, sg), *(prof or ((0, .25, .7, .9, 1), (.45, .92, 1.0, .72, .10))))*wd
         for sx, k in ((1, 'L'), (-1, 'R')):
             if skip and skip(i, sx, sl == slot): continue
-            M__ = A3([sx, 1, 1]); wt = {x+k: y for x, y in W_.items() if y > .01}; b.card(C*M__, prof, (up+D_(a+90)*.16)*M__, [wt]*sg, sl, surf, tone=tn, tone2=tn*.84, ridge=.16, gloss=gloss, ao=ao, tint=lambda t, kk, i=i: (lambda d, q: np.clip(d*(1-.90*q) if inkv is None else mix(d, q, inkv), .05, 1.6))(tint(t, kk, i), ss(ink_-.07, ink_+.10, t+.10*np.sin(kk*2.2+i*1.9)+.05*np.sin(i*2.7))))
+            M__ = A3([sx, 1, 1]); wt = {x+k: y for x, y in W_.items() if y > .01}; b.card(C*M__, wv, (up+D_(a+90)*.16)*M__, [wt]*sg, sl, surf, tone=tn, tone2=tn*.84, ridge=.16, gloss=gloss, ao=ao, tint=lambda t, kk, i=i: (lambda d, q: np.clip(d*(1-.90*q) if inkv is None else mix(d, q, inkv), .05, 1.6))(tint(t, kk, i), ss(ink_-.07, ink_+.10, t+.10*np.sin(kk*2.2+i*1.9)+.05*np.sin(i*2.7))))
     for i, q in enumerate(Q): l = np.interp(q, (0, 1, 2, 3), L)*(1+jag_*np.sin(i*2.39)); feather(q, i, l, w*np.interp(q, (0, 1, 3), (.86, 1, 1.05)), -.0035*i*(L[0]/.8), slot, tone, ink, seg)
     if cov:
         m = max(5, int(N*.62))
         for i in range(m): q = .12+2.80*i/(m-1); l = np.interp(q, (0, 1, 2, 3), L)*cov[0]*(1+.12*np.sin(i*1.7)); feather(q, i+3, l, w*1.12*cov[1], .012*(L[0]/.8), cslot, atone, 9, 4)
+    for m, kl, kw, lf, sl, tn, sg in rows:      # 上に重ねる短い羽の列 (枚数, 長さ, 幅, 浮き, 色, 明るさ, 区切り)
+        for i in range(m): q = .02+2.94*i/(m-1); feather(q, i+3, np.interp(q, (0, 1, 2, 3), L)*kl*(1+.12*np.sin(i*1.7)), w*kw, lf*(L[0]/.8), sl, tn, 9, sg)
     b.add(pipe([S_-(E-S_)*.12, S_*.5+E*.5, E, E*.5+W*.5+up*r*.2, W, W*.35+H*.65, H+(H-W)*.10], [r*1.75, r*1.6, r*1.3, r*1.12, r*1.15, r*.80, r*.25], .72, up).mir(), tris*2, cslot, asurf, ['wa', 'wb', 'wc'], tone=atone, step=r*.46, tint=lambda v, n_: 1.05-.25*noise(v, 14, 5), name=('arm'+name) if name else None)
 def birdleg(b, hp_, kn_, an, ba, to_, r, slot='trim', surf='scale', toes=(28, -6, -40), L=.11, tone=.5, claw=INK, tris=260, tint=None, back=.7, spur=False):
     """鳥の脚(すねから下)。骨 ha もも hb すね hc 甲 hd 指"""

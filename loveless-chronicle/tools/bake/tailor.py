@@ -321,8 +321,10 @@ class Fit(Form):
         if toe: q, y2 = np.meshgrid(np.linspace(-62, 62, 11), np.linspace(.010, .060, 5)); s.sheet(s.G(q, y2, .0055)[0], False, s.wl, slot=toe, layer='metal' if toe in ('metal', 'trim') else ly, gloss=.8, lip='tlr', th=.004, solid=False, out=(s.J['footL'][0], .03, .02))
         return Sh
     # ---- えり ---- 首のまわりに立つ襟。h: 高さ l0→l1: 首からの離れ open: 前のあき(度)
-    def collar(s, h=.04, q0=.67, l0=.004, l1=.012, open=0., slot='main', nu=32, nv=5, curve=None, th=.0035, tilt=0., w=None, back=1., pw=1.4, ink=None, dy=0., shape=None, bk=0., **kw):
+    def collar(s, h=.04, q0=.67, l0=.004, l1=.012, open=0., slot='main', nu=32, nv=5, curve=None, th=.0035, tilt=0., w=None, back=1., pw=1.4, ink=None, dy=0., shape=None, bk=0., tuck=False, **kw):
         op = open > 0; a = np.linspace(open, 360-open, nu+1) if op else np.linspace(-180, 180, nu+1); t = np.linspace(0, 1, nv); aa, tt = np.meshgrid(a, t); P0, N0 = s.N(aa, np.full_like(aa, q0), 0.); n = unit(N0*A((1, 0, 1))); hh = h*(1+(back-1)*(.5-.5*np.cos(D2(aa)))); hh = hh*(shape(aa) if shape else 1.); e = (l0+(l1-l0)*tt**pw if curve is None else curve(aa, tt))+bk*tt*(.5-.5*np.cos(D2(aa))); G = P0+n*e[..., None]+A((0, 1, 0))*(tt*hh+dy)[..., None]+A((0, 0, 1))*(tilt*tt*np.cos(D2(aa)))[..., None]
+        if tuck:          # 長い髪と襟: 首の軸の奥ゆき、うしろからの角度、上から順に(高さ, 半径)。1 襟の内側へ入れる 2 前の房も -1 襟の外へ流す
+            zx = float(P0[0, :, 2].min()+P0[0, :, 2].max())*.5; k = np.abs(a-180) < (62 if tuck > 0 else 48); r = np.hypot(G[..., 0], G[..., 2]-zx)[:, k]; r = r.min(1)-np.linspace(.030, .014, nv) if tuck > 0 else r.max(1)+.007; s.meta['tuck'] = [round(zx, 4), {1: 112., 2: 230., -1: -100.}[int(tuck)], *[round(float(q), 4) for j in range(nv-1, -1, -1) for q in (G[j][k][:, 1].max() if tuck < 0 else G[j][k][:, 1].mean(), max(r[j], .034))]]
         return s.sheet(G, not op, w or s.wt, slot=slot, inner=kw.pop('inner', slot), th=th, lip='tlr' if op else 't', out=(0, 1.42*s.h, -.02), ink=ink, co=(aa, tt), wrap=360., **{'solid': False, 'tag': 'collar', **kw})
     def nape(s, q0=.36, q1=.645, l=.0024, slot='sub', tone=.8, **k):          # 首すじをおおう内襟(鎧の下の布)
         aa, qq = np.meshgrid(np.linspace(-180, 180, 31), np.linspace(q0, q1, 9)); G, N = s.N(aa, qq, l); return s.sheet(G, True, s.wt, slot=slot, tone=tone, N=N, out=(0, 1.42*s.h, -.02), lip='t', **{'ink': None, 'solid': False, 'tag': 'nape', **k})

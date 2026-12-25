@@ -8,6 +8,7 @@ from numba import njit
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models')
 ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは7mから、二段めは20mから使う
 FINE = (.0034, .0078)                 # 人物: 着ている布どうしのすきまより小さく(大きいと、下の服が突きぬける)
+HAIR = (.0050, .0120)                 # 髪: 下に服がないので、少し粗くてよい
 
 @njit(cache=True)
 def q_eval(q, p): x = p[0]; y = p[1]; z = p[2]; return max(0., q[0]*x*x + q[4]*y*y + q[7]*z*z + 2*(q[1]*x*y + q[2]*x*z + q[5]*y*z + q[3]*x + q[6]*y + q[8]*z) + q[9])
@@ -64,6 +65,8 @@ def cost(U, V, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
 def CL(F, f, k): return F[f, k+3]     # 面の角の、位置の番号
 
 @njit(cache=True)
+def has3(F, f, o): return F[f, 3] == o or F[f, 4] == o or F[f, 5] == o
+@njit(cache=True)
 def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
     nv = len(N); np_ = len(P); nf = len(F0); F = np.zeros((nf, 6), np.int64); alive = np.ones(nf, np.bool_); head = np.full(np_, -1, np.int64); nxt = np.full(nf*3, -1, np.int64); Q = np.zeros((np_, 10)); W = np.zeros(np_); par = np.arange(nv); gone = np.zeros(np_, np.bool_); ver = np.zeros(np_, np.int64)
     E = {(0, 0): (0, 0, 0)}; del E[(0, 0)]
@@ -77,7 +80,9 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
         n = n/l; ar = l/2; d = -(n*P[a]).sum()
         for k in range(3): q = F[f, k+3]; q_add(Q[q], n, d, ar/3); W[q] += ar/3
         for k in range(3):
-            i = F[f, k+3]; j = F[f, (k+1) % 3+3]; key = (min(i, j), max(i, j)); o0, o1, o2 = E[key] if key in E else (0, 0, 0); E[key] = (o0+1, f if o0 == 0 else o1, f if o0 == 1 else o2)
+            i = F[f, k+3]; j = F[f, (k+1) % 3+3]; key = (min(i, j), max(i, j)); o0, o1, o2 = E[key] if key in E else (0, 0, 0)
+            if (o0 > 0 and has3(F, o1, F[f, (k+2) % 3+3])) or (o0 > 1 and has3(F, o2, F[f, (k+2) % 3+3])): continue          # 裏おもてが同じ点の板: 裏の面は数えない
+            E[key] = (o0+1, f if o0 == 0 else o1, f if o0 == 1 else o2)
     for key in E:                                          # 端と、材質の境目。線の形を守る
         i, j = key; n_, f1, f2 = E[key]
         if n_ == 2 and mat[F[f1, 0]] == mat[F[f2, 0]]: continue
@@ -95,7 +100,7 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
         for side in range(2):
             u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
             if e < 1e8: heapq.heappush(h, (e, u, v, 0, 0))
-    out = np.zeros((len(errs), nv), np.int64); left = np.zeros(len(errs), np.int64); mark = np.zeros(np_, np.int64); stamp = 0
+    out = np.zeros((len(errs), nv), np.int64); left = np.zeros(len(errs), np.int64); mark = np.zeros(np_, np.int64); opp = np.zeros(32, np.int64); stamp = 0
     for li in range(len(errs)):
         lim = errs[li]**2
         while len(h):
@@ -107,11 +112,14 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
             while c >= 0:
                 f = c//3
                 if alive[f]:
-                    hv = False
+                    hv = False; o = -1
                     for k in range(3):
                         q = F[f, k+3]; hv |= q == v
-                        if q != u and q != v: mark[q] = stamp
-                    shared += hv
+                        if q != u and q != v: mark[q] = stamp; o = q
+                    if hv and o >= 0:                          # 表と裏が同じ点を使う薄い物もあるので、面ではなく、向かいの頂点を数える
+                        new = True
+                        for k in range(shared): new &= opp[k] != o
+                        if new and shared < 32: opp[shared] = o; shared += 1
                 c = nxt[c]
             common = 0; c = head[v]; s2 = stamp + 1; stamp += 1
             while c >= 0:
@@ -177,6 +185,16 @@ def reduce(v, n, c, m, bi, bw, f, r, err=ERR):
     if bi is None: bi = np.zeros((len(v), 4), np.int64); bw = np.tile(np.array([1., 0, 0, 0]), (len(v), 1))
     return run(P/r, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
 
+def tufts(v, f, out):
+    """毛皮の毛束(七つの点と、表裏で十二の面)。離れたら四つに一つ、遠くでは二つに一つを省く(下に敷いた毛の面が、かさを守る)"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, c = np.unique(np.round(v, 6), axis=0, return_inverse=True); c = c.ravel(); n = c.max()+1; g = c[f]; i, j = np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]]; k, q = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); T = np.flatnonzero((np.bincount(q, minlength=k) == 7) & (np.bincount(q[g[:, 0]], minlength=k) == 12))
+    if len(T) < 40: return out
+    r = np.full(k, -1); r[T] = np.arange(len(T)) % 4; w = r[q[c]]; first = np.full(k, len(v)); np.minimum.at(first, q[c], np.arange(len(v)))
+    for li, m in ((0, w == 1), (1, (w == 1) | (w == 3))): out[li][m] = first[q[c][m]]
+    return out
+
 def charts(f, n, uvb):
     """しわの絵の、どの一枚を貼っているか。別の絵どうしは寄せない(絵のつなぎ目で、柄がのびる)。絵を持たない部品は 0"""
     if uvb is None: return np.zeros(n, np.int64)
@@ -195,7 +213,7 @@ def add(path, size):
     for k, m in head['meshes'].items():
         m['attr'] = {q: o for q, o in m['attr'].items() if q not in ('l1', 'l2')}; lo, hi = np.array(m['min']), np.array(m['max']); q = get(m, 'pos', '<i2'); v = q[:, :3]*((hi-lo)/65534) + (hi+lo)/2; n = get(m, 'nrm', 'i1')[:, :3]/127; c = get(m, 'col', 'u1')/255; mt = get(m, 'mat', 'u1'); f = np.frombuffer(d, '<u4' if m['i32'] else '<u2', m['i'], m['idx']).reshape(-1, 3)
         bi = get(m, 'ski', 'u1') if 'ski' in m['attr'] else None; bw = get(m, 'skw', 'u1')/255 if bi is not None else None
-        tag = np.zeros((len(v), 4), np.int64); tag[:, 0] = mt[:, 0].astype(np.int64)*256+mt[:, 3]; tag[:, 3] = charts(f, len(v), np.frombuffer(d, '<u2', m['v']*2, m['attr']['uvb']).reshape(-1, 2).astype(np.int64) if 'uvb' in m['attr'] else None); (m1, m2), left = reduce(v, n, c, tag, bi, bw, f, r, FINE if 'uv' in m['attr'] else ERR); t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
+        tag = np.zeros((len(v), 4), np.int64); tag[:, 0] = mt[:, 0].astype(np.int64)*256+mt[:, 3]; tag[:, 3] = charts(f, len(v), np.frombuffer(d, '<u2', m['v']*2, m['attr']['uvb']).reshape(-1, 2).astype(np.int64) if 'uvb' in m['attr'] else None); (m1, m2), left = reduce(v, n, c, tag, bi, bw, f, r, (HAIR if k.startswith(('hair_', 'beard_')) else FINE) if 'uv' in m['attr'] else ERR); m1, m2 = tufts(v, f, np.stack([m1, m2])); left = [int(((x[f[:, 0]] != x[f[:, 1]]) & (x[f[:, 1]] != x[f[:, 2]]) & (x[f[:, 0]] != x[f[:, 2]])).sum()) for x in (m1, m2)]; t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
         for a in m['attr']: at[a] = put(get(m, a, '<i2' if a == 'pos' else 'u1'))
         at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); e = m.get('meta') or {}
         if 'fold' in e: w_, h_, o_, l_, k_ = e['fold']; e['fold'] = [w_, h_, put(np.frombuffer(d, np.uint8, l_, o_)), l_, k_]          # しわの絵と、髪の影の表

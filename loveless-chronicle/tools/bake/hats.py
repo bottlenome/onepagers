@@ -6,8 +6,8 @@ from sdf import write_bin
 import hairs as HR
 from scipy.interpolate import CubicSpline
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/people'); C0 = A((0, .024, -.012)); R0 = A((.0790, .0965, .0985)); GEAR = {}
-def gear(cut=None, hide=()):
-    def d(fn): GEAR[fn.__name__.strip('_')] = (fn, cut, hide); return fn
+def gear(cut=None, hide=(), veil=0):
+    def d(fn): GEAR[fn.__name__.strip('_')] = (fn, cut, hide, veil); return fn
     return d
 class Hat(Fit):
     def __init__(s, seed=3):
@@ -176,6 +176,6 @@ def bandit(f):
     y = lambda a: .046+.026*np.cos(D2(a)); f.ring(y, 1.26, .026, .0045, slot='main', layer='cloth', n=45, pat=2, pslot='trim'); c = f.Y(A([180.]), A([.020]), 1.28)[0][0]; f.bow(c, (0, .1, -1), L=.028, w=.028, slot='main', knot=1.3, weight=f.wt); [f.blade(c+A((sd*.004, -.002, -.006)), (sd*.35, -1, -.2), (0, .1, -1), L, .036, 'slab', slot='main', bend=.35, nu=3, nv=7, twist=sd*.5, ink=None) for sd, L in ((1, .15), (-1, .12))]
 
 def bake(name):
-    fn, cut, hide = GEAR[name]; f = Hat(); fn(f); hv, hf = HR.headmesh(); meta = dict(local=1); cut and meta.update(cut=[float(x) for x in cut]); hide and meta.update(hide=list(hide)); f.meta = meta; f.occ = [(hv, hf)]; m = f.P.pack(meta=meta, ao=f.occ, dist=.06, rays=40); m['fold'] = None; return m
+    fn, cut, hide, veil = GEAR[name]; f = Hat(); fn(f); hv, hf = HR.headmesh(); meta = dict(local=1); cut and meta.update(cut=[float(x) for x in cut]); hide and meta.update(hide=list(hide)); veil and meta.update(veil=1); f.meta = meta; f.occ = [(hv, hf)]; m = f.P.pack(meta=meta, ao=f.occ, dist=.06, rays=40); m['fold'] = None; return m
 if __name__ == '__main__':
     for n in sys.argv[1:] or GEAR: t = time.time(); m = bake(n); print(n, '点', len(m['v']), '面', len(m['f']), write_bin(os.path.join(ROOT, f'gear_{n}.bin'), {f'gear_{n}': m}, {})//1024, 'KB', round(time.time()-t, 1), 's', flush=True)
