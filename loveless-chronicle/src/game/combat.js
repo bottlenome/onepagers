@@ -7,7 +7,7 @@ import { COL, F } from '../gfx/fx.js';
 
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 // ボス戦の覚え書き。負けたとき、リラが敗因を一つだけ言うのに使う
-function tally(g, a, d, n, raw, magic) { const t = g.battle.tally ||= { phys: 0, mag: 0, out: 0, raw: 0, ally: 0 }; if (d.isHero) t[magic ? 'mag' : 'phys'] += n; else if (a?.isHero) { t.out += n; t.raw += raw; } else if (a?.team === 'hero') t.ally += n; }
+function tally(g, a, d, n, raw, magic, h) { const t = g.battle.tally ||= { phys: 0, mag: 0, out: 0, raw: 0, rawM: 0, ally: 0, last: '' }; if (d.isHero) { t[magic ? 'mag' : 'phys'] += n; t.last = h.sure ? 'sure' : magic ? 'mag' : 'phys'; } else if (a?.isHero) { t.out += n; t.raw += raw; if (magic) t.rawM += raw; } else if (a?.team === 'hero') t.ally += n; }
 export const DIFF = { story: { name: 'ものがたり', dmg: .5, hp: .75, tell: 1.35, tokens: 1 }, normal: { name: '標準', dmg: 1, hp: 1, tell: 1, tokens: 2 }, hard: { name: '修羅', dmg: 1.8, hp: 1.35, tell: .85, tokens: 3 } };
 // h: { pow, type, elem, brk, crit, heavy, kb, dx, dz, at, src, blank }
 export function strike(g, a, d, h) {
@@ -20,7 +20,7 @@ export function strike(g, a, d, h) {
   const weak = d.resist && (h.type === 'physical' ? d.resist === 'm' : d.resist === 'p') && h.type !== 'hybrid'; if (d.broken > 0) n *= 1.5; if (a?.outMul) n *= a.outMul(h, d); if (a && a.team === 'foe') { n *= g.diff.dmg * (a.m?.out || 1) * (a.anger || 1); if (h.vol) { if (h.vol.has(d)) n *= .35; h.vol.add(d); } } if (d.has('guard')) n *= .5; if (magic && d.has('mbarrier')) n *= .5; if (d.has('vulnerable')) n *= 2.5; if (d.inMul) n *= d.inMul(h, a); if (d.has('mark')) n *= 1.15;
   if (h.elem && g.weather?.wet) n *= h.elem === 'thunder' ? 1.2 : h.elem === 'fire' ? .85 : 1;   // 雨は雷を通し、火を弱める
   const sneak = d.team === 'foe' && d.mode === 'idle' && !d.boss && a && a.team !== 'foe' && !h.quiet; if (sneak) n *= 1.5;   // 気づかれる前の一撃
-  n = Math.max(1, Math.round(n)); if (h.cap) n = Math.min(n, h.cap); if (d.boss || a?.boss) tally(g, a, d, n, atk * h.pow, magic); d.hp -= n; if (d.minHp !== undefined && d.hp < d.minHp) d.hp = d.minHp; const p = h.at || d.center(A);
+  n = Math.max(1, Math.round(n)); if (h.cap) n = Math.min(n, h.cap); if (d.boss || a?.boss) tally(g, a, d, n, atk * h.pow, magic, h); d.hp -= n; if (d.minHp !== undefined && d.hp < d.minHp) d.hp = d.minHp; const p = h.at || d.center(A);
   // 見た目と手応え
   const big = h.heavy ? 1 : h.pow >= 2 ? .8 : 0; if (h.elem && !h.quiet) g.fxs.elem(h.elem, p.x, p.y, p.z, .55 + big * .5, { small: 1, ground: d.pos.y }); else if (!h.quiet) g.fxs.hit(p.x, p.y, p.z, { crit, big, dx: dir.dx, dz: dir.dz, col: d.team === 'hero' ? COL.verm : undefined });
   g.num(d, n, d.team === 'hero' ? 'hurt' : crit ? 'crit' : magic ? 'mag' : weak ? 'weak' : ''); if (d.boss && a?.isHero && !weak && atk / (atk + def) < .34 && !(d.weakT > g.time)) { d.weakT = g.time + 3; g.num(d, magic ? '魔法が、散る' : '刃が、通らない', 'tag'); } if (weak && !(d.weakT > g.time)) { d.weakT = g.time + 2.5; g.num(d, '弱点', 'tag'); } if (sneak) g.num(d, '不意打ち', 'tag'); g.sfx(crit ? 'crit' : d.hard ? 'hit_hard' : big ? 'hit_heavy' : 'hit_flesh', p); d.body.hit?.(dir.dx, dir.dz, .6 + big * .7);

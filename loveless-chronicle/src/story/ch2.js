@@ -18,7 +18,7 @@ export const ch2 = {
   },
   async irma(S, T) {
     S.party(['porttown', 'job_c']); S.over('hero', 'irma'); await S.lines([['irma', '町長の手紙ね。…達筆すぎて、半分しか読めないわ。', 'serious', 'read'], ['irma', '余白。ええ、港でも増えてる。昨日は桟橋がひとつ、なくなった。', 'worry']]); S.act('irma', null); await S.lines([['irma', '調べてわかったことは三つ。', 'serious'], ['irma', 'ひとつ。余白は、誰も理由を言えない場所から始まる。', 'neutral'], ['irma', 'ふたつ。余白を消せたという報告は、過去に一件もない。', 'neutral'], ['irma', '…みっつ。今日、その一件目が来た。', 'surprise', 'point'], ['lila', 'え。わたし?', 'surprise']]);
-    S.close('irma', { yaw: .35 }); await S.lines([['irma', 'その本、見せて。…触っても?', 'worry'], ['irma', '白い。三百年分は白いわね。', 'surprise'], ['irma', 'ねえ、あなた。この子が誰か、考えたことはある?', 'serious']]); const c = await S.choose(['「リラだ」', '「記録係の見習い」', '(首をふる)']); await S.lines([['irma', ['そうね。いい答え。', '肩書きで答える人、嫌いじゃないわ。', '正直でよろしい。'][c], 'smile'], ['irma', `それと、${T.jobName(S.st.p)}さん。あなたの体、もっと彫れるわよ。`, 'neutral'], ['irma', 'レベル15になったら、うちで上級職に就ける。強さが、かたちになる。', 'smile'], ['irma', 'ただし、うちのは削らない。書き足すほう。…安心した?', 'smile'], ['lila', 'すごく。', 'soft']]);
+    S.close('irma', { yaw: .35 }); await S.lines([['irma', 'その本、見せて。…触っても?', 'worry'], ['irma', '白い。三百年分は白いわね。', 'surprise'], ['irma', 'ねえ、あなた。この子が誰か、考えたことはある?', 'serious']]); const c = await S.choose(['「リラだ」', '「記録係の見習い」', '(首をふる)']); await S.lines([['irma', ['そうね。いい答え。', '肩書きで答える人、嫌いじゃないわ。', '正直でよろしい。'][c], 'smile'], ['irma', `それと、${T.jobName(S.st.p)}さん。あなたの体、もっと彫れるわよ。`, 'neutral'], ['irma', 'レベル15になったら、うちで上級職に就ける。強さが、かたちになる。', 'smile'], ['irma', 'これは、削らない。書き足すほう。…安心した?', 'smile'], ['lila', 'すごく。', 'soft'], ['irma', '削るほうも、できるわ。ふつうは、一度で懲りるの。名前の半分まで、持っていかれるから。', 'neutral'], ['irma', '…あなたのは、もう、数えきれない。だれが、覚えていてくれたのかしらね。', 'serious']]);
     await S.lines([['irma', '竜の話を聞いたことは? 鉱山の底にいる、古い竜。', 'serious'], ['irma', '三百年前を知っているのは、もうあの竜くらいよ。', 'neutral'], ['irma', '会うなら討伐依頼を取りなさい。鉱山は、許可証がないと入れないの。', 'neutral'], ['lila', '討伐…しなきゃ、だめ?', 'sad'], ['irma', '…会ってから決めたら。', 'soft']]);
   },
   // 灯流しの夜
@@ -31,7 +31,29 @@ export const ch2 = {
   },
 };
 // 第三章 竜の鉱山
+const GATE = [298, 402.5, -1.11], ROAD = [287, 408, 2.03];
 export const ch3 = {
+  // 山道の関守。剣の通らない相手に、はじめて会う
+  async gate(S, T) {
+    const g = S.g, G = await T.boss('boss_gate', GATE); G.mode = 'idle'; S.party(ROAD); S.music('mountain'); S.wide(GATE, { dist: 17, h: 4.6, yaw: GATE[2] + .55, orbit: -.03, fov: 46, ly: 1.8 }); await S.wait(1.6); await S.lines([['lila', '道のまんなかに、岩がすわってる。', { nocam: 1, face: 'surprise' }]]); S.shake(.35); S.sfx('quake', G); S.act(G, 'br_stomp'); await S.wait(1.1); S.close('lila', { yaw: -.3 }); await S.say('lila', '……立った。', { face: 'surprise' }); S.close('bartolo', { yaw: .4 }); await S.lines([['bartolo', '関守だ。山道の番をしてる。前は、こんなに機嫌が悪くなかったが。', 'serious']]);
+    S.wide(GATE, { dist: 8.5, h: .3, yaw: GATE[2] - .45, ly: 2.9, fov: 44 }); await S.lines([['boss_gate', 'とまれ。合言葉を。', { name: '関守', nocam: 1 }]]); S.two('lila', 'bartolo', { dist: 3.6 }); await S.lines([['lila', '合言葉、あるの?', 'worry'], ['bartolo', '知らん。前は、手をあげれば通した。', 'neutral']]); S.act('lila', 'cheer'); S.close('lila', { yaw: .3 }); await S.say('lila', 'こんにちは!', { face: 'joy' }); S.act('lila', null); S.wide(GATE, { dist: 9.5, h: 1, yaw: GATE[2] + .3, ly: 2.6, fov: 42, orbit: .03 }); await S.wait(.8);
+    await S.lines([['boss_gate', '…ちがう。ちがうと、思う。', { name: '関守', nocam: 1 }], ['boss_gate', 'わたしも、忘れた。だれを通し、だれを、待っていたのか。', { name: '関守', nocam: 1 }], ['boss_gate', 'だから、だれも、通さぬ。', { name: '関守', nocam: 1 }]]); S.close('bartolo', { yaw: .35 }); await S.lines([['bartolo', '言っとくが、あの体に、刃は立たんぞ。', 'serious'], ['bartolo', '昔、斧をあてた奴がいた。欠けたのは、斧だ。', 'closed']]); T.fight(G, { music: 'boss' });
+  },
+  async gateAfter(S, T) {
+    const g = S.g, G = T.fallen; S.music('warm', 2); S.party(ROAD, { slot: { lila: [-1.4, 1.6] } }); S.wide(GATE, { dist: 10, h: 2.2, yaw: GATE[2] + .5, ly: 1.2, orbit: .02 }); await S.wait(1.4); await S.lines([['boss_gate', '…量りおえた。', { name: '関守', nocam: 1 }], ['boss_gate', 'おまえは、ひとりの重さでは、ないな。', { name: '関守', nocam: 1 }]]); S.close('hero', { dist: 1.6, yaw: .3, push: .15 }); await S.wait(1.2);
+    S.walk('lila', [294.6, 404.2, 2.03], { speed: 2 }); await S.wait(2.6); S.act('lila', 'reach'); S.close('lila', { dist: 2.1, yaw: .6 }); await S.lines([['lila', '合言葉、いま、決めていい?', 'soft'], ['lila', '出かける人は、「いってきます」。', 'smile'], ['lila', '帰ってきた人は、「ただいま」。', 'smile']]); S.wide(GATE, { dist: 7.5, h: 1.2, yaw: GATE[2] - .5, ly: 1.4 }); await S.lines([['boss_gate', 'いってきます。…ただいま。', { name: '関守', nocam: 1 }], ['boss_gate', '覚えた。こんどは、忘れぬ。', { name: '関守', nocam: 1 }]]); S.act('lila', null); S.act('lila', 'write'); S.sfx('restore'); await S.wait(1.4);
+    if (G) { g.fxs.burst(30, G.pos.x, G.pos.y + 1.2, G.pos.z, { col: [[.7, .66, .6], [.6, .45, .9]], frame: [F.scrap, F.ch + 2, F.shard], v0: .5, v1: 2.4, r: 1.6, dy: 1.2, l0: 1.2, l1: 2.6, s0: .08, s1: .2, drag: 1, vr: 2, flip: 1 }); T.fade(G); } S.act('lila', null); S.close('bartolo', { yaw: -.35 }); await S.lines([['bartolo', '…三年前。俺は、何も言わずに、ここを通った。', 'sad'], ['lila', 'じゃあ、いま言おう。', 'smile'], ['bartolo', '……いってくる。', 'shy']]);
+  },
+  // はじめて関守に負けたあと。港の転職場で目をさます
+  async gateLost(S, T) {
+    const j = T.jobKind(S.st.p); S.party(['porttown', 'job_c']); S.music('sad'); S.over('hero', 'irma'); await S.lines([['irma', '山の関守に、のされてきたのね。', 'neutral'], ...(j === 'magic' ? [['lila', '魔法は、届いてたの。でも、一発で…。', 'worry'], ['irma', '身体が、薄いのよ。力だけが先に育ってる。', 'serious']] : [['lila', '剣が、すべってた。石に、字を書こうとしてるみたいに。', 'worry'], ['irma', '岩に刃は通らない。あれは、火や光で崩すもの。', 'serious']])]);
+    S.close('irma', { yaw: .35 }); await S.lines([['irma', 'あなたの体なら、削って、べつの職を刻める。', 'serious'], ['irma', 'レベルは一に戻る。でも、いままでの半分は、身体に残る。', 'neutral'], ['irma', j === 'magic' ? '前に立つ職を刻んで、戻ってらっしゃい。いまより、ずっと倒れにくくなる。' : '魔法使いか、僧侶ね。いまの体の上に刻めば、打たれても、立っていられる。', 'smile']]); S.over('hero', 'lila'); await S.lines([['lila', 'また、なにか、忘れちゃう?', 'worry'], ['irma', 'ええ。だから、あなたが、覚えていてあげなさい。', 'soft'], ['lila', '…うん。', 'serious']]); await S.tell('バルトロたちは、書き足すだけなので、レベルは戻らない。あなたがレベル一に戻っても、支えてくれる。');
+  },
+  // はじめて竜に負けたあと
+  async dragonLost(S, T) {
+    S.party(['minetown', 'inn_c']); S.music('sad'); S.close('bartolo', { yaw: .35 }); await S.lines([['bartolo', '気がついたか。…炎を、受けきれてない。', 'serious'], ['bartolo', '鎧の話じゃないぞ。おまえの、身体の芯の話だ。', 'neutral']]); S.close('lila', { yaw: -.3 }); await S.lines([['lila', '竜さん、「銀の騎士」って、言ってたね。', 'worry'], ['lila', 'その人は、どうやって、あの炎のなかに、立ってたんだろう。', 'worry'], ['lila', '…ヨナさんが言ってた。あなたの体は、彫り跡だらけだって。', 'neutral'], ['lila', 'きっと、いくつも、いくつも、重ねたんだよ。', 'serious']]); S.over('hero', 'bartolo'); await S.lines([['bartolo', 'もうひとめぐり、刻んでこい。そのあいだの前は、俺が持つ。', 'smile'], ['lila', '半分?', 'neutral'], ['bartolo', '…ぜんぶだ。', 'shy']]);
+    await S.tell('のびた力の半分が、つぎの身体に残る。何を着けて育つかで、のびる力も変わる。守りを積むか、体力を積むか。順番も、選べる。');
+  },
   async town(S, T) {
     const g = S.g; S.party(['minetown', 'gate_w', 0, 3]); S.music('mountain'); S.wide(['minetown', 'stone'], { dist: 40, h: 17, yaw: 4.2, orbit: .025, fov: 44 }); await S.card('第三章', '竜の鉱山'); await S.wait(1); T.stone('minetown'); S.two('hero', 'bartolo', { dist: 4 }); await S.lines([['lila', '煙突から、けむりが出てない。', 'worry'], ['bartolo', '竜が出てから、掘れなくなった。仕事がなけりゃ、煙も出ん。', 'neutral'], ['bartolo', '…俺は、ここで待つ。先に鉱夫頭に話を通してこい。', 'closed'], ['lila', 'なんで隠れるの? その体で。', 'surprise'], ['bartolo', '隠れてない。壁を、見てるだけだ。', 'shy']]);
   },

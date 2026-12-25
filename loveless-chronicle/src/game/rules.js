@@ -18,6 +18,8 @@ export function stats(p) {
 export function rates(p) { const r = { ...JOBS[p.job].rate }; for (const slot in p.eq) { const e = p.eq[slot]; if (e) for (const [k, v] of Object.entries(EQUIPS[e.id].g)) r[k] = (r[k] || 0) + v; } return r; }
 // 武具が、どの能力をのばすか(2=よくのびる 1=のびる)
 export const growOf = id => Object.entries(EQUIPS[id].g).map(([k, v]) => [k, v >= .35 ? 2 : 1]);
+// その職を、いまの武具で育てたときの、のびの大きさ(1レベルあたり)。 0〜3 の段と、武具が効いているか
+export function growth(p, job = p.job) { const j = JOBS[job], r = rates({ ...p, job }), o = {}; for (const k of STATS) { const z = k === 'hp' ? 2 : 1, v = ((j.base[k] || 0) + (r[k] || 0)) / z; o[k] = { n: v >= 3 ? 3 : v >= 1.9 ? 2 : v >= .75 ? 1 : 0, gear: (r[k] || 0) > (j.rate[k] || 0) + .01 }; } return o; }
 export const needExp = lv => lv * 10;
 export function expGain(lv, mlv) { if (lv > mlv) { const d = lv - mlv; return d > 5 ? 0 : Math.max(1, Math.floor(15 + mlv - d * 4)); } return Math.floor(15 + mlv + (mlv - lv) * 2); }
 export function levelUp(p, rnd = Math.random) { const j = JOBS[p.job], r = rates(p), gain = {}, lucky = {}, gear = {}; for (const k of STATS) { const x = r[k] || 0, own = j.rate[k] || 0, f = Math.floor(x + 1e-9), q = x - f; let g = (j.base[k] || 0) + f; const hit = q > 1e-9 && rnd() < q; if (hit) g++; if (hit || f) { if (x > own + .01) gear[k] = 1; if (hit) lucky[k] = 1; } p.grow[k] += g; gain[k] = g; } wearing(p); p.lv++; p.maxLv = Math.max(p.maxLv, p.lv); const s = stats(p); p.hp = Math.min(s.hp, p.hp + gain.hp + Math.ceil(s.hp * .25)); p.mp = Math.min(s.mp, p.mp + gain.mp + Math.ceil(s.mp * .25)); return { lv: p.lv, gain, lucky, gear }; }
