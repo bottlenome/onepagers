@@ -6,7 +6,8 @@ import numpy as np
 from numba import njit
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models')
-ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは8mから、二段めは22mから使う
+ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは7mから、二段めは20mから使う
+FINE = (.0034, .0078)                 # 人物: 着ている布どうしのすきまより小さく(大きいと、下の服が突きぬける)
 
 @njit(cache=True)
 def q_eval(q, p): x = p[0]; y = p[1]; z = p[2]; return max(0., q[0]*x*x + q[4]*y*y + q[7]*z*z + 2*(q[1]*x*y + q[2]*x*z + q[5]*y*z + q[3]*x + q[6]*y + q[8]*z) + q[9])
@@ -171,10 +172,17 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
         left[li] = alive.sum()
     return out, left
 
-def reduce(v, n, c, m, bi, bw, f, r):
+def reduce(v, n, c, m, bi, bw, f, r, err=ERR):
     _, cls = np.unique(np.round(v, 6), axis=0, return_inverse=True); cls = cls.ravel(); P = np.zeros((cls.max()+1, 3)); P[cls] = v; _, mat = np.unique(m[:, [0, 3]], axis=0, return_inverse=True)
     if bi is None: bi = np.zeros((len(v), 4), np.int64); bw = np.tile(np.array([1., 0, 0, 0]), (len(v), 1))
-    return run(P/r, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(ERR), .055)
+    return run(P/r, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
+
+def charts(f, n, uvb):
+    """しわの絵の、どの一枚を貼っているか。別の絵どうしは寄せない(絵のつなぎ目で、柄がのびる)。絵を持たない部品は 0"""
+    if uvb is None: return np.zeros(n, np.int64)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    i, j = np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]]; k, c = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); lo, hi = np.full((k, 2), 1 << 20), np.full((k, 2), -1); np.minimum.at(lo, c, uvb); np.maximum.at(hi, c, uvb); return np.where((hi-lo).max(1)[c] > 40, c+1, 0)
 
 def load(path):
     b = open(path, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b; hl = int.from_bytes(b[:4], 'little'); return json.loads(b[4:4+hl]), b[4+hl:]
@@ -187,12 +195,24 @@ def add(path, size):
     for k, m in head['meshes'].items():
         m['attr'] = {q: o for q, o in m['attr'].items() if q not in ('l1', 'l2')}; lo, hi = np.array(m['min']), np.array(m['max']); q = get(m, 'pos', '<i2'); v = q[:, :3]*((hi-lo)/65534) + (hi+lo)/2; n = get(m, 'nrm', 'i1')[:, :3]/127; c = get(m, 'col', 'u1')/255; mt = get(m, 'mat', 'u1'); f = np.frombuffer(d, '<u4' if m['i32'] else '<u2', m['i'], m['idx']).reshape(-1, 3)
         bi = get(m, 'ski', 'u1') if 'ski' in m['attr'] else None; bw = get(m, 'skw', 'u1')/255 if bi is not None else None
-        (m1, m2), left = reduce(v, n, c, mt, bi, bw, f, r); t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
+        tag = np.zeros((len(v), 4), np.int64); tag[:, 0] = mt[:, 0].astype(np.int64)*256+mt[:, 3]; tag[:, 3] = charts(f, len(v), np.frombuffer(d, '<u2', m['v']*2, m['attr']['uvb']).reshape(-1, 2).astype(np.int64) if 'uvb' in m['attr'] else None); (m1, m2), left = reduce(v, n, c, tag, bi, bw, f, r, FINE if 'uv' in m['attr'] else ERR); t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
         for a in m['attr']: at[a] = put(get(m, a, '<i2' if a == 'pos' else 'u1'))
-        at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); tot[0] += len(f); tot[1] += int(left[0]); tot[2] += int(left[1])
+        at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); e = m.get('meta') or {}
+        if 'fold' in e: w_, h_, o_, l_, k_ = e['fold']; e['fold'] = [w_, h_, put(np.frombuffer(d, np.uint8, l_, o_)), l_, k_]          # しわの絵と、髪の影の表
+        if 'tex' in e: w_, h_, o_ = e['tex'][:3]; e['tex'] = [w_, h_, put(np.frombuffer(d, np.uint8, w_*h_, o_))]
+        tot[0] += len(f); tot[1] += int(left[0]); tot[2] += int(left[1])
     h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); old = os.path.getsize(path)
     with open(path, 'wb') as fp: fp.write(gzip.compress(len(h).to_bytes(4, 'little') + h + bytes(body), 9, mtime=0))
     return tot, old, os.path.getsize(path)
+
+def add_face(path):
+    """顔: 並びがちがう(表情の素と、目鼻の絵を持つ)。いまの中身のうしろに、寄せ先の表だけを足す"""
+    h, d = load(path); a = h['at']; end = a.get('l1', len(d)); body = bytearray(d[:end]); n = h['v']; g = lambda k, t, w: np.frombuffer(d, t, n*w, a[k]).reshape(-1, w); f = np.frombuffer(d, '<u2', h['i'], a['idx']).reshape(-1, 3); tag = np.zeros((n, 4), np.int64); tag[:, 0] = g('lay', np.uint8, 1)[:, 0]
+    (m1, m2), left = reduce(g('pos', '<f4', 3).astype(float), g('nrm', 'i1', 4)[:, :3]/127, g('col', 'u1', 4)/255, tag, None, None, f, 1., FINE); i = np.arange(n)
+    def put(x): off = len(body); body.extend(x.astype(np.uint16).tobytes()); body.extend(b'\0'*(-len(body) % 4)); return off
+    a['l1'] = put(i-m1); a['l2'] = put(np.where(m1 == i, i-m2, 0)); t = json.dumps(h, separators=(',', ':')).encode(); t += b' '*(-len(t) % 4); old = os.path.getsize(path)
+    with open(path, 'wb') as fp: fp.write(gzip.compress(len(t).to_bytes(4, 'little')+t+bytes(body), 9, mtime=0))
+    return [len(f), int(left[0]), int(left[1])], old, os.path.getsize(path)
 
 if __name__ == '__main__':
     import time
@@ -200,6 +220,6 @@ if __name__ == '__main__':
     for d in ('people', 'beasts', 'weapons.bin'):
         for p in sorted(glob.glob(os.path.join(ROOT, d, '*.bin') if '.' not in d else os.path.join(ROOT, d))):
             if pick and not any(q in p for q in pick): continue
-            t, o, n = add(p, {'people': 1., 'beasts': 0., 'weapons.bin': .5}[d]); S += np.array([*t, o, n])
+            t, o, n = add_face(p) if os.path.basename(p).startswith('face_') else add(p, {'people': 1., 'beasts': 0., 'weapons.bin': .5}[d]); S += np.array([*t, o, n])
             if pick or '-v' in sys.argv: print(f'{os.path.basename(p):28} 面 {t[0]:6} → {t[1]:6} → {t[2]:6}  {o//1024}KB → {n//1024}KB')
     print(f'面 合計 {S[0]} → {S[1]} → {S[2]}  {S[3]/1e6:.2f}MB → {S[4]/1e6:.2f}MB  {time.time()-t0:.0f}秒')

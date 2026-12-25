@@ -92,6 +92,7 @@ function hb(d, p, w, side, o) { side < 0 ? hbm.makeBasis(d, p, w) : hbm.makeBasi
 // ---- 揺れもの(髪・外套・すそ) ----
 const CARRY = .72;   // まわりの空気が体といっしょに動く割合。0 だと走っただけで髪も外套も真横になびく
 const g0 = V(), g1 = V(), dv = V(), a0 = V(), b0 = V(), pp = V(), pq = Q(), iq = Q(), rq = Q();
+const fwd = V(), dwn = V(), bend = (p, o) => Math.atan2((p.x - o.x) * fwd.x + (p.y - o.y) * fwd.y + (p.z - o.z) * fwd.z, (p.x - o.x) * dwn.x + (p.y - o.y) * dwn.y + (p.z - o.z) * dwn.z);
 export class Springs {
   constructor(rig, list) {      // list: [{ bones:[名前…], par:'chest', k:かたさ, d:減衰, g:重さ, hit:[[骨a,骨b,半径]…], tip:先端までの長さ }]
     this.rig = rig; this.C = list.filter(c => rig.b[c.bones[0]]).map(c => { const J = rig.J, B = c.bones.map(n => rig.b[n]), R = c.bones.map(n => J[n]); const L = B.map((b, i) => i < B.length - 1 ? R[i + 1].clone().sub(R[i]) : (i ? R[i].clone().sub(R[i - 1]) : V().set(0, -1, 0)).normalize().multiplyScalar(c.tip || .12)); const far = R.map((p, i) => (c.hit || []).map(([a, b, r, k]) => { if (k === undefined) return r; const e = p.clone().add(L[i]), d = J[b].clone().sub(J[a]), t = e.clone().sub(J[a]).dot(d) / d.lengthSq(); const l = e.distanceTo(J[a].clone().addScaledVector(d, clamp(t, 0, 1))); return k ? (t < .02 || t > .98 ? r : l * k) : Math.min(r, l * .98); }));       // k: 仕立てた時の距離に対する割合まで近づける。0: 仕立てた時の形を押し広げない
@@ -102,6 +103,7 @@ export class Springs {
     const { rig } = this; dt = Math.min(dt, .04); root.getWorldQuaternion(rq); const sc = root.matrixWorld.getMaxScaleOnAxis(); const sub = dt > .02 ? 2 : 1, h = dt / sub;
     for (const c of this.C) {
       pq.multiplyQuaternions(rq, rig.gq[c.par] || rig.gq.hips); a0.copy(c.root).applyQuaternion(rig.gq[c.par]).add(rig.gp[c.par]).applyMatrix4(root.matrixWorld);
+      if (c.push) { fwd.set(0, 0, 1).applyQuaternion(pq); dwn.set(0, -1, 0).applyQuaternion(pq); }
       if (c.lead) pq.premultiply(c.lead(rig, pq));
       const hits = (c.hit || []).map(q => { const A = q.A || (q.A = V()), B = q.B || (q.B = V()); A.copy(rig.gp[q[0]]).applyMatrix4(root.matrixWorld); B.copy(rig.gp[q[1]]).applyMatrix4(root.matrixWorld); return q; });
       if (this.fresh || a0.distanceToSquared(c.last || a0) > 4) { let q = g0.copy(a0); c.B.forEach((b, i) => { dv.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc); q = c.P[i].copy(i ? c.P[i - 1] : a0).add(dv); c.O[i].copy(c.P[i]); }); (c.vb ||= V()).set(0, 0, 0); } else if (dt > 1e-4) c.vb.lerp(g0.subVectors(a0, c.last).multiplyScalar(1 / dt), 1 - Math.exp(-12 * dt)); (c.last ||= V()).copy(a0);
@@ -109,6 +111,7 @@ export class Springs {
       for (let s = 0; s < sub; s++) for (let i = 0; i < c.B.length; i++) {
         const p = c.P[i], o = c.O[i], par = i ? c.P[i - 1] : a0; g0.copy(p); p.add(dv.subVectors(p, o).sub(b0).multiplyScalar(Math.exp(-c.d * h)).add(b0)); o.copy(g0); p.y -= c.g * h * h * 9.8; if (wind) { p.x += wind.x * h * h * (c.w || 1); p.z += wind.z * h * h * (c.w || 1); }
         g1.copy(c.L[i]).applyQuaternion(pq).multiplyScalar(sc).add(par); p.lerp(g1, 1 - Math.exp(-c.k * (1 - i * .18) * h * 60 * .02));
+        if (c.push && (bend(g1, par) - bend(p, par)) * c.push > 0) p.copy(g1);          // 前へ出た脚には、布はおくれずに押し上げられる。落ちる時だけ、ふわりとおくれる
         for (const q of hits) { const f = c.far[i][hits.indexOf(q)], r = (q[3] > 0 ? Math.max(q[2], f) : f) * sc; dv.subVectors(q.B, q.A); const t = clamp(g1.subVectors(p, q.A).dot(dv) / Math.max(dv.lengthSq(), 1e-6), 0, 1); g1.copy(q.A).addScaledVector(dv, t); dv.subVectors(p, g1); const l = dv.length(); if (l < r && l > 1e-5) p.copy(g1).addScaledVector(dv, r / l); }
         dv.subVectors(p, par); const l = dv.length() || 1; p.copy(par).addScaledVector(dv, c.len[i] * sc / l);
       }

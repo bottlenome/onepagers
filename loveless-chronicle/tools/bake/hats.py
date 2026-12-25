@@ -53,7 +53,7 @@ def cap_priest(f):
     f.gem(p+n*.001, n, .0105, .0105, .008, em=.4)
     for sd in (1, -1): t = np.linspace(1, 0, 8); u = np.linspace(-1, 1, 4); uu, tt = np.meshgrid(u, t); G = np.stack([sd*(.026+.016*tt)+uu*.0165*(1+.35*tt), .062-.215*tt, -.128-.012*np.sin(tt*2.6)-.006*uu*uu], -1); S = f.sheet(G, False, f.wt, slot='sub', inner='sub', lip='blr', th=.002, out=(0, 0, 0), ink=None, solid=False); S.band('b', .022, slot='trim', pat=6, pslot='sub'); S.band('l', .004); S.band('r', .004)
 
-@gear(cut=(.045, .30, 1.20, .05))
+@gear(cut=(.045, .30, 1.26, .030, 1))
 def circlet(f):
     """細い金の輪。ひたいに雫の石"""
     y = lambda a: .046+.034*np.cos(D2(a)); f.ring(y, 1.225, .0085, .0032, slot='trim', layer='metal', gloss=.95, n=49); p, n = f.Y(A([0.]), A([.076]), 1.235); p, n = p[0], n[0]; f.gem(p+n*.001, n, .0085, .0125, .008, em=.5); [f.blade(p, (sd*1., q, 0), n, L, .012, 'leaf', slot='trim', layer='metal', gloss=.95, nu=2, nv=5, ink=None, fold=.2, bend=.5) for sd in (1, -1) for q, L in ((.32, .046), (-.12, .034), (.75, .030))]; f.stud(p-A((0, .019, -.001)), n, .0035, .003, slot='trim'); q, m = f.Y(A([0.]), A([.046]), 1.25); f.gem(q[0]+A((0, .004, .002)), m[0], .0042, .0062, .005, em=.5)
@@ -114,7 +114,7 @@ def crown(f):
         b = i*45.; big = i == 0; q = A((np.sin(D2(b))*.0945*1.155, y0(b)+.078*(1.12 if big else 1.), C0[2]+np.cos(D2(b))*.1150*1.155)); n = unit(A((np.sin(D2(b)), .1, np.cos(D2(b))))); f.stud(q+A((0, .004, 0)), (0, 1, 0), .0068, .011, slot='trim', m=8); f.stud(q+A((0, .004, 0)), (0, -1, 0), .0068, .005, slot='trim', m=8); g = A((np.sin(D2(b))*.0945*1.095, y0(b)+.040, C0[2]+np.cos(D2(b))*.1150*1.095)); f.gem(g, n, .0105 if big else .0072, .0135 if big else .0090, .007, slot='glow' if big else 'main', em=.4 if big else .05)
         b2 = b+22.5; g = A((np.sin(D2(b2))*.0945*1.07, y0(b2)+.0145, C0[2]+np.cos(D2(b2))*.1150*1.07)); f.stud(g, unit(A((np.sin(D2(b2)), 0, np.cos(D2(b2))))), .0040, .003, slot='sub', layer='none')
     f.dome(lambda a: .070+.0*a, 1.12, nu=28, nv=6, slot='main', kf=lambda a, t: 1.12+.12*np.sin(np.pi*np.clip(t*1.0, 0, 1))*(1+.10*np.cos(D2(a*8))), lip='', tone=.95)
-@gear(cut=(.060, .14, 1.16, .04))
+@gear(cut=(.060, .14, 1.22, .034, 1))
 def crown_laurel(f):
     """枝を編んだ冠。葉がしげり、小枝が角のように伸びる"""
     gr = (A((.46, .58, .34)), A((.38, .50, .30)), A((.56, .62, .36))); rg = np.random.default_rng(5); P = lambda a, k=1.20, dy=0.: f.Y(A(a), .066+.018*np.cos(D2(A(a)))+dy, k)[0]

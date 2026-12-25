@@ -9,7 +9,7 @@ export async function loadFace(url) {
   const at = { normal: A(Int8Array, 'nrm', 4, true), aOut: A(Int8Array, 'out', 4, true), uv: A(Int16Array, 'uv', 2, true), aCol: A(Uint8Array, 'col', 4, true), aLay: A(Uint8Array, 'lay', 1, false) }, index = new THREE.BufferAttribute(new Uint16Array(buf, o + a.idx, h.i), 1);
   const tex = new THREE.DataTexture(new Uint8Array(buf, o + h.tex[2], h.tex[0] * h.tex[1] * 4), h.tex[0], h.tex[1]); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
   const mor = {}, names = []; for (const [k, m, ix, d, s] of h.mor) { names.push(k); mor[k] = { ix: new Uint16Array(buf, o + ix, m), d: new Int16Array(buf, o + d, m * 3), s: s / 32767 }; }
-  let far = null; if (a.l1 !== undefined) { const L = new Uint16Array(buf, o + a.l1, n), B = new Uint16Array(buf, o + a.l2, n), C = new Uint32Array(n), D = new Uint32Array(n); for (let i = 0; i < n; i++) C[i] = i - L[i]; for (let i = 0; i < n; i++) if (C[i] === i) D[i] = i - B[i]; for (let i = 0; i < n; i++) if (C[i] !== i) D[i] = D[C[i]]; far = [C, D]; }
+  let far = null; if (a.l1 !== undefined) { const L = new Uint16Array(buf, o + a.l1, n), B = new Uint16Array(buf, o + a.l2, n), C = new Uint16Array(n), D = new Uint16Array(n); for (let i = 0; i < n; i++) C[i] = i - L[i]; for (let i = 0; i < n; i++) if (C[i] === i) D[i] = i - B[i]; for (let i = 0; i < n; i++) if (C[i] !== i) D[i] = D[C[i]]; far = [C, D]; }
   return { pos, at, index, tex, mor, names, eye: h.eye, far, idx: [null, null] };
 }
 

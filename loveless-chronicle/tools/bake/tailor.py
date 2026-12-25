@@ -110,7 +110,10 @@ class Fit(Form):
     def __init__(s, kind='A', seed=3):
         super().__init__(kind); s.P = Part(); s.rng = np.random.default_rng(seed); s.meta = {}; s.occ = []; s.tiles = []; s.hm = np.zeros((152, 120)); s._hs = None; s.px = PX; a = np.arange(120)*3.-180; v = np.arange(152)*.01; aa, vv = np.meshgrid(a, v); p, _ = s.T(aa, np.maximum(vv, .84), 0., 1.); s.hb = np.where(vv < .84, 0, s._rad(p)[2])
     def r(s, a, b=None): return s.rng.uniform(-a, a) if b is None else s.rng.uniform(a, b)
-    def add(s, *a, **k): p = s.P.add(*a, **k); p.setdefault('tile', None); return p
+    def add(s, *a, **k):
+        p = s.P.add(*a, **k); p.setdefault('tile', None); an = getattr(k.get('w'), 'anchor', None)
+        if an is not None: tp = k['w'].top; p['tan'] = np.c_[np.clip((an-p['v'])/.254, -1, 1), -.3-.5*(np.ones(len(p['v'])) if tp is None else np.clip((tp-p['v'][:, 1])/(tp-an[1]), 0, 1.3))]; p['anc'] = 1          # 腰に下がる固い物: 下の端までの向き(m/.254)と、つけ根からの割合。描く時、脚に押されてもひとかたまりで動く
+        return p
     # ---- いちばん外の面(帯や小物は、いつも着ている物の上にのる) ----
     def _rad(s, P): P = A(P); x, y, z = P[..., 0], P[..., 1], P[..., 2]+.008; rh = np.hypot(x, z); lo = y <= VS*s.h; e = np.arctan2(y-VS*s.h, rh); return np.degrees(np.arctan2(x, z)), np.where(lo, y/s.h, VS+np.degrees(e)/EL*(VE-VS)), np.where(lo, rh, np.hypot(rh, y-VS*s.h))
     def reg(s, G, both=False):                   # 面を「外側」に登録する
@@ -134,6 +137,7 @@ class Fit(Form):
     def mirror(s, i0=0, only=None):                 # i0 番目から後の部品を、右側へ写す
         for p in list(s.P.L[i0:]):
             q = dict(p); m = A((-1, 1, 1)); q['v'] = p['v']*m; q['n'] = p['n']*m; q['o'] = p['o']*m; q['f'] = p['f'][:, ::-1]
+            if p.get('anc'): q['tan'] = p['tan']*A((-1, 1, 1, 1))
             if p['W'] is not None: q['W'] = (SWAP[p['W'][0].astype(int)].astype(np.uint8), p['W'][1])
             s.P.L.append(q)
     def both(s, fn, *a, **k): i = len(s.P.L); fn(*a, **k); s.mirror(i); s.hm = np.maximum(s.hm, np.roll(s.hm[:, ::-1], 1, 1)); s._hs = None
@@ -232,7 +236,11 @@ class Fit(Form):
         def f(X, Y, H): X, Y, H = A(X), A(Y), A(H); nn = unit(z+x*(X*bend*2)[:, None]+y*(Y*bendy*2)[:, None]); return o+x*X[:, None]+y*Y[:, None]-z*(bend*X*X+bendy*Y*Y)[:, None]+nn*H[:, None], nn
         return f
     def one(s, p, W=None):                           # 点 p の重みを、部品ぜんたいに使う
-        q = (W or s.wt)(A([p])); return lambda v: (np.tile(q[0], (len(v), 1)), np.tile(q[1], (len(v), 1)))
+        q = (W or s.wt)(A([p])); f = lambda v: (np.tile(q[0], (len(v), 1)), np.tile(q[1], (len(v), 1))); f.anchor = A(p).astype(float) if (q[1][0][(q[0][0] >= IX['skF1']) & (q[0][0] <= IX['cpR3'])] > 0).any() else None; f.top = None; return f
+    def hang(s, p, top):                    # 腰から下がる固い物の重み。p: 下の端 top: つけ根の高さ(m)。つけ根は腰と、下の端はすそと動く
+        p = A(p).astype(float); top = top if top > p[1]+.03 else p[1]+.03; b, w = s.wk(A([p])); W = np.zeros(NB); W[b[0]] = w[0]; W = W/W.sum(); H = np.zeros(NB); H[IX['hips']] = 1
+        def f(v): t = np.clip((top-v[:, 1])/(top-p[1]), 0, 1)[:, None]; return top4_(H*(1-t)+W*t)
+        f.anchor = p; f.top = top; return f
     def mixw(s, **b):                       # かたい物: どの頂点も同じ重み
         W = np.zeros((1, NB)); [W.__setitem__((0, IX[k]), v) for k, v in b.items()]; b_, w_ = top4_(W/W.sum()); return lambda p: (np.tile(b_, (len(p), 1)), np.tile(w_, (len(p), 1)))
     def buckle(s, p, n, w=.05, h=.045, slot='metal', weight=None, up=(0, 1, 0), th=.004, bar=.0056, rnd=.35, m=20):
