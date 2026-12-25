@@ -382,7 +382,7 @@ def dress(f):
     B = f.top(lambda a: 1.040-.020*np.cos(D2(a)), lambda a: 1.245+.045*np.exp(-((np.abs((A(a)+180) % 360-180)-52)/30)**2)+.03*ss(110, 170, np.abs((A(a)+180) % 360-180)), [(1.0, .010), (1.09, .0065), (1.25, .010), (1.33, .009)], a0=[(1.03, 9), (1.25, 12)], a1=[(1.03, 351), (1.25, 348)], slot='main', lip='btlr', belt=8, nu=44); [B.band(e, .009) for e in 'btlr']; f.both(lambda: f.strap(path2(f, [(52, 1.285), (50, 1.34), (62, 1.388), (116, 1.396), (136, 1.35), (140, 1.27)], .004), .024, .003, n=18, slot='main', layer='cloth', tone=.95))
     for i in range(5): v = 1.065+.038*i; [f.strap(lambda t: f.U(-11+22*t, 0*t+v+.012*(2*t-1)*sg, .003), .005, .002, n=4, slot='trim', layer='cloth') for sg in (1, -1)]
     AP = f.panel(1.055, .36, .210, .300, 0, .006, nv=10, nu=10, slot='sub', wave=.006, m=8, amt=.9); AP.band('b', .020, pat=2, pslot='sub', slot='trim'); AP.band('l', .006, slot='sub', tone=.9); AP.band('r', .006, slot='sub', tone=.9); f.sash(1.052, .034, .005, slot='sub', tone=.97, amt=.6); p, n = f.U(A([180.]), A([1.052]), .010); f.bow(p[0], n[0], L=.085, w=.060, slot='sub', tails=.26, tw=.040, droop=.35)
-    q = f.panel(.80, .69, .085, .075, 24, .012, nv=4, nu=4, slot='sub', wave=0, amt=.2, tone=.95); q.band('t', .010, slot='trim')
+    q = f.panel(.750, .645, .080, .072, 22, .009, nv=4, nu=4, slot='sub', wave=0, amt=.2, tone=.95); q.band('t', .010, slot='trim')
 
 @wear('elder', pal('#6d6a5a', '#c9bb9c', '#8a5a3c', '#5a4636'), 'AB')
 def elder(f):
@@ -443,8 +443,9 @@ def scholar(f):
     q, n = f.U(A([-52.]), A([.930]), .020); n = unit(n[0]*A((1, 0, 1))); o, x, y, z = f.frame(q[0], n); R = np.stack([x, y, z], 1); w = f.hang(q[0]-y*.050, 1.02*f.h); v, t = rbox(q[0], (.036, .050, .0135), .004, R, 1); f.add(v, t, norms(v, t, same(v)), slot='main', layer='leather', tone=.40, gloss=.2, w=w); v, t = rbox(q[0]+x*.003, (.0345, .047, .0110), .002, R, 1); f.add(v+x*.002, t, norms(v, t, same(v)), slot='raw', layer='paper', tone=(.88, .82, .68), w=w); f.strap(lambda t: (q[0]+z*.0138+y*(.05-.10*t[:, None])+x*(-.012), np.repeat(z[None], len(t), 0)), .010, .002, 0., n=3, weight=w); f.strap(path2(f, [(-46, 1.045), (-50, 1.00), (-52, .978)], .008), .012, .003, n=5)
     for i, (a, dy) in enumerate(((50, 0), (62, .012))): q, n = f.U(A([a]), A([.965+dy]), .020); d = unit(A((.12 if i else -.05, 1, .05))); w = f.hang(q[0]-d*.085, 1.02*f.h); v, t, _ = lathe([(0, -.085), (.014, -.085), (.015, -.080), (.015, .080), (.014, .085), (0, .085)], 10, q[0], d); f.add(v, orient(v, t, unit(v-q[0])), None, ang=40, slot='raw', layer='paper', tone=(.90, .84, .70), w=w); v, t, _ = lathe([(.0155, -.010), (.0168, -.008), (.0168, .008), (.0155, .010)], 10, q[0], d); f.add(v, orient(v, t, unit(v-q[0])), None, slot='trim', layer='cloth', w=w)
 
+LONG = 'mage priest archmage sage laurel dress elder merchant king scholar'.split()          # すそがひざより下まである服
 def bake(name, kind):
-    fn, p, _ = OUT[name]; f = Fit(kind); fn(f); m = f.pack(p); m['skel'] = kind; f.out = m; return m, f
+    fn, p, _ = OUT[name]; f = Fit(kind); f.long = name in LONG; f.meta.update({'long': 1} if f.long else {}); fn(f); m = f.pack(p); m['skel'] = kind; f.out = m; return m, f
 if __name__ == '__main__':
     sel = sys.argv[1:]; todo = [(n, k) for n in OUT for k in OUT[n][2] if not sel or f'{n}_{k}' in sel or n in sel]
     for n, k in todo: t = time.time(); m, f = bake(n, k); print(f'{n}_{k}', '点', len(m['v']), '面', len(m['f']), write_bin(os.path.join(ROOT, f'wear_{n}_{k}.bin'), {f'wear_{n}_{k}': m}, {})//1024, 'KB しわの絵', m['fold'] and (m['fold'][1], m['fold'][2], len(m['fold'][0])//1024), round(time.time()-t, 1), 's', flush=True)

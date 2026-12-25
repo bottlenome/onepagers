@@ -427,7 +427,7 @@ class Fit(Form):
                 if p.get(key) is not None: p[key] = p[key][u]
             p['W'] = (b[u], w[u])
         L[:] = [p for p in L if len(p['f'])]; s.culled = (n0, sum(len(p['f']) for p in L)); print('  かくれ面', s.culled) if os.environ.get('SHOWCULL') else None; return s
-    def sink(s):          # 重ね着の揺れる布に、奥行きの段の印をつける(tan の z: 1枚 -.25、2枚から -.5。裏地は -.7 から 1枚ごとに -.1)。描く時にその分だけ奥へ下げ、脚を上げても、下の布が上の布から透けて出ないようにする。数えるのは外側に重なる布の枚数。裏地は中から見るので、枚数の分だけ逆に手前へ
+    def sink(s):          # 重ね着の揺れる布に、奥行きの段の印をつける(tan の z: 1枚 -.25、2枚から -.5。裏地は -.7 から 1枚ごとに -.1)。描く時にその分だけ奥へ下げ、脚を上げても、下の布が上の布から透けて出ないようにする。数えるのは外側に重なる布の枚数(葉や花びらは布のしわに沿わないので、布の上なら 1.3枚、葉どうしなら 0.7枚と数える)。裏地は中から見るので、枚数の分だけ逆に手前へ
         lo, hi = IX['skF1'], IX['cpR3']; C = []; T = []; b = np.random.default_rng(1).dirichlet((.8, .8, .8), 40); fat = lambda m, f: f(f(m, size=(5, 1), mode='nearest'), size=(1, 7), mode='wrap')
         for k, p in enumerate(s.P.L):
             if p.get('lin') and not p.get('anc') and not (p['tan'][:, 2] > .75).any(): p['tan'][:, 2] = -.7
@@ -436,9 +436,9 @@ class Fit(Form):
             if on.mean() < .3: continue
             T.append((k, p, on))
             if p.get('lin') or p['tag'] not in ('skirt', 'blade'): continue
-            a, v, r = s._rad(np.einsum('kc,fcx->fkx', b, p['v'][p['f']]).reshape(-1, 3)); c = (np.clip(np.round(v/.01).astype(int), 0, 151), np.round((a+180)/3).astype(int) % 120); hi_ = np.zeros((152, 120)); np.maximum.at(hi_, c, r); C.append((k, fat(hi_, maximum_filter)))
+            a, v, r = s._rad(np.einsum('kc,fcx->fkx', b, p['v'][p['f']]).reshape(-1, 3)); c = (np.clip(np.round(v/.01).astype(int), 0, 151), np.round((a+180)/3).astype(int) % 120); hi_ = np.zeros((152, 120)); np.maximum.at(hi_, c, r); C.append((k, fat(hi_, maximum_filter), p['tag'] == 'blade'))
         for k, p, on in T:
-            a, v, r = s._rad(p['v']); c = (np.clip(np.round(v/.01).astype(int), 0, 151), np.round((a+180)/3).astype(int) % 120); n = sum((h[c] > r-.001)*1. for j, h in C if j > k)+0*r; q = on & (n > 0); m = np.minimum(n[q], 2); p['tan'][q, 2] = -.7-.1*m if p.get('lin') else -.25*m
+            a, v, r = s._rad(p['v']); c = (np.clip(np.round(v/.01).astype(int), 0, 151), np.round((a+180)/3).astype(int) % 120); n = sum((h[c] > r-.001)*(1. if not lf else .667 if p['tag'] == 'blade' else 1.333) for j, h, lf in C if j > k)+0*r; q = on & (n > 0); m = np.minimum(n[q], 2); p['tan'][q, 2] = -.7-.1*m if p.get('lin') else -.25*m
     def pack(s, pal=None, **k):
         s.sink(); os.environ.get('NOCULL') or s.cull(); L = s.P.L; g = 2; fold = None
         if s.tiles:

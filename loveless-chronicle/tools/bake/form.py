@@ -106,8 +106,9 @@ class Form:
         h = s.h; W = np.zeros((len(p), NB)); y = p[:, 1]/h; L = ss(-.012, .012, p[:, 0]); hp = ss(.845, .965, y-.10*np.clip((np.abs(p[:, 0])-.09), -.05, .05)); kn = ss(.51+.052, .51-.052, y); fy = s.J['footL'][1]/h; ft = ss(fy+.030, fy-.022, y); tz = s.J['toeL'][2]; toe = ft*ss(tz-.018, tz+.022, p[:, 2])*ss(.10, .07, y); c1 = ss(.995, 1.115, y); W[:, IX['hips']] = hp*(1-c1); W[:, IX['spine']] = hp*c1; r = 1-hp
         for k, sd in ((L, 'L'), (1-L, 'R')): W[:, IX['leg'+sd]] = r*(1-kn)*k; W[:, IX['shin'+sd]] = r*kn*(1-ft)*k; W[:, IX['foot'+sd]] = r*kn*(ft-toe)*k; W[:, IX['toe'+sd]] = r*kn*toe*k
         return top4_(W)
+    long = False                          # 長いすその服: 揺れる骨の二つ目を、ももの途中でなく、ひざに置く(座ると、ひざで折れて下へ垂れる)
     def wk(s, p, k=1.):                   # すそ(揺れる骨)
-        W = np.zeros((len(p), NB)); h = s.h; a = np.arctan2(p[:, 0], p[:, 2]); t = np.clip((.985*h-p[:, 1])/(.55*h), 0, 1)*k; cs, sn = np.cos(a), np.sin(a); w = dict(F=np.maximum(cs, 0)**2, B=np.maximum(-cs, 0)**2, L=np.maximum(sn, 0)**2, R=np.maximum(-sn, 0)**2); up, lo = ss(0, .42, t), np.clip((t-.42)/.45, 0, 1)
+        W = np.zeros((len(p), NB)); h = s.h; a = np.arctan2(p[:, 0], p[:, 2]); t = np.clip((.985*h-p[:, 1])/(.55*h), 0, 1)*k; cs, sn = np.cos(a), np.sin(a); w = dict(F=np.maximum(cs, 0)**2, B=np.maximum(-cs, 0)**2, L=np.maximum(sn, 0)**2, R=np.maximum(-sn, 0)**2); up, lo = ss(0, .42, t), ss(.600, .425, p[:, 1]/h) if s.long else np.clip((t-.42)/.45, 0, 1)
         for q in w: W[:, IX['sk'+q+'1']] = w[q]*up*(1-lo); W[:, IX['sk'+q+'2']] = w[q]*up*lo
         y = p[:, 1]/h; c1, c2 = ss(.995, 1.115, y), ss(1.125, 1.255, y); r = 1-W.sum(1); W[:, IX['chest']] = r*c2; W[:, IX['spine']] = r*c1*(1-c2); W[:, IX['hips']] = r*(1-c1); return top4_(W)
     def wc(s, p, u=None, t=None):             # 外套: u=-1(右)〜1(左) t=0(肩)〜1(すそ)
