@@ -20,7 +20,7 @@ export class Hero extends Actor {
   // ---- 補正 ----
   get slip() { return Math.min(.25, this.st.spd * .0019); }   // 見かわし: 素早いほど、当たるはずの一撃がそれる
   get strat() { return STRATS[this.stance].id; }
-  outMul(h) { let m = 1; const s = this.strat; if (s === 'fury' && PHYS.has(h.type)) m *= 1.3; if (s === 'calm' && (h.type === 'magical' || h.type === 'hybrid')) m *= 1.3; if (this.has('atkup') && PHYS.has(h.type) && h.src !== 'dot') { m *= 2; if (h.src === 'skill' || h.src === 'ult') this.fx.atkup.t = Math.min(this.fx.atkup.t, .5); else if (!this.fx.atkup.used) { this.fx.atkup.used = 1; this.fx.atkup.t = Math.min(this.fx.atkup.t, .3); } } if (this.has('matkup') && h.type === 'magical') { m *= 2; this.fx.matkup.t = Math.min(this.fx.matkup.t, h.src === 'skill' ? 1.6 : .3); } return m * (this.g.cheat?.dmg || 1); }
+  outMul(h) { let m = 1; const s = this.strat; if (this.p.job === 'hero' && this.hp < this.maxHp * .5) m *= 1.25; if (s === 'fury' && PHYS.has(h.type)) m *= 1.3; if (s === 'calm' && (h.type === 'magical' || h.type === 'hybrid')) m *= 1.3; if (this.has('atkup') && PHYS.has(h.type) && h.src !== 'dot') { m *= 2; if (h.src === 'skill' || h.src === 'ult') this.fx.atkup.t = Math.min(this.fx.atkup.t, .5); else if (!this.fx.atkup.used) { this.fx.atkup.used = 1; this.fx.atkup.t = Math.min(this.fx.atkup.t, .3); } } if (this.has('matkup') && h.type === 'magical') { m *= 2; this.fx.matkup.t = Math.min(this.fx.matkup.t, h.src === 'skill' ? 1.6 : .3); } return m * (this.g.cheat?.dmg || 1); }
   inMul() { let m = 1; const s = this.strat; if (s === 'fury') m *= 1.15; if (s === 'calm') m *= .7; if (this.p.job === 'warrior') m *= .9; if (this.move?.safe2) m *= .5; return m * (this.g.cheat?.def ?? 1); }
   // ---- 見切り ----
   evade(a, h) {
@@ -55,7 +55,7 @@ export class Hero extends Actor {
     else def.hit = (w, first) => { if (first && heavy) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), x = this.pos.x + s * 1.6, z = this.pos.z + c * 1.6; if (k === 'sword') { g.fxs.dust(x, this.pos.y, z, 6, 1.6); g.fxs.wave(x, this.pos.y, z, 2.2, { col: COL.gold, a: .6 }); } } if (first) this.resWave(H); for (const e of this.inArc(reach, arc / 57.3, g.foes)) if (!def.hits.has(e)) { def.hits.add(e); strike(g, this, e, { ...H, at: this.contact(e) }); } };
     if (!this.start(def)) return; g.stat('swing'); return true;
   }
-  elemOf() { return { archmage: 'fire', priest: 'light', sage: 'light', paladin: 'light', rune_knight: 'rune' }[this.p.job] || 'arcane'; }
+  elemOf() { return { archmage: 'fire', priest: 'light', sage: 'light', paladin: 'light', hero: 'light', rune_knight: 'rune' }[this.p.job] || 'arcane'; }
   contact(e) { this.body.point('tip', V); const c = e.center(W); c.lerp(V, .35); return c.clone(); }
   resWave(H) { if (this.resOn > 0 && this.resInfo?.type === 'fury') shoot(this.g, this, { yaw: this.yaw, pitch: 0, h: { ...H, pow: .75, src: 'res', heavy: 0, kb: 2 }, kind: 'wave', speed: 20, pierce: 1, size: 1.8, r: 1.1, col: 'verm', life: .7, y: this.pos.y + 1 }); }
   plunge() { if (this.move || this.vy > 5) return; const g = this.g; this.vy = -17; this.start({ act: 'over', speed: 1.4, noMv: 1 }); this.landed = () => { this.landed = null; const x = this.pos.x + Math.sin(this.yaw), z = this.pos.z + Math.cos(this.yaw); g.fxs.wave(x, this.pos.y, z, 3.4, { col: COL.gold }); g.fxs.dust(x, this.pos.y, z, 12, 2); g.fxs.quake(.25); g.sfx('hit_heavy', this.pos); area(g, this, 'hero', x, z, this.pos.y, 3.2, { pow: 1.6, type: this.wsub === 'staff' ? 'magical' : 'physical', src: 'atk', heavy: 1, brk: 1.4 }); }; }

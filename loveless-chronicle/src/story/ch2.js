@@ -2,6 +2,14 @@
 import { folk } from '../data/cast.js';
 import { COL, F } from '../gfx/fx.js';
 export const ch2 = {
+  // 無職のまま、闘技場を無敗で勝ちぬいた時。隠し職業「勇者」の頁がひらく
+  async brave(S, T) {
+    const g = S.g, L = g.allies.some(a => a.key === 'lila'); S.party(['porttown', 'arena_c']); S.music('warm'); S.over('hero', 'gaspa'); await S.lines([['gaspa', '…六つだ。', 'serious'], ['gaspa', '職の名もねえやつが、六つ続けて、立ってやがった。', 'neutral'], ['gaspa', '客席を見な。だれも、座っちゃいねえ。', 'smile']]);
+    if (L) { S.over('hero', 'lila'); await S.lines([['lila', 'みんな、訊いてるよ。あの人は、なんていう職なの、って。', 'joy']]); } S.close('gaspa', { yaw: .35 }); await S.lines([['gaspa', '百年前にも、いたそうだ。職の名じゃ呼べねえやつらが。', 'neutral'], ['gaspa', 'しかたねえから、客のほうで、呼び名をつけた。', 'smile']]);
+    await S.fade(1, .4); S.party(['porttown', 'arena_mid']); const o = S.at(['porttown', 'arena_mid']);          // 総立ちの客席(段の高さは闘技場の形に合わせる)
+    await Promise.all(Array.from({ length: 14 }, async (_, i) => { const a = -.34 - i * .083 - (i % 3) * .02, j = i * 2 % 3, r = 10.9 + j * 1.1, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, yaw = Math.atan2(o.x - x, o.z - z); await S.bring('st' + i, [x, z], { spec: folk(911 + i * 13), act: i % 4 ? 'cheer' : 'wave', yaw }); const n = S.actor('st' + i); n.place(x, z, yaw, o.y + .95 + j * .5); n.update = dt => { if (!n.body.a) n.body.act(i % 4 ? 'cheer' : 'wave'); n.body.update(dt, { vx: 0, vz: 0 }); }; }));          // 段は歩ける床ではないので、足もとの計算をせずに立たせる
+    S.act('hero', 'victory'); S.wide('hero', { dist: 5.2, h: .9, yaw: g.hero.yaw + .45, orbit: .04 }); await S.fade(0, .6); g.fxs.levelup(g.hero.pos.x, g.hero.pos.y, g.hero.pos.z); S.sfx('buff', 'hero'); await S.wait(1.2); await S.tell('転職場の、読めなかった頁に、字が浮かんだ。/「勇者」'); T.title('名もなき覇者'); if (L) { S.act('hero', null); S.act('lila', 'write'); S.close('lila', { yaw: .3 }); await S.say('lila', '書いておくね。今日のこと、ぜんぶ。', { face: 'soft' }); S.act('lila', null); }
+  },
   // 街道の襲撃。作戦の使い分けを覚える
   async camp(S, T) {
     const g = S.g; S.party(['camp', 'fire', -2.5, -7.6], { yaw: 1.87 }); S.music('sad'); S.wide(['camp', 'fire'], { dist: 17, h: 5, yaw: 1.2, orbit: .05 }); S.sfx('quake'); await S.wait(1.4); await S.bring('caravan', ['camp', 'wagon1', 1.6, 1.6], { act: 'cover' }); await S.lines([['caravan', '荷は渡す! だから馬だけは!', 'pain'], ['lila', 'たいへん。囲まれてる。', 'surprise']]);

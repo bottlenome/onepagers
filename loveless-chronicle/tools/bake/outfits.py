@@ -237,6 +237,20 @@ def leafs(f, a, v, n, L, w, slot='main', dn=1.0, out=.35, l=.004, tone=(1., .9),
 
 def petals(f, y0, y1, n, dep, r, amp=.020, off=0., slot='main', tone=1., l=.004, w=None, m=9, dye=None, in_tone=.8, nv=8, gap=.008, **k):       # 花びらのように分かれたすそ: 一枚ごとに丸くふくらむ
     x = lambda a: ((A(a)-off)/360*n+.5) % 1*2-1; yf = fcall(y1); S = f.skirt(y0, lambda a: yf(a)+dep*(np.abs(x(a))**2.4), r, l0=l, wv=lambda a: .9-1.55*np.abs(x(a))**2.0, amp=amp, slot=slot, inner=slot, in_tone=in_tone, nu=n*m, nv=nv, tone=tone, w=w, gap=gap, dye=dye, ink=lambda K: [(K.line([(off+(i+.5)*360/n, .02), (off+(i+.5)*360/n, 1.0)], .0045, -.0040), K.line([(off+i*360/n, .05), (off+i*360/n, .80)], .0030, .0016), [K.st(off+i*360/n+sg*3, .20, off+i*360/n+sg*150/n, .86, .0055, .0014, 0, tip=.6) for sg in (1, -1)]) for i in range(n)], **k); return S
+@wear('brave', pal('#f3ead9', '#c2452e', '#e2b659', '#4b3a35', '#d3d8e3', '#ffe0a0'))
+def brave(f):
+    """勇者。紙の白の長い上着に、朱の外套。左肩と前腕だけ、銀の板金"""
+    f.skin(neck=(.45, 1), hands=False); pants(f, .46, 'leather', .80); f.top(.98, 1.445, [(1., .004), (1.4, .004)], slot='leather', tone=.78, lip='t', under=42); f.both(f.sleeve, .30, .80, ((.30, .002), (.55, .005), (.80, .003)), slot='leather', tone=.78, lip='')
+    K = f.skirt(1.045, hem(.70, .60, .50), (.205, .225, .250), l0=.004, n=9, amp=.022, a0=[(0, 14), (.4, 26), (1, 44)], a1=[(0, 346), (.4, 334), (1, 316)], in_slot='sub', in_tone=1., nu=52, nv=12, m=22); K.band('b', .034, pat=6, pslot='trim', slot='sub'); K.band('b', .008); K.band('l', .012); K.band('r', .012)
+    T = f.top(lambda a: 1.035+.010*np.cos(D2(a)), neckv(1.24, 1.430, 44, 1.3), [(1.0, .012), (1.09, .008), (1.25, .011), (1.42, .010)], a0=[(1.03, 12), (1.2, 9), (1.3, 9)], a1=[(1.03, 348), (1.2, 351), (1.3, 351)], lip='btlr', belt=10, inner='sub', in_tone=1., th=.004); T.band('t', .015, pat=2); T.band('l', .015, pat=2); T.band('r', .015, pat=2)
+    f.both(lambda: f.sleeve(-.075, .52, eas((.10, .012), (.35, .016), (.52, .022)), nv=11, nu=20, inner='sub', in_tone=1., lip='b', amt=.9).band('b', .026, slot='sub').band('b', .007))
+    f.sash(1.052, .058, .003, slot='sub', tone=.96); f.belt(1.050, .026, .004, size=1.1); f.tail(62, 1.030, .050, .072, .34, slot='sub', back=.02, out=.02); f.pouch(-72, .990, .95)
+    P = [(48, 1.438), (24, 1.34), (-14, 1.20), (-60, 1.10), (-120, 1.085), (-182, 1.18), (-222, 1.33), (-246, 1.44)]; f.strap(lambda t: f.U(np.interp(t, np.linspace(0, 1, 8), [q[0] for q in P]), np.interp(t, np.linspace(0, 1, 8), [q[1] for q in P]), .001), .026, .004, 0., n=44, pat=1)
+    C = f.cape(.17, 108, 1.412, .012, w1=.40, n=8, slot='sub', in_slot='main', in_tone=.72, amp=.028); C.band('b', .038, pat=6, pslot='sub', slot='trim'); C.band('l', .011); C.band('r', .011)
+    f.scarf(.070, .024, 1.415, 'sub', turns=1, tone=1.05); p, n = f.U(A([0.]), A([1.352]), .012); f.gem(p[0], n[0], .016, .020, .010, em=.3)
+    f.onside(1, f.pauldron, .098, 3, r=.074, bulge=.014); f.both(gauntlet, f); f.both(f.boot, .50, cuff=.050, strap=((.18, .018), (.27, .018)), trim='trim', sslot='leather', tone=.92)
+    f.both(lambda: f.rimplate(f.legS(0, .530, .013), [(-.038, .034), (0, .060), (.038, .034), (.042, 0), (.028, -.036), (0, -.056), (-.028, -.036), (-.042, 0)], rim=.005, slot='metal', w=f.wl, dome=.010))
+
 @wear('lila', pal('#f7f2ea', '#b49ade', '#dcc08a', '#8d78b8', '#e3d3a4', '#e6d2ff'), 'B')
 def lila(f):
     """破れた頁を重ねた白い服。すそは藤色のインクに染まり、背に大きな結び布"""
@@ -363,7 +377,7 @@ def elf(f):
 # ================= 町の人 =================
 def shirt(f, slot='sub', t1=.95, l=.006, cuff=True, tone=1., puff=0., fr=48, band=None): f.top(1.0, 1.425, l, slot=slot, lip='t', under=fr, belt=12, tone=tone); S = lambda: (lambda q: q.band('b', .022, slot=band or slot, tone=tone*.95) if cuff else q)(f.sleeve(.56, t1, ((.56, .001), (.70, .006), (t1-.05, .009), (t1, .006)), nv=8, nu=18, slot=slot, lip='b', tone=tone)); f.both(S)          # 上着の下に着る: 見えるのは袖口だけ
 
-@wear('villager', pal('#7d6a4a', '#ece0c8', '#b0643c', '#5a4230'), 'A')
+@wear('villager', pal('#7d6a4a', '#ece0c8', '#b0643c', '#5a4230'), 'AB')
 def villager(f):
     """麻のシャツに袖なしの上着。袖をまくり、首に布を巻く"""
     f.skin(neck=(.35, 1), arm=(.55, 1.0)); pants(f, .29, 'leather', 1.05, e=.010, stack=.5); boots(f, .36, slot='leather', tone=.72, cuff=.024, trim=None)

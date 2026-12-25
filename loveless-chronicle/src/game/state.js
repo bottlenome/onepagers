@@ -10,7 +10,7 @@ export function save(S, slot = 0) { S.at = Date.now(); return store.set(`${KEY}-
 export function load(slot = 0) { try { const s = JSON.parse(store.get(`${KEY}-${slot}`)); if (!s || !s.p || !s.p.eq) return null; return migrate(s); } catch { return null; } }
 export const erase = (slot = 0) => store.del(`${KEY}-${slot}`);
 export const slots = () => [0, 1, 2].map(load);
-function migrate(s) { const n = newState(s.p.name, 'warrior', s.p.look); for (const k in n) if (s[k] === undefined) s[k] = n[k]; for (const k in n.stats) s.stats[k] ??= 0; for (const k in n.p) if (s.p[k] === undefined) s.p[k] = n.p[k]; s.v = VERSION; return s; }
+function migrate(s) { const n = newState(s.p.name, 'warrior', s.p.look); for (const k in n) if (s[k] === undefined) s[k] = n[k]; for (const k in n.stats) s.stats[k] ??= 0; for (const k in n.p) if (s.p[k] === undefined) s.p[k] = n.p[k]; delete s.p.kept; s.v = VERSION; return s; }
 export const DEF_SET = { quality: 'auto', bgm: .7, se: .8, amb: .6, sens: 1, invert: false, shake: true, num: true, text: 1, auto: true, blood: true, font: 1 };
 export function settings() { try { return { ...DEF_SET, ...JSON.parse(store.get(SET) || '{}') }; } catch { return { ...DEF_SET }; } }
 export const saveSettings = o => store.set(SET, JSON.stringify(o));

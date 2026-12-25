@@ -29,9 +29,12 @@ export function withEquip(p, e, slot) { const q = { ...p, eq: { ...p.eq, [slot |
 export function diffRows(a, b, o = {}) { return h('div.diff', STATS.filter(k => o.all || a[k] !== b[k] || a[k]).map(k => { const d = b[k] - a[k]; return h('div' + (d > 0 ? '.up' : d < 0 ? '.dn' : ''), h('span', STAT_NAME[k]), h('i', num(a[k])), d ? [h('em', '→'), h('b', num(b[k])), h('u', (d > 0 ? '+' : '−') + num(Math.abs(d)))] : h('b.eqv', '')); })); }
 export const equipTags = e => { const b = EQUIPS[e.id], rt = b.res ? RES_OF[b.sub] : null; return h('div.tags', h('span', SUB_NAME[b.sub]), b.dur ? h('span' + (e.max && e.dur <= 5 ? '.warn' : ''), `耐久 ${e.dur ?? b.dur}/${e.max ?? b.dur}`) : null, rt ? h('span.res', { style: { '--c': (RES[rt].strat && STRATS.find(s => s.id === RES[rt].strat).color) || '#9a6d1f' } }, `共鳴 ${RES[rt].name} ${Math.round((b.res + (e.enh || 0) * .02) * 100)}%`) : null); };
 // 武具が、育つときに変えるもの。数字ではなく、ことばで
-export const growLine = id => { const L = R.growOf(id); return L.length ? h('p.grow', ic('pen'), h('span', '身につけて育つと、', L.map(([k, n], i) => [i ? '、' : '', h('b', STAT_NAME[k]), n > 1 ? 'がよくのびる' : 'がのびる']))) : null; };
-// 職と武具で決まる、のびの札。◎○△
-export const growMarks = (p, job) => { const G = R.growth(p, job); return h('div.gms', STATS.filter(k => k !== 'mp').map(k => h('div.gm.g' + G[k].n + (G[k].gear ? '.ge' : ''), h('span', STAT_NAME[k]), h('b', '－△○◎'[G[k].n])))); };
+export const growLine = id => { const L = R.growOf(id), up = L.filter(x => x[1] > 0), dn = L.filter(x => x[1] < 0); return L.length ? h('p.grow', ic('pen'), h('span', '身につけて育つと、', up.map(([k, n], i) => [i ? '、' : '', h('b', STAT_NAME[k]), n > 1 ? 'がよくのびる' : 'がのびる']), dn.map(([k]) => [up.length ? '。' : '', h('b.dn', STAT_NAME[k]), 'はのびにくい']))) : null; };
+// 枠に入れた技が、育つときに傾けるもの
+export const leanLine = id => { const l = R.leanOf(id); return l ? h('p.grow', ic('pen'), h('span', '枠に入れて育つと、', h('b', STAT_NAME[l[0]]), l[1] > 1 ? 'がのびる' : 'が少しのびる')) : null; };
+// 職・武具・技で決まる、のびの札。◎○△。▲▼は、武具と技の助けと邪魔
+export const growMarks = (p, job) => { const G = R.growth(p, job); return h('div.gms', STATS.filter(k => k !== 'mp').map(k => h('div.gm.g' + G[k].n + (G[k].gear > 0 ? '.ge' : G[k].gear < 0 ? '.gd' : ''), h('span', STAT_NAME[k]), h('b', '－△○◎'[G[k].n]), h('i', G[k].gear > 0 ? '▲' : G[k].gear < 0 ? '▼' : '')))); };
+export const growNote = () => h('p.gnote', '▲ 武具と技が助けている　▼ 邪魔している');
 export const skillLine = id => { const s = SKILLS[id]; return h('div.skl', h('span.skl-i', ic(id)), h('div', h('b', s.name), h('small', s.desc))); };
 export function equipCard(ui, p, e, o = {}) {
   const b = EQUIPS[e.id], cur = p.eq[b.slot], same = cur === e, sk = [SKILL_OF[b.sub], e.skill].filter(Boolean); return h('div.card_', h('div.card-h', h('span.card-i', ic(b.sub)), h('div', h('b', R.nameOf(e)), equipTags({ ...R.newEquip(e.id), ...e }))), same ? h('p.mut', 'いま身につけている') : h('div', h('p.mut', cur ? `いま: ${R.nameOf(cur)}` : 'いま: なにも持っていない'), diffRows(R.stats(p), withEquip(p, e))), growLine(e.id), o.noskill ? null : sk.map(skillLine));

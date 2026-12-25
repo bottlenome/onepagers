@@ -6,6 +6,8 @@ export const MAX_LV = 30, MAX_ENH = 10, CARRY = .5, CARRY_MEMORY = .55, BAG_MAX 
 export const ENH_RATE = [.90, .80, .70, .55, .40, .30, .20, .15, .10, .05];
 // 武具で、のびがどれだけ変わるか。原作の値のままだと4周育てても5%しか変わらず、選ぶ意味がなかったので4倍にする
 export const GEAR_GROW = 4;
+// 武具は、何かをのばすかわりに、何かをのびにくくする(上がる分の合計に対する割合)。HP は値が大きいので、ほかの 2.4 倍で数える
+export const GEAR_DOWN = .6, HP_UNIT = 2.4, DOWN_OF = { sword: 'mdef', dagger: 'def', staff: 'atk', bow: 'hp', heavy: 'spd', light: 'mdef', robe: 'def', power: 'matk', guard_acc: 'spd', magic_acc: 'atk', speed: 'hp', hp_acc: 'spd' };
 export const STRATS = [
   { id: 'fury', name: '猛攻', color: '#d8563f', desc: '物理のダメージ+30%。守りは手薄になり、受けるダメージ+15%。' },
   { id: 'even', name: '標準', color: '#5f8a72', desc: 'MPの戻りが2倍。仲間が早めに癒してくれる。' },
@@ -31,6 +33,8 @@ export const JOBS = {
   paladin: { name: '聖騎士', type: 'advanced', weapon: 'sword', desc: '攻守回復のオールラウンダー。', base: st(5, 2, 2, 2, 1, 2, 0), rate: st(.80, .60, .50, .55, .35, .55, .25), skills: [[3, 'holy_light'], [8, 'divine_shield'], [15, 'judgment'], [25, 'sacred_blade']] },
   ninja: { name: '忍者', type: 'advanced', weapon: 'dagger', desc: '圧倒的な速さと一撃必殺の暗殺者。', base: st(4, 1, 3, 1, 0, 1, 4), rate: st(.55, .35, .70, .25, .15, .25, .90), skills: [[3, 'shadow_strike'], [8, 'smoke_bomb'], [15, 'twin_strike'], [25, 'fatal_blow']] },
   sage: { name: '賢者', type: 'advanced', weapon: 'staff', desc: '攻撃魔法と回復魔法を両立する知者。', base: st(3, 3, 0, 1, 2, 2, 1), rate: st(.50, .75, .10, .30, .75, .70, .30), skills: [[3, 'heal'], [8, 'fire'], [15, 'ice'], [25, 'holy']] },
+  jobless: { name: '無職', type: 'none', weapon: 'fist', desc: 'どの職の名も刻まない。のびは、どの職より小さい。武具と技だけが、育ち方を決める。', passive: ['手が覚えている', '前の職で覚えた技を、そのまま使える。次の職には残らない'], base: st(4, 1, 1, 1, 1, 1, 1), rate: st(.50, .20, .20, .20, .20, .20, .20) },
+  hero: { name: '勇者', type: 'hidden', weapon: 'sword', desc: 'だれの名も借りずに、勝ちぬいた人の職。すべての力が、よくのびる。', passive: ['あきらめない', 'HPが半分を切ると、与えるダメージが25%ふえる'], base: st(5, 2, 2, 2, 2, 2, 1), rate: st(.80, .60, .80, .70, .70, .70, .60), skills: [[3, 'dawn_slash'], [8, 'rally'], [15, 'four_hands'], [25, 'last_line']] },
   rune_knight: { name: 'ルーンナイト', type: 'advanced', weapon: 'sword', desc: '符術と剣術を組み合わせた魔法剣士。', base: st(5, 2, 3, 1, 0, 3, 0), rate: st(.75, .40, .60, .30, .15, .65, .20), skills: [[3, 'rune_slash'], [8, 'rune_ward'], [15, 'rune_strike'], [25, 'rune_burst']] },
 };
 export const BASIC = ['warrior', 'mage', 'priest', 'thief'], ADVANCED = ['knight', 'archmage', 'paladin', 'ninja', 'sage', 'rune_knight'], ADV_LV = 15;
@@ -47,7 +51,7 @@ for (const [id, name, slot, sub, price, dur, s, g, res] of [
   ['power_ring', '力の指輪', 'accessory', 'power', 200, 0, { atk: 5 }, { atk: .05 }, 0], ['guard_ring', '守りの指輪', 'accessory', 'guard_acc', 200, 0, { def: 5 }, { def: .05 }, 0], ['magic_amulet', '魔力の首飾り', 'accessory', 'magic_acc', 200, 0, { matk: 5 }, { matk: .05 }, 0], ['swift_boots', '疾風のブーツ', 'accessory', 'speed', 200, 0, { spd: 5 }, { spd: .05 }, 0], ['hp_ring', '命の指輪', 'accessory', 'hp_acc', 300, 0, { hp: 30 }, { hp: .05 }, 0], ['dragon_amulet', '竜の首飾り', 'accessory', 'dragon', 0, 0, { atk: 3, def: 3, matk: 3, mdef: 3, spd: 3 }, { atk: .05, def: .05, matk: .05, mdef: .05, spd: .05 }, 0], ['pressed_flower', '押し花の栞', 'accessory', 'hp_acc', 0, 0, { hp: 15, mdef: 3 }, { hp: .05, mdef: .03 }, 0],
   ['cursed_sword', '呪われた剣', 'weapon', 'sword', 0, 80, { atk: 35, matk: 10 }, { atk: .10, matk: .05 }, .20], ['cursed_armor', '呪われた鎧', 'armor', 'heavy', 0, 0, { def: 22, mdef: 18 }, { def: .10, mdef: .08 }, .18], ['phantom_blade', '幻影の刃', 'weapon', 'dagger', 0, 60, { atk: 30, spd: 10, matk: 10 }, { atk: .10, spd: .10 }, .20], ['phantom_armor', '幻影の鎧', 'armor', 'light', 0, 0, { def: 20, mdef: 20, spd: 8 }, { def: .08, mdef: .08, spd: .05 }, .18],
   ['oathblade', '四人の剣', 'weapon', 'sword', 0, 0, { atk: 66, matk: 24, spd: 6 }, { atk: .18, matk: .10, spd: .08 }, .30],
-]) EQUIPS[id] = { id, name, slot, sub, price, dur, s, g: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, +(v * GEAR_GROW).toFixed(2)])), res };
+]) { const G = Object.fromEntries(Object.entries(g).map(([k, v]) => [k, +(v * GEAR_GROW).toFixed(2)])), d = DOWN_OF[sub], sum = Object.values(G).reduce((a, b) => a + b, 0); if (d && sum && !G[d]) G[d] = -+(sum * GEAR_DOWN * (d === 'hp' ? HP_UNIT : 1)).toFixed(2); if (G.hp > 0) G.hp = +(G.hp * HP_UNIT).toFixed(2); EQUIPS[id] = { id, name, slot, sub, price, dur, s, g: G, res }; }
 export const SLOT_NAME = { weapon: '武器', armor: '防具', accessory: '飾り' };
 export const SUB_NAME = { sword: '剣', dagger: '短剣', staff: '杖', bow: '弓', heavy: '重装', light: '軽装', robe: 'ローブ', power: '指輪', guard_acc: '指輪', magic_acc: '首飾り', speed: '靴', hp_acc: '飾り', dragon: '首飾り' };
 
@@ -76,7 +80,8 @@ export const SMITH = [
   [{ copper_ore: 2 }, 'copper_sword', .90, 20], [{ copper_ore: 3 }, 'chainmail', .85, 40], [{ iron_ore: 2 }, 'iron_sword', .85, 80], [{ iron_ore: 3 }, 'iron_armor', .80, 150], [{ iron_ore: 2, copper_ore: 1 }, 'steel_sword', .80, 150], [{ mithril_ore: 2 }, 'mithril_sword', .70, 300], [{ mithril_ore: 3 }, 'mithril_armor', .65, 500], [{ dragon_scale: 1, mithril_ore: 2 }, 'legendary_sword', .40, 1000], [{ orichalcum: 2, dragon_scale: 1 }, 'orichalcum_sword', .35, 2000], [{ orichalcum: 3 }, 'orichalcum_armor', .30, 3000], [{ cursed_bone: 3 }, 'cursed_sword', .60, 400], [{ cursed_bone: 4 }, 'cursed_armor', .55, 600], [{ phantom_cloth: 3, dark_crystal: 1 }, 'phantom_blade', .40, 1500], [{ phantom_cloth: 4 }, 'phantom_armor', .35, 2000],
 ].map(([need, out, rate, fee]) => ({ need, out, rate, fee }));
 export const RARE = { chance: .08, weapon: [['power_strike', 3], ['twin_strike', 2], ['fireball', 2], ['thunder', 1]], armor: [['iron_wall', 3], ['divine_shield', 1], ['magic_barrier', 2]] };
-export const ARENA = { fee: 100, foes: [['見習い剣士', 15], ['魔法戦士', 18], ['熟練の騎士', 21], ['闘士', 24], ['剣聖', 27], ['闘技場王', 30]] };
+// 第一試合から順に、続けて一度も負けずに勝ちぬく。無職でやりとげると、勇者への道がひらく。無職の挑戦には、相手が本気で来る(bare: 力と守り、bhp: 体力の倍率)
+export const ARENA = { fee: 100, bare: 2.52, bhp: 2.5, foes: [['見習い剣士', 15], ['魔法戦士', 18], ['熟練の騎士', 21], ['闘士', 24], ['剣聖', 27], ['闘技場王', 30]] };
 
 export const AREAS = {
   grassland: { name: '草原', lv: [1, 15] }, mountain: { name: '山道', lv: [11, 20] }, mine: { name: '鉱山', lv: [21, 30], dungeon: 1 }, lost_forest: { name: '迷いの森', lv: [16, 25] }, demon_forest: { name: '魔の森', lv: [26, 30] }, wasteland: { name: '荒野の道', lv: [15, 25] }, old_castle: { name: '古城', lv: [21, 25], dungeon: 1 }, old_castle_hidden: { name: '古城・深層', lv: [25, 35], dungeon: 1 }, last_dungeon: { name: '終頁の塔', lv: [25, 35], dungeon: 1 },
@@ -100,9 +105,9 @@ export const BOSSES = {
   boss_beast: { name: '凶暴な魔物', lv: 9, hp: 620, out: 1.05, atk: 24, def: 12, matk: 12, mdef: 12, spd: 18, resist: null, drops: { hi_herb: 1 }, gold: 60 },
   boss_bandit: { name: '盗賊団の頭 ザンバ', lv: 13, hp: 1500, out: 1, atk: 40, def: 24, matk: 20, mdef: 20, spd: 26, resist: 'p', drops: { iron_ore: 1 }, gold: 300, exp: 120 },
   boss_gate: { name: '関守', lv: 16, hp: 3000, out: 1, atk: 80, def: 420, matk: 60, mdef: 44, spd: 14, resist: 'p', drops: { iron_ore: 2 }, title: '山道を開いた者', gold: 420, exp: 180 },
-  boss_dragon: { name: 'ドラゴン', lv: 30, hp: 10500, out: .95, atk: 236, def: 180, matk: 205, mdef: 150, spd: 50, resist: null, special: 'fireball', drops: { dragon_scale: 1 }, title: 'ドラゴンスレイヤー', gold: 900, exp: 400 },
+  boss_dragon: { name: 'ドラゴン', lv: 30, hp: 9800, out: .95, atk: 230, def: 180, matk: 205, mdef: 150, spd: 50, resist: null, special: 'fireball', drops: { dragon_scale: 1 }, title: 'ドラゴンスレイヤー', gold: 900, exp: 400 },
   boss_laurel: { name: '堕ちたエルフ王 ラウレル', lv: 30, hp: 14500, out: .8, atk: 165, def: 150, matk: 278, mdef: 215, spd: 65, resist: 'm', special: 'blizzard', drops: { spirit_stone: 1, dark_crystal: 1 }, title: 'エルフの救世主', gold: 900, exp: 400 },
-  boss_heath: { name: '古城の主 ヒース', lv: 25, hp: 16500, out: .85, atk: 305, def: 265, matk: 160, mdef: 130, spd: 50, resist: 'p', special: 'power_strike', drops: { dark_crystal: 1 }, title: '古城の解放者', gold: 750, exp: 350 },
+  boss_heath: { name: '古城の主 ヒース', lv: 25, hp: 16500, out: .85, atk: 322, def: 265, matk: 160, mdef: 130, spd: 50, resist: 'p', special: 'power_strike', drops: { dark_crystal: 1 }, title: '古城の解放者', gold: 750, exp: 350 },
   boss_majin: { name: '魔神', lv: 35, hp: 17000, out: .85, atk: 285, def: 245, matk: 235, mdef: 185, spd: 75, resist: null, special: 'meteor', drops: {}, title: '世界の救世主', gold: 1050, exp: 500 },
   boss_sion: { name: 'シオン', lv: 35, hp: 16000, out: .85, atk: 340, def: 245, matk: 250, mdef: 180, spd: 85, resist: null, drops: {}, gold: 0, exp: 0 },
   hero_aaaa: { name: 'ああああ', lv: 35, hp: 7400, out: .75, atk: 150, def: 110, matk: 70, mdef: 150, spd: 80, resist: null, drops: { phantom_cloth: 1 }, gold: 800, exp: 200, job: 'warrior' }, hero_mochiko: { name: 'もちこ', lv: 35, hp: 6400, out: .66, atk: 90, def: 90, matk: 150, mdef: 170, spd: 80, resist: 'm', drops: { spirit_stone: 1 }, gold: 800, exp: 200, job: 'priest' }, hero_kuro: { name: 'クロ', lv: 35, hp: 6200, out: .75, atk: 165, def: 90, matk: 60, mdef: 130, spd: 110, resist: null, drops: { phantom_cloth: 1 }, gold: 800, exp: 200, job: 'ninja' }, hero_max: { name: 'MAX', lv: 35, hp: 8600, out: .76, atk: 172, def: 130, matk: 100, mdef: 150, spd: 95, resist: 'p', drops: { orichalcum: 1 }, title: '真の勇者', gold: 1500, exp: 300, job: 'knight' },

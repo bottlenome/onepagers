@@ -49,7 +49,7 @@ src/
 | 命令 | 何を確かめるか |
 |---|---|
 | `node test/names.mjs` | 表どうしの名前のつながり、素材の有無、遠目の形の付け忘れ、向きのない面(黒い点になる)、輪郭線を描く点と描かない点のまざった面(黒いとげになる)、人の部品の有無、町の人の呼び名と姿(「〜の男」が女の人の体になっていないか) |
-| `node test/rules.mjs` | 成長・転職・強化・合成・売買・記録の決まり |
+| `node test/rules.mjs` | 成長(武具と技ののび)・転職・無職と勇者・強化・合成・売買・記録の決まり |
 | `node test/words.mjs` | 結末より前に出してはいけない字 |
 | `node test/hits.mjs` | 魔物とボスの全部の技が、本当に当たるか・よけられるか |
 | `node test/species.mjs` | 魔物の体・部品・動きがそろい、組みたてて動かしても壊れないか |
@@ -57,9 +57,9 @@ src/
 | `node test/wild.mjs [--only=sheep,hen…\|cat\|scene]` | 野の生きものの居場所・過ごし方・逃げ方、町の猫をなでるまで、物語の場面で画の手前をふさがないこと |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
-| `node test/side.mjs [pick places quests town duels jobs deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・隠し章・結末のあと |
+| `node test/side.mjs [pick places quests town duels jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
 | `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える |
-| `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具ののび・傷の式を変えたら必ず |
+| `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具と技ののび・傷の式を変えたら必ず。`--id=arena` は無職の闘技場(`--m=4` で第五試合から)。`--set=boss_dragon:hp:9800` で、表を書きかえずに値を試せる |
 | `node test/balance.mjs loop` | 転職した直後から、目当てのレベルまで戻る時間 |
 
 ### 本物の画面で通す(`test/play.mjs`)
