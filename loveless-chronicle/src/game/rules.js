@@ -6,7 +6,7 @@ const zero = () => Object.fromEntries(STATS.map(k => [k, 0]));
 export const newEquip = id => ({ id, enh: 0, dur: EQUIPS[id].dur, max: EQUIPS[id].dur });
 export function newHero(name, job = 'warrior', look = {}) {
   const w = { warrior: 'wooden_stick', mage: 'wooden_staff', priest: 'wooden_staff', thief: 'dagger' }[job];
-  const p = { name, job, look, lv: 1, exp: 0, hp: 1, mp: 1, base: zero(), grow: zero(), gold: 100, bank: 0, eq: { weapon: newEquip(w), armor: newEquip('cloth'), accessory: null }, bag: [], items: { herb: 3 }, store: { items: {}, eq: [] }, done: [], loops: 0, maxLv: 1, titles: [], title: '', kills: {}, boss: {}, memories: [], arena: 0, skillbar: [], heir: [], streak: 0, brave: false, trail: [], wore: {}, from: null };
+  const p = { name, job, look, lv: 1, exp: 0, hp: 1, mp: 1, base: zero(), grow: zero(), gold: 100, bank: 0, eq: { weapon: newEquip(w), armor: newEquip('cloth'), accessory: null }, bag: [], items: { herb: 3 }, store: { items: {}, eq: [] }, done: [], loops: 0, maxLv: 1, titles: [], title: '', kills: {}, boss: {}, memories: [], arena: 0, skillbar: [], heir: [], streak: 0, fell: false, brave: false, trail: [], wore: {}, from: null };
   const s = stats(p); p.hp = s.hp; p.mp = s.mp; return p;
 }
 export const naked = p => { const s = {}; for (const k of STATS) s[k] = INIT[k] + (p.base[k] || 0) + (p.grow[k] || 0); return s; };
@@ -21,7 +21,7 @@ export const growOf = id => Object.entries(EQUIPS[id].g).map(([k, v]) => [k, v <
 // 枠に入れた技が傾けるのび [能力, 1か2, 確率]
 export const leanOf = id => { const l = LEAN[id]; return l ? [l[0], l[1], LEAN_RATE[l[1]] * (l[0] === 'hp' ? HP_UNIT : 1)] : null; };
 // その職を、いまの武具と技で育てたときの、のびの大きさ(1レベルあたり)。 0〜3 の段と、武具と技が助けているか(1)邪魔しているか(-1)
-export function growth(p, job = p.job) { const j = JOBS[job], q = job === p.job ? p : { ...p, job, heir: job === 'jobless' ? learned(p) : [] }, r = rates(q), o = {}; for (const k of STATS) { const z = k === 'hp' ? 2 : 1, v = Math.max(0, (j.base[k] || 0) + (r[k] || 0)) / z, d = (r[k] || 0) - (j.rate[k] || 0), u = k === 'hp' ? .24 : .1; o[k] = { n: v >= 3 ? 3 : v >= 1.9 ? 2 : v >= .75 ? 1 : 0, gear: d > u - .001 ? 1 : d < -u + .001 ? -1 : 0 }; } return o; }
+export function growth(p, job = p.job) { const j = JOBS[job], q = job === p.job ? p : { ...p, job, heir: job === 'jobless' ? heirsOf(p) : [] }, r = rates(q), o = {}; for (const k of STATS) { const z = k === 'hp' ? 2 : 1, v = Math.max(0, (j.base[k] || 0) + (r[k] || 0)) / z, d = (r[k] || 0) - (j.rate[k] || 0), u = k === 'hp' ? .24 : .1; o[k] = { n: v >= 3 ? 3 : v >= 1.9 ? 2 : v >= .75 ? 1 : 0, gear: d > u - .001 ? 1 : d < -u + .001 ? -1 : 0 }; } return o; }
 export const needExp = lv => lv * 10;
 export function expGain(lv, mlv) { if (lv > mlv) { const d = lv - mlv; return d > 5 ? 0 : Math.max(1, Math.floor(15 + mlv - d * 4)); } return Math.floor(15 + mlv + (mlv - lv) * 2); }
 export function levelUp(p, rnd = Math.random) { const j = JOBS[p.job], r = rates(p), gain = {}, lucky = {}, gear = {}; for (const k of STATS) { const x = r[k] || 0, own = j.rate[k] || 0, f = Math.floor(x + 1e-9), q = x - f; let g = (j.base[k] || 0) + f; const hit = q > 1e-9 && rnd() < q; if (hit) g++; g = Math.max(0, g); if (hit || f) { if (x > own + .01) gear[k] = 1; if (hit) lucky[k] = 1; } p.grow[k] += g; gain[k] = g; } wearing(p); p.lv++; p.maxLv = Math.max(p.maxLv, p.lv); const s = stats(p); p.hp = Math.min(s.hp, p.hp + gain.hp + Math.ceil(s.hp * .25)); p.mp = Math.min(s.mp, p.mp + gain.mp + Math.ceil(s.mp * .25)); return { lv: p.lv, gain, lucky, gear }; }
@@ -36,12 +36,14 @@ export function addExp(p, n, rnd) { const ups = []; if (p.lv >= MAX_LV) { p.exp 
 export function canChange(p, job) { const j = JOBS[job]; if (!j || job === p.job) return false; if (j.type === 'hidden') return !!p.brave; if (j.type === 'advanced') return p.lv >= ADV_LV && JOBS[p.job].type === 'basic'; return true; }
 export function previewChange(p, job, memory) { if (JOBS[job].type === 'advanced') return null; const n = naked(p), o = {}; for (const k of STATS) o[k] = INIT[k] + Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); return o; }
 // いまの職で覚えた技。無職になると、これをそのまま受け継ぐ(その次の職には残らない)
+// 無職が受け継ぐ技。前の職で覚えたものから HEIR 個まで選ぶ(選ばなければ、あとに覚えたもの)
+export const HEIR = 2, heirsOf = (p, pick) => { const L = learned(p), P = (pick || []).filter((id, i, a) => L.includes(id) && a.indexOf(id) === i).slice(0, HEIR); return P.length ? P : L.slice(-HEIR); };
 export const learned = p => (JOBS[p.job].skills || []).filter(([lv]) => p.lv >= lv).map(x => x[1]);
 // 闘技場の結果。第一試合から順に、続けて一度も負けずに勝った数を数える。無職のまま勝ちぬいたら true(勇者への道がひらく)
-export function arenaEnd(p, i, win) { if (!win) { p.streak = 0; return false; } if (i === p.streak) p.streak++; if (p.job !== 'jobless' || p.brave || p.streak < ARENA.foes.length) return false; p.brave = true; return true; }
-export function changeJob(p, job, memory = false) {
+export function arenaEnd(p, i, win) { if (!win) { p.streak = 0; if (p.job === 'jobless') p.fell = true; return false; } if (p.fell) return false; if (i === p.streak) p.streak++; if (p.job !== 'jobless' || p.brave || p.streak < ARENA.foes.length) return false; p.brave = true; return true; }
+export function changeJob(p, job, memory = false, pick) {
   if (!canChange(p, job)) return false; if (!p.done.includes(p.job)) p.done.push(p.job);
-  p.streak = 0; if (JOBS[job].type !== 'advanced') { (p.trail ??= []).push({ ...traceNow(p), mem: memory ? 1 : 0 }); if (p.trail.length > 60) p.trail.shift(); p.heir = job === 'jobless' ? learned(p) : []; p.wore = {}; p.from = null; const n = naked(p); for (const k of STATS) p.base[k] = Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); p.grow = zero(); p.lv = 1; p.exp = 0; p.loops++; } else { p.from = p.job; for (const k of STATS) p.grow[k] += Math.floor((JOBS[job].base[k] || 0) * 3); }
+  p.streak = 0; p.fell = false; if (JOBS[job].type !== 'advanced') { (p.trail ??= []).push({ ...traceNow(p), mem: memory ? 1 : 0 }); if (p.trail.length > 60) p.trail.shift(); p.heir = job === 'jobless' ? heirsOf(p, pick) : []; p.wore = {}; p.from = null; const n = naked(p); for (const k of STATS) p.base[k] = Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); p.grow = zero(); p.lv = 1; p.exp = 0; p.loops++; } else { p.from = p.job; for (const k of STATS) p.grow[k] += Math.floor((JOBS[job].base[k] || 0) * 3); }
   p.job = job; const s = stats(p); p.hp = s.hp; p.mp = s.mp; return true;
 }
 export function skills(p) { const o = learned(p); if (p.job === 'jobless') for (const id of p.heir || []) if (SKILLS[id]) o.push(id); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const id = SKILL_OF[EQUIPS[e.id].sub]; if (id && !o.includes(id)) o.push(id); if (e.skill && !o.includes(e.skill)) o.push(e.skill); } return o; }
