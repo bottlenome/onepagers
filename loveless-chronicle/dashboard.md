@@ -11,7 +11,7 @@
 - 入口: `index.html`(`dist/` のプログラムと `assets/` の素材を読む。**1ファイル完結ではない**)
 - 技術: three.js(WebGL2)+ 自前のシェーダー。サーバー不要、GitHub Pages でそのまま動く
 - 遊べる環境: パソコン(キーボードとマウス、ゲームパッド)、スマートフォン・タブレット(タッチ、縦横どちらも)
-- 書類: [設計](docs/design.md) / [転職と編成の設計](docs/job-loop.md) / [物語](docs/scenario.md) / [町と迷宮の名前](docs/places.md) / [開発の手引き](docs/development.md)
+- 書類: [設計](docs/design.md) / [転職と編成の設計](docs/job-loop.md) / [元ネタの決まり](docs/loveless-world.md) / [物語](docs/scenario.md) / [町と迷宮の名前](docs/places.md) / [開発の手引き](docs/development.md)
 
 ## 遊びの流れ
 
