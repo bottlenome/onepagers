@@ -73,8 +73,8 @@ def solidbox(b, W, D, y1, x0, x1, dep, y0=-1.2, zc=0.):
     if x0+W/2 > .05: b.wall((-W/2+x0)/2, zc, (x0+W/2)/2, D/2, 0, y0, y1)
     if W/2-x1 > .05: b.wall((x1+W/2)/2, zc, (W/2-x1)/2, D/2, 0, y0, y1)
     b.wall((x0+x1)/2, zc-dep/2, (x1-x0)/2, (D-dep)/2, 0, y0, y1)
-def stall(b, x0, x1, y, h, dep=1.95, goods=('potion', 'jar', 'mix'), cloth=None, wall=WALL, front=(), hang=None, light=True, counterh=None, marks=True, zc=.10, cz=1.15, floor=None, porch=False):
-    """売り場ひとそろい(壁面 z=0)。店の人は奥、客は通り側。印 keep / cust。
+def stall(b, x0, x1, y, h, dep=1.95, goods=('potion', 'jar', 'mix'), cloth=None, wall=WALL, front=(), hang=None, light=True, counterh=None, marks=True, zc=.10, cz=1.15, floor=None, porch=False, at=None):
+    """売り場ひとそろい(壁面 z=0)。店の人は奥、客は通り側。印 keep / cust(まんなかに柱が立つ店では at で x をずらす)。
     客が通りに立つ店では、店の人も通りと同じ高さに立ち、売り台の上面を 1.08m にそろえる。porch: 客も店の床と同じ高さの縁側に立つ"""
     counterh = (.95 if porch or y < .13 else 1.08-y) if counterh is None else counterh
     niche(b, x0, x1, y, y+h, dep, wall, floor=floor); counter(b, x0+.02, x1-.02, y, zc, counterh, cloth=cloth); w = x1-x0; c = (x0+x1)/2
@@ -90,7 +90,7 @@ def stall(b, x0, x1, y, h, dep=1.95, goods=('potion', 'jar', 'mix'), cloth=None,
         if hang: hang(b, x0, x1, y+h, dep)
         if light: b.lantern(c-w*.28, y+h-.42, -.35, arm=0, post=True, k=1.8, rng=7, size=1.05); b.tube([(c-w*.28, y+h, -.35), (c-w*.28, y+h-.22, -.35)], .010, IRON, seg=3)
     if porch: b.floor(c, -.72, w/2, .62, y)
-    if marks: b.mark('keep', c, y if porch else 0, -.72, 0); b.mark('cust', c, 0, cz, np.pi)
+    if marks: m = c if at is None else at; b.mark('keep', m, y if porch else 0, -.72, 0); b.mark('cust', m, 0, cz, np.pi)
 def tray(cols, w=.42, d=.36):
     def f(b): crate(b, w, .12, d, open=True, fill=None); heap(b, w-.08, d-.08, .10, cols, r=.045, layers=1)
     return f

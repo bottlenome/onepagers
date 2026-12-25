@@ -1,5 +1,5 @@
 // 町の人のことば。[この段から, [せりふ…], …] を物語の進みに合わせて選ぶ。{w} は書かれていない一語
-import { folk } from '../data/cast.js';
+import { townsfolk } from '../data/cast.js';
 // n: 立つ場所 k: 配役 fac: 用事 a: しぐさ w: 歩く道の番号
 const F = (n, seed, name, o = {}) => ({ at: n, seed, name, ...o });
 export const PLACE = {
@@ -7,12 +7,12 @@ export const PLACE = {
   porttown: [F('inn', 71, '「かもめ亭」の主人', { fac: 'inn' }), F('shop_port_weapon', 82, '武器屋のギル', { fac: 'shop', shop: 'port_weapon' }), F('shop_port_armor', 93, '防具屋のノーラ', { fac: 'shop', shop: 'port_armor' }), F('shop_port_item', 104, '薬売りのテテ', { fac: 'shop', shop: 'port_item' }), { k: 'irma', at: 'job', fac: 'job' }, { k: 'gaspa', at: 'arena', fac: 'arena' }, { k: 'edda', at: 'edda' }, { k: 'shipwright', at: 'shipwright', a: 'hipsp' }, F('board', 117, '港の書記', { fac: 'guild' }), F('npc1', 121, '網をつくろう漁師'), F('npc2', 135, '魚売りの女', { w: 0 }), F('npc3', 148, '船乗り', { a: 'cross' }), F('npc4', 152, '旅の絵描き', { a: 'write' }), F('npc5', 167, '荷運び', { w: 1 }), F('npc6', 173, '灯売りの老婆')],
   castle: [F('inn', 201, '「王冠の枕」の女中', { fac: 'inn' }), { k: 'banker', at: 'bank', fac: 'bank' }, { k: 'keeper', at: 'warehouse', fac: 'warehouse' }, F('shop_castle_item', 214, '薬草商のマルゴ', { fac: 'shop', shop: 'castle_item' }), { k: 'roza', at: 'tavern', fac: 'tavern' }, { k: 'jorg', at: 'library', fac: null, a: 'read' }, { k: 'shadowman', at: 'shadow', fac: 'shadow' }, { k: 'guard', key: 'guardA', at: 'guard1', name: '門番' }, { k: 'guard', key: 'guardB', at: 'guard2', name: '門番' }, { k: 'guard', key: 'guardC', at: 'guard5', name: '城の衛兵' }, { k: 'guard', key: 'guardD', at: 'guard6', name: '城の衛兵' }, F('npc1', 221, '仕立て屋の女', { w: 0 }), F('npc2', 232, 'パン屋'), F('npc3', 243, '貴族の令嬢'), F('npc4', 254, '巡礼の男', { w: 1 }), F('npc5', 265, '煙突掃除の少年'), F('npc6', 276, '退役した騎士', { a: 'behind' }), F('npc7', 287, '花売り')],
   minetown: [F('inn', 301, '宿のおかみ', { fac: 'inn' }), F('shop_mine_general', 312, '道具屋のハク', { fac: 'shop', shop: 'mine_general' }), { k: 'dorgan', at: 'smith', fac: 'smith' }, { k: 'miner', at: 'miner_boss', a: 'cross' }, { k: 'mina', at: 'mina' }, { k: 'elza', at: 'elza' }, F('npc1', 321, '若い鉱夫', { }), F('npc2', 332, '石工の女'), F('npc3', 343, '年寄りの鉱夫', { }), F('npc4', 354, '子守りの娘', { w: 0 })],
-  elfvillage: [F('inn', 401, '木の実の宿の番', { fac: 'inn', elf: 1 }), F('shop_elf_weapon', 412, '弓師のカエデ', { fac: 'shop', shop: 'elf_weapon', elf: 1 }), F('shop_elf_armor', 423, '織り手のツキ', { fac: 'shop', shop: 'elf_armor', elf: 1 }), F('shop_elf_item', 434, '薬師のフキ', { fac: 'shop', shop: 'elf_item', elf: 1 }), { k: 'synther', at: 'synth', fac: 'synth' }, { k: 'enchanter', at: 'enhance', fac: 'enhance' }, { k: 'sequoia', at: 'sequoia' }, F('npc1', 441, '水くみの若者', { elf: 1 }), F('npc2', 452, '木札を彫る女', { elf: 1, a: 'write' }), F('npc3', 463, '見張りの弓兵', { elf: 1, a: 'cross' }), F('npc4', 474, '笛を吹く子', { elf: 1 }), F('npc5', 485, '根を撫でる老人', { elf: 1 })],
+  elfvillage: [F('inn', 401, '木の実の宿の番', { fac: 'inn', elf: 1 }), F('shop_elf_weapon', 412, '弓師のカエデ', { fac: 'shop', shop: 'elf_weapon', elf: 1 }), F('shop_elf_armor', 423, '織り手のツキ', { fac: 'shop', shop: 'elf_armor', elf: 1, sy: .25 }), F('shop_elf_item', 434, '薬師のフキ', { fac: 'shop', shop: 'elf_item', elf: 1 }), { k: 'synther', at: 'synth', fac: 'synth' }, { k: 'enchanter', at: 'enhance', fac: 'enhance' }, { k: 'sequoia', at: 'sequoia' }, F('npc1', 441, '水くみの若者', { elf: 1 }), F('npc2', 452, '木札を彫る女', { elf: 1, a: 'write' }), F('npc3', 463, '見張りの弓兵', { elf: 1, a: 'cross' }), F('npc4', 474, '笛を吹く子', { elf: 1 }), F('npc5', 485, '根を撫でる老人', { elf: 1 })],
   lasttown: [{ k: 'hanna', at: 'inn', fac: 'inn' }, F('shop_last_weapon', 501, '無口な刀匠', { fac: 'shop', shop: 'last_weapon' }), F('shop_last_armor', 512, '鎧直しの女', { fac: 'shop', shop: 'last_armor' }), F('shop_last_item', 523, 'びん詰めの老人', { fac: 'shop', shop: 'last_item' }), { k: 'waiter1', at: 'wait1', a: 'sit' }, F('wait2', 531, '待つ男', { a: 'sit' }), F('wait4', 542, '待つ娘', { a: 'sit' }), F('wait6', 553, '待つ老人', { a: 'sit' }), F('npc1', 561, '鐘つき'), F('npc2', 572, '蝋燭売り', { w: 0 }), F('npc3', 583, '片目の傭兵', { a: 'cross' })],
   farm: [{ k: 'farmer', at: 'farmer', a: 'hipsp' }],
   castlegate: [],
 };
-export const specOf = o => o.k ? null : folk(o.seed, { elf: o.elf });
+export const specOf = o => o.k ? null : townsfolk(o.seed, { elf: o.elf });
 // 名のある人の話。[段の名, 行…]
 export const TALK = {
   marta: [['c1_guild', 'ギルドは広場の向かいだよ。カルラって子が受付さ。', '寄り道するなら、パンを持っていきな。'], ['c2_road', 'リラは? ちゃんと食べてるかい。', '東の街道は長いよ。日が暮れたら、無理せず休みな。'], ['c3_town', '港の灯流し、見たのかい。わたしも昔、誰かと流した気がするんだけどねえ。'], ['c4_castle', '竜の子だって? うちには泊められないよ。…一匹だけならね。'], ['c5_last', '…なんだか、胸さわぎがするんだ。あの子の手、離すんじゃないよ。'], ['c6_gate', '帰っておいで。それだけだよ。'], ['end', 'おかえり。パンは三つでいいかい。', '毎晩ね、ちゃんと言うことにしたんだ。「愛してるよ、おやすみ」って。…照れるもんだね。', 'リラが「知ってた」って言うのさ。生意気に。']],
@@ -63,4 +63,3 @@ export const BARKS = {   // 戦いや旅の途中のひとこと
 };
 // 広場のうわさ(酒場)
 export const RUMOR = [['c4_castle', '迷いの森じゃ、名前を呼ばれても返事をしちゃいけないんだって。返すと、持っていかれるの。'], ['c4_castle', '港の闘技場、第六試合まで勝った人には、伝説の剣が渡されるって話よ。'], ['c4_castle', '武器を鍛えると、握った手があたたかくなることがある。共鳴っていうの。古い道具ほど、よく鳴るわ。'], ['c4_castle', '七色に光る鉱石は、鉱山のいちばん奥。竜の寝床のそばだって。'], ['c5_last', '古城の主は、倒しても倒しても、次の日には立ってる。…十回倒した人は、まだいないの。'], ['c5_last', '百年前の英雄たち、名前が変なの。「ああああ」なんて人もいたらしいわ。学者が三十年、もめてる。'], ['c5_last', '転職を重ねた人の体は、とんでもなく強いって。そのかわり、奥さんの顔も忘れちゃうんだって。'], ['c6_gate', '塔の頂の魔神ね。昔は、花の世話が上手な人だったって。…誰に聞いたんだったかしら。'], ['end', 'あなたたちの話ばかりよ、この店。尾ひれがついて、竜が五頭になってるわ。']];
-export { folk };

@@ -2,12 +2,13 @@
 // 腕の向きは肩を中心に [振り, 開き](度)。振り: 0=真下 90=前 180=真上 -90=後ろ / 開き: 90=真横の外 マイナス=体の内側
 import * as THREE from 'three';
 import { clamp, sat, lerp } from '../core/util.js';
+import { STRAIGHT } from './hand.js';
 
 export const P = {}; let n = 0; const def = (k, c) => { P[k] = n; n += c; };
 def('h', 3); def('H', 3); def('s', 3); def('c', 3); def('n', 3); def('d', 3);      // 腰の位置, 腰・背・胸・首・頭の回転
 def('R', 6); def('Rw', 4); def('L', 6); def('Lw', 4);                               // 腕 [振り 開き のび ひじ 肩上げ 肩前] と 持ち物の向き(xyz)+効き
 def('fR', 6); def('fL', 6);                                                         // 足 [x y z 向き つま先下げ ひざ開き]
-def('cu', 2); def('two', 2); def('look', 1);                                        // 指の曲げ(右,左), 左手を持ち物に添える [効き, 位置]
+def('cu', 2); def('two', 2); def('look', 1); def('ix', 2);                          // 指の曲げ(右,左), 左手を持ち物に添える [効き, 位置], 視線, 人さし指を伸ばす(右,左)
 export const N = n; const D = Math.PI / 180;
 const ANG = new Uint8Array(N); for (const k of ['H', 's', 'c', 'n', 'd']) for (let i = 0; i < 3; i++) ANG[P[k] + i] = 1; for (const k of ['R', 'L']) for (const i of [0, 1, 3, 4, 5]) ANG[P[k] + i] = 1; for (const k of ['fR', 'fL']) for (const i of [3, 4, 5]) ANG[P[k] + i] = 1;
 export const dirOf = (sw, ab, side, o) => { const s = sw * D, a = ab * D; o[0] = side * Math.sin(a); o[1] = -Math.cos(a) * Math.cos(s); o[2] = Math.cos(a) * Math.sin(s); return o; };
@@ -71,7 +72,7 @@ export class HumanRig {
       // 武器の先が地面にもぐるなら、向きを起こして地面にのせる(dig: 突き刺す深さ)
       if (side < 0 && this.wlen) { v1.copy(A.off).applyQuaternion(gq.handR).add(T); const n = this.wlen, lo = (this.floor ? this.floor(v1.x + wv.x * n, v1.z + wv.z * n) : 0) - this.dig; if (v1.y + wv.y * n < lo) { const y = clamp((lo - v1.y) / n, -.98, .7), k = Math.sqrt(1 - y * y) / (Math.hypot(wv.x, wv.z) || 1e-4); wv.set(wv.x * k, y, wv.z * k).normalize(); pn.crossVectors(wv, r1); if (pn.lengthSq() < .04) { v1.set(.8, -.6, 0).applyQuaternion(gq.chest); pn.addScaledVector(v1.addScaledVector(wv, -v1.dot(wv)), .5); } pn.normalize(); dn.crossVectors(pn, wv); hb(dn, pn, wv, side, qa).multiply(A.qh); this.set(A.hand, A.fore, qa); } }
     }
-    const cu = p[P.cu + (s === 'R' ? 0 : 1)]; this.b[A.fing].quaternion.setFromAxisAngle(A.w, (side < 0 ? 1 : -1) * cu * 1.25);
+    const r = s === 'R' ? 0 : 1, cu = p[P.cu + r], sg = side < 0 ? 1 : -1; this.b[A.fing].quaternion.setFromAxisAngle(A.w, sg * cu * 1.25); if (this.b.ix1L) { const x = p[P.ix + r]; for (let i = 0; i < 3; i++) this.b[IX[r][i]].quaternion.setFromAxisAngle(A.w, sg * ((i ? 0 : cu * 1.25 * (1 - x)) - x * STRAIGHT[i])); }
     if (s === 'R') { this.wG.copy(A.off).applyQuaternion(gq.handR).add(gp.handR); this.wW.copy(wv); this.warm = 1; }
   }
   leg(p, s, gr) {
@@ -84,6 +85,7 @@ export class HumanRig {
     const near = sat(1 - p[i + 1] * 9); this.b[G.toe].quaternion.setFromAxisAngle(X, pt > 0 ? -pt * .85 * near : -.05);
   }
 }
+const IX = ['R', 'L'].map(s => [1, 2, 3].map(i => 'ix' + i + s));
 const SP = [['spine', 'hips', P.s], ['chest', 'spine', P.c], ['neck', 'chest', P.n], ['head', 'neck', P.d]];
 const qa = Q(), qb = Q(), qf = Q(), hq = Q(), u = V(), T = V(), T0 = V(), E = V(), pl = V(), v1 = V(), v2 = V(), r1 = V(), nt = V(), wv = V(), pn = V(), dn = V(), Wd = V(), hbm = new THREE.Matrix4();
 HumanRig.prototype.wG = V(); HumanRig.prototype.wW = V();

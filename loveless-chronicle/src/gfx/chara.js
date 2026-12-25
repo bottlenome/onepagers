@@ -17,6 +17,7 @@ vec3 levelAt(vec3 wp, float sh){ vec3 A=mix(uAmbGnd,uAmbSky,.62), E=mix(A*1.35+u
 vec3 show(vec3 t){ t=max(t,0.); vec3 lo=.24*pow(t/.24,vec3(1./1.14)), hi=.544-log(max(vec3(.10),1.-t)/.456)/2.193; return mix(mix(lo,t,step(.24,t)),hi,step(.544,t)); }
 vec3 celDir(){ return normalize(vec3(uSunDir.x,clamp(uSunDir.y,.12,.62)*.9,uSunDir.z)); }
 vec3 endColor(vec3 c, vec3 n, vec3 v, vec3 p, float dz, float nv){
+  { float m=max(c.r,max(c.g,c.b)); if(m>.88) c*=(.88+.12*(1.-exp((.88-m)/.12)))/m; }          // 灯りが重なっても、色みと陰を残したまま頭打ちにする(白く飛ぶと、顔が平らに見える)
   c=show(c); c=mix(c,uFlash.rgb,uFlash.a); if(uGhost.a>0.){ vec3 g=uGhost.rgb*(.35+1.5*pow(1.-nv,1.7))+c*.18; c=mix(c,g,uGhost.a); }
   if(uDiss>0.) c=mix(vec3(.02,.015,.035),c,smoothstep(0.,.10,dz)*(1.-uDiss*.6)); return uKeep>.5?applyFog(c,p):finish(c,p,n,v); }
 float dissolve(vec3 o){ float dz=1.; if(uDiss>0.){ float q=texture(uNoise,o.xy*1.7+o.z*.9).r*.6+texture(uNoise,o.zy*5.3+o.x*2.).g*.4; dz=q-uDiss*1.08+.04; if(dz<0.) discard; }
@@ -45,7 +46,8 @@ void main(){
 }`;
 const FACE_F = /* glsl */`
 varying vec3 vW,vN,vO; varying vec2 vUv; varying vec4 vC; flat varying float vL; varying vec3 vVo;
-uniform sampler2D uFaceT, uHairT; uniform vec3 uPal[9], uIris[2], uLine, uBrowC; uniform mat3 uHeadI; uniform vec4 uGaze, uMakeup, uEyeP; uniform float uTear, uHairS, uStone; uniform vec4 uLids;
+uniform sampler2D uFaceT, uHairT; uniform vec3 uPal[9], uIris[2], uLine, uBrowC; uniform mat3 uHeadI; uniform vec4 uGaze, uMakeup, uEyeP; uniform float uTear, uHairS, uStone; uniform vec4 uLids, uMouth, uEyeC;
+// uMouth: 口の高さ, 半分の幅, くちびるの色, ほほの赤み / uEyeC: 目の中心xy, 目もとの影, ほお骨の陰
 // uGaze: 視線xy, ひとみの大きさ, 光のない目 / uMakeup: ほほ, しわ, 傷, 口紅 / uEyeP: ひとみの半径xy, 目の横幅, 上のまつ毛の厚み
 ${CEL}
 vec3 skinShade(vec3 s){ return s*mix(vec3(.80,.54,.54),vec3(.92,.715,.725),smoothstep(.10,.75,lum(s))); }
@@ -71,26 +73,38 @@ void main(){
   #endif
   // 頭から見た光の向き。横の角度だけを使い、境目の絵と比べる
   vec3 Ls=uHeadI*uSunDir; Ls=normalize(Ls); float ph=acos(clamp(Ls.z/max(length(Ls.xz),1e-3),-1.,1.))/PI; float sd=vO.x>=0.?1.:-1.; float same=Ls.x*sd>=0.?1.:0.; vec3 c; float gl=0.;
-  vec3 Lh=normalize(vec3(Ls.x,.0,Ls.z)+vec3(0.,.42,0.)); vec3 no=normalize(uHeadI*n); float geo=smoothstep(-.02,.06,dot(no,Lh)-(1.-vC.a)*.55);
+  float pen=0.; vec3 Lh=normalize(vec3(Ls.x,.0,Ls.z)+vec3(0.,.42,0.)); vec3 no=normalize(uHeadI*n); float geo=smoothstep(-.02,.06,dot(no,Lh)-(1.-vC.a)*.55);
   if(L==0||L==8||L==9){
     vec2 fuv=vec2((abs(vUv.x)+.002)/.088,(vUv.y+.118)/.192); vec4 T=texture(uFaceT,fuv); float k=L==0?smoothstep(.014,.044,vO.z):0.; if(L==8){ T=vec4(.30,0.,T.b,T.a); }
     float thr=mix(T.a,T.b,smoothstep(-.02,.02,Ls.x*sd)); float w=max(fwidth(thr)*1.2,.012); float lit=mix(geo,smoothstep(ph-w,ph+w,thr),k); lit=mix(lit,1.,smoothstep(.019,.012,abs(vO.x))*smoothstep(-.056,-.050,vO.y)*smoothstep(-.026,-.034,vO.y)*k*.85*smoothstep(.46,.26,ph)); 
     if(uHairS>0.&&k>0.){ vec2 hp=vec2(vO.x,vO.y)+vec2(Ls.x*.9,max(Ls.y,.25)*.55+.10)*.0145; float hs=texture(uHairT,vec2(hp.x/.20+.5,(hp.y+.125)/.20)).r; lit*=1.-smoothstep(.42,.58,hs)*k*uHairS; }
     lit*=1.-smoothstep(.28,.62,1.-vC.a); float red=T.g; vec3 s=skin; if(vUv.y<-.050&&red>.45&&L==0){ float li=(red-.5)*2.; s=mix(s,mix(s*vec3(.98,.66,.64),vec3(.62,.12,.14),uMakeup.w),max(li,.0)*.75+uMakeup.w*.35); } else s=mix(s,s*vec3(1.02,.60,.58),min(red*2.,1.)*uMakeup.x*.60*k);
     if(L==9) s=mix(s,s*vec3(.95,.62,.58),vC.r*.55);
+    float gls=0.; if(L==0){          // 顔の描きこみ: ほほ、まぶた、鼻の下、くちびる。広い面を一色で残さない
+      vec2 q=vec2(abs(vUv.x),vUv.y); vec2 a=(q-vec2(uEyeC.x+.0085,uEyeC.y-.0235))/vec2(.0205,.0125), b=(q-vec2(0.,-.0300))/vec2(.026,.0075); float ck=exp(-dot(a,a)), nb=exp(-dot(b,b));
+      s=mix(s,s*vec3(1.02,.66,.63),sat((ck+nb*.30)*uMouth.w)*k);
+      vec2 e=(q-vec2(uEyeC.x+.002,uEyeC.y+uEyeP.y*.92))/vec2(uEyeP.z*1.12,.0068); s=mix(s,s*vec3(.93,.70,.68),exp(-dot(e,e))*uEyeC.z*k);          // まぶたの上
+      vec2 u=(q-vec2(0.,-.0490))/vec2(.0088,.0034); s=mix(s,s*vec3(.92,.68,.63),exp(-dot(u,u))*.62*k);          // 鼻の下
+      float my=q.y-uMouth.x, w=sat(1.-q.x*q.x/(uMouth.y*uMouth.y*.80)), up=smoothstep(.0036*w+.0006,.0036*w-.0004,my)*smoothstep(-.0006,.0004,my), lw=smoothstep(-.0062*w-.0006,-.0062*w+.0006,my)*smoothstep(.0004,-.0006,my); w=smoothstep(.0,.25,w);
+      s=mix(s,s*vec3(.93,.50,.51),(up*1.12+lw*.86)*w*uMouth.z); pen=(up*.42+lw*.26)*w*k; vec2 g=vec2(q.x-.0030,my+.0030)/vec2(.0042,.0010); gls=exp(-dot(g,g))*uMouth.z*.55;          // くちびるの色とつや
+      vec2 c2=vec2(q.x/.0125,(my+.0100)/.0028); s=mix(s,s*vec3(.94,.72,.67),exp(-dot(c2,c2))*.50*k); }          // 下くちびるの下
     float ink=max(0.,.5-T.r)*2.*k, hi=max(0.,T.r-.5)*2.*k; if(L==8) ink=.62;
-    vec3 sh=skinShade(s); c=mix(sh,s,lit); float bd=lit*(1.-lit)*4.; c=mix(c,s*vec3(1.04,.66,.58),bd*.35); c=mix(c,s*s*vec3(.50,.20,.20),sat(ink)); c=mix(c,vec3(1.),hi*.55*(.4+.6*lit)); 
+    { float fp=length(vec2(dFdx(vUv.y),dFdy(vUv.y))), mz=smoothstep(.034,.026,abs(vUv.x))*smoothstep(-.040,-.046,vUv.y)*smoothstep(-.084,-.074,vUv.y); ink=min(ink*(1.+smoothstep(.0006,.0022,fp)*mix(.45,1.7,mz)),.92); }          // 離れると、線は画面の一点より細くなって肌の色に負ける。そのぶん濃くして、口と鼻を残す
+    pen=max(pen,ink); vec3 sh=skinShade(s); c=mix(sh,s,lit); float bd=lit*(1.-lit)*4.; c=mix(c,s*vec3(1.04,.66,.58),bd*.35); c=mix(c,s*s*vec3(.50,.20,.20),sat(ink)); c=mix(c,vec3(1.),max(hi*.55,gls)*(.4+.6*lit)); 
     if(uMakeup.z>0.){ float px=fwidth(vO.x)+1e-5; float s1=smoothstep(.0012+px,.0003,abs(vO.x-.046-(vO.y+.01)*.22+.0012*sin(vO.y*420.)))*smoothstep(-.052,-.046,vO.y)*smoothstep(.040,.034,vO.y)*step(.02,vO.z); c=mix(c,skin*vec3(.70,.40,.38),s1*uMakeup.z*.85); }
     if(uTear>.01&&k>0.){ vec2 t=vec2(abs(vO.x),vO.y)-vec2(.0385,-.0265); float ty=-t.y, px=fwidth(ty)+1e-5, TT=fract(uTime*.15+sd*.21+.3), len=.052*smoothstep(0.,.62,TT), wob=.0010*sin(ty*170.+sd*2.), wd=.00125+.00035*sin(ty*130.+1.); float sr=smoothstep(wd+px,wd-px*.4,abs(t.x-wob))*step(-.002,ty)*smoothstep(len+.002,len-.003,ty), bd2=smoothstep(.0025+px,.0025-px,length(vec2(t.x-wob,(ty-len)*.78))); float a=max(sr*.62,bd2)*smoothstep(1.,.80,TT)*uTear; c=mix(c,mix(c*1.10+.10,vec3(.96,.985,1.),.6),a); gl=max(gl,bd2*.5*uTear); }
     // 丸みと奥まり: 横や下を向いた面、目頭のくぼみ、鼻すじの光と反対の側を、やわらかく赤みのある色でしずめる
     vec2 e1=(vec2(abs(vO.x),vO.y)-vec2(.0140,.0005))/vec2(.0062,.0120); float so=exp(-dot(e1,e1))*k, ns=smoothstep(.12,.50,-no.x*sign(Ls.x))*smoothstep(.0155,.0090,abs(vO.x))*smoothstep(-.0500,-.0440,vO.y)*smoothstep(.016,-.012,vO.y)*k;
-    float md=sat(smoothstep(.88,.28,no.z)*.62+smoothstep(-.12,-.70,no.y)*.45+so*.42+ns*.60)*(L==0?1.:.5); c*=mix(vec3(1.),vec3(.955,.785,.755),md);
+    float md=sat(smoothstep(.97,.40,no.z)*mix(.62,.80,uEyeC.w)+smoothstep(-.12,-.70,no.y)*.45+so*.42+ns*.60)*(L==0?1.:.5); c*=mix(vec3(1.),vec3(.955,.785,.755),md);
     float rim=smoothstep(.60,.95,1.-nv)*smoothstep(-.2,.5,dot(n,celDir())); c+=s*rim*.12*(L==9?.8:1.);
   } else if(L==1){ float up=(vC.r*.04-.02)*uLids.x+uLids.z*(1.-uLids.x)-vUv.y; c=iris(vUv,sd,up,V,gl); if(uTear>.01){ float lo=vUv.y-(vC.g*.04-.02); float po=smoothstep(.0055,.0012,lo); c=mix(c,vec3(.95,.97,1.),po*.55*uTear); gl=max(gl,po*.25*uTear); } c*=mix(.86,1.,smoothstep(.2,.8,geo)); }
   else if(L==2){ float a=vUv.x*10.; c=mix(uLine*uLine,mix(uLine,uPal[4]*uPal[4],.55)*vec3(1.05,.75,.75),smoothstep(.72,1.12,a)*.75); }
   else if(L==3) c=uBrowC*uBrowC; else if(L==4) c=vUv.x>.05?uLine*uLine*1.3:skin*vec3(.92,.62,.60); else if(L==5) c=mix(vec3(.30,.055,.06),vec3(.46,.12,.12),smoothstep(.02,.09,vUv.x)); else if(L==6) c=vec3(.88,.86,.86); else c=vec3(.72,.24,.24);
+  if(L==1) pen=sat(1.12-1.35*lum(c)); else if(L==2||L==3) pen=1.;          // 紙になった時に残す墨。ひとみの濃淡を残さないと、にらんだ目になる
   if(uStone>.5) c=skin*(lum(c)/max(lum(skin),.001));          // 石像: 血の色を消し、彫った石の一色にする
-  c*=K; c+=pointLights(vW,n,.35)*(L==0||L==9?skin:c/max(K,vec3(.05)))*.8; if(uFill.w>.001) c+=c/max(K,vec3(.08))*uFillC*uFill.w*(uAmbSky*.55+uAmbGnd*.4+.03)*smoothstep(-.35,.85,dot(normalize(vec3(n.x,n.y*.4,n.z)),uFill.xyz)); c=mix(c,vec3(1.25)*(K*.5+.35),gl); gl_FragColor=vec4(endColor(c,n,v,vW,dz,nv),1.);
+  c*=K; c+=pointLights(vW,n,.35)*(L==0||L==9?skin:c/max(K,vec3(.05)))*.8; if(uFill.w>.001) c+=c/max(K,vec3(.08))*uFillC*uFill.w*(uAmbSky*.55+uAmbGnd*.4+.03)*smoothstep(-.35,.85,dot(normalize(vec3(n.x,n.y*.4,n.z)),uFill.xyz)); c=mix(c,vec3(1.25)*(K*.5+.35),gl); c=endColor(c,n,v,vW,dz,nv);
+  if(uKeep<.5&&(L<4||L==8)){ float b=blankAmt(vW); if(b>.002) c=mix(c,mix(vec3(.86,.82,.73),vec3(.075,.062,.095),pen*.86*(1.-gl)),smoothstep(.18,.8,b)*(L==1?1.:sat(pen*1.6))); }
+  gl_FragColor=vec4(c,1.);
 }`;
 
 // ---- 体・服・髪 ----
@@ -131,7 +145,7 @@ void main(){
   }
   if(aTan.z>.75&&aTan.w>-.25&&aMat.x<.019){          // 肩掛け: 仕立てた時の上腕からの近さを保つ。腕を回して袖がめりこんだ分だけ、今の腕から見て外へ押す
     float k=position.x<0.?-1.:1.; vec4 A=uArm[0], B=uArm[1]; A.x*=k; B.x*=k; mat4 M=bindMatrixInverse*getBoneMatrix(k<0.?11.:6.); vec3 ab=B.xyz-A.xyz, d=position-A.xyz; float q=dot(d,ab)/dot(ab,ab), D0=min(length(d-ab*clamp(q,0.,1.)),A.w);
-    vec3 a=(M*vec4(A.xyz,1.)).xyz, e=(M*vec4(B.xyz,1.)).xyz-a, g=sp-a; float t=dot(g,e)/dot(e,e); g-=e*clamp(t,0.,1.); float l=max(length(g),1e-4); sp+=g/l*max(D0-l,0.)*smoothstep(-.35,.05,q)*smoothstep(1.5,1.1,q);
+    vec3 a=(M*vec4(A.xyz,1.)).xyz, e=(M*vec4(B.xyz,1.)).xyz-a, g=sp-a; float t=dot(g,e)/dot(e,e); g-=e*clamp(t,0.,1.); float l=max(length(g),1e-4); sp+=g/l*max(D0-l,0.)*smoothstep(-.02,.30,q)*smoothstep(1.5,1.1,q);
   }
   vec4 wp=modelMatrix*vec4(sp,1.); vN=normalize(mat3(modelMatrix)*sn); vO=position; vR=objectNormal; vUv=uv*4.; vUvB=aUvB; vC=aCol; vM=aMat; vX=aTan; vT=nm*(aTan.xyz+vec3(1e-5));
   #ifdef OUTLINE
@@ -143,7 +157,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 const BODY_F = /* glsl */`
-varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform sampler2D uFoldT; uniform vec4 uFoldP; uniform vec3 uPal[9]; uniform float uToon, uScale; uniform vec4 uHeadC; uniform mat3 uHeadI; uniform vec4 uHairX; uniform vec3 uHairTip; uniform float uStone;
+varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform sampler2D uFoldT; uniform vec4 uFoldP; uniform vec3 uPal[9]; uniform float uToon, uScale, uCollar; uniform vec4 uHeadC; uniform mat3 uHeadI; uniform vec4 uHairX; uniform vec3 uHairTip; uniform float uStone;
 ${CEL}
 vec3 bumpN(vec3 p, vec3 n, float h, float k){ vec3 dx=dFdx(p),dy=dFdy(p); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*n-g*k); }
 // しわの絵(高さ)から、面の向きをかたむける。cav: 谷の深さ。uFoldP: 絵の幅, 高さ, 高さの幅(m), 強さ
@@ -180,6 +194,7 @@ float weave(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7, m=0.
   return m; }
 vec3 shadeOf(vec3 b, vec3 t){ float l=lum(b); vec3 s=mix(vec3(l),b,1.22); return max(s,0.)*t; }
 void main(){
+  if(uCollar>0.&&int(vM.x*255.+.5)==15&&vO.y<uCollar&&vO.z>-.03&&abs(vO.x)>.72*vO.z) discard;          // 高い立ちえりの内側に入った髪は描かない(先がえりを突き抜けるので)
   float dz=dissolve(vO); if(uPass>.5) return; int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5), pat=int(vX.w*127.+.5);  float em=vM.y, gloss=vM.z; if(uStone>.5&&layer==3){ layer=10; gloss=0.; } vec3 n=normalize(vN); if(!gl_FrontFacing&&layer!=15) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW), nv=min(abs(dot(n,v)),1.);          // 髪の房は、遠目の形では表と裏が重なった板になる。裏が勝っても暗くならないよう、向きは返さない
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   float sun=outerShadow(vW)*mix(cloudShade(vW),1.,.35); vec3 K=levelAt(vW,sun), Lc=celDir();
@@ -207,7 +222,9 @@ void main(){
     if(slot==5){ vec3 sh=base*mix(vec3(.80,.54,.54),vec3(.92,.715,.725),smoothstep(.10,.75,lum(base))); c=mix(sh*mix(.80,1.,deep),base,lit); c=mix(c,base*vec3(1.04,.66,.58),lit*(1.-lit)*4.*.35);
       if(uHeadC.w>0.&&vO.z>0.){ float h=(uHeadC.y-.098)/1.505, u=abs(vO.x)/(.125+.33*(h-1.)), y=vO.y/h, d=y-1.3930-.0165*smoothstep(.05,1.,u), f=smoothstep(.09,.24,u)*smoothstep(1.02,.50,u)*smoothstep(0.,.035,vO.z); float lo=exp(-pow((d+.0036)/.0040,2.))*f, up=exp(-pow((d-.0032)/.0034,2.))*f, pit=exp(-pow(vO.x/.0100,2.)-pow((y-1.3955)/.0085,2.)); c=mix(c,sh*vec3(1.,.97,.96),clamp(lo*.60+pit*.42,0.,.7)*lit); c+=base*up*.055*lit; } }          // 鎖骨: 骨の下にやわらかい陰、上にうすい光、のどもとのくぼみ
     else if(layer==3){ // 金属: くっきりした映りこみ
-      vec3 r=reflect(-v,n); float e=r.y*.5+.5; vec3 rr=normalize(uHeadI*r); float b1=smoothstep(.50,.56,e)*.55+smoothstep(.70,.74,e)*.45, b2=smoothstep(.16,.10,abs(e-.36))*.35; vec3 dk=shadeOf(base,vec3(.34,.33,.44)); vec3 md=base*.74; vec3 hi=mix(base*1.35+.10,vec3(1.),.30); c=mix(dk,md,smoothstep(.22,.30,s)); c=mix(c,hi,b1*mix(.40,.95,lit)*mix(.55,1.,ao)); c+=base*b2*.55; float sp=smoothstep(.955,.972,dot(n,normalize(v+Lc))); c=mix(c,vec3(1.25),sp*.85*gloss); }
+      vec3 r=reflect(-v,n); float e=r.y*.5+.5; vec3 rr=normalize(uHeadI*r); float b1=smoothstep(.50,.56,e)*.55+smoothstep(.70,.74,e)*.45, b2=smoothstep(.16,.10,abs(e-.36))*.35; vec3 dk=shadeOf(base,vec3(.34,.33,.44)); vec3 md=base*.74; vec3 hi=mix(base*1.35+.10,vec3(1.),.30); c=mix(dk,md,smoothstep(.22,.30,s)); c=mix(c,hi,b1*mix(.40,.95,lit)*mix(.55,1.,ao)); c+=base*b2*.55; float sp=smoothstep(.955,.972,dot(n,normalize(v+Lc)));
+      if(uHeadC.y>1.4&&uHeadC.y<1.82&&vO.z>0.){ float h=(uHeadC.y-.098)/1.505, y=vO.y/h, cm=smoothstep(.175,.150,abs(vO.x)/h)*smoothstep(1.06,1.10,y)*smoothstep(1.42,1.40,y), t=vO.x/h*.55+y, px=fwidth(t)+1e-5, xh=vO.x/h, tp=sqrt(max(0.,1.-(xh+.078)*(xh+.078)/.0036)); sp*=1.-cm; float g=smoothstep(.0125*tp+px,.0125*tp-px,abs(t-1.300))+smoothstep(.0036*tp+px,.0036*tp-px,abs(t-1.274)); c=mix(c,vec3(1.10),min(g,1.)*step(.05,tp)*cm*.60*gloss*mix(.25,1.,lit)); }          // 胸当て: 丸い光が左右に並ぶと胸のふくらみに見えるので、ななめの短い一すじを片側にだけ置く
+      c=mix(c,vec3(1.25),sp*.85*gloss); }
     else { vec3 sh=shadeOf(base,mix(tint,vec3(.70,.60,.64),.35)); c=mix(sh*mix(.70,1.,deep),base*mix(.94,1.04,smoothstep(.55,.95,s)),lit); c*=1.+clamp(fu,-.6,.6)*.26; c=mix(c,base*vec3(1.02,.80,.80),lit*(1.-lit)*4.*.22); if(gloss>.25){ float sp=smoothstep(.90,.97,dot(n,normalize(v+Lc))); c+=(base*.8+.10)*sp*gloss*.55*lit; } }
     float rim=smoothstep(.58,.82,1.-nv)*smoothstep(-.25,.40,dot(n,Lc)); c+=(base*.75+.045)*rim*.50*mix(.4,1.,ao)*(slot==5?.6:1.); if(uStone>.5&&slot==5) c=base*(lum(c)/max(lum(base),.001)); c*=K; c+=base*em*3.2;
   }
@@ -223,8 +240,8 @@ let blankT = null; const blank = () => { if (!blankT) { blankT = new THREE.DataT
 export class CharaLook {
   constructor(pal = {}, o = {}) {
     const p = { ...DEF, ...pal }, v = x => ({ value: x }); this.o = o;
-    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uArm: v([V4(), V4()]), uHeadC: v(V4()), uHeadI: v(new THREE.Matrix3()), uStone: v(0), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
-      uFaceT: v(blank()), uHairT: v(blank()), uHairS: v(0), uIris: v([hex('#2f4a7c'), hex('#7fb4e6')]), uLine: v(hex('#2a1a20')), uBrowC: v(hex(p.hair).multiplyScalar(.56)), uGaze: v(V4(0, 0, 1, 0)), uMakeup: v(V4(.4, 0, 0, 0)), uEyeP: v(V4(.0136, .0166, .0222, 0)), uTear: v(0), uLids: v(V4(1, 1, -.0085, 0)), uOver: v(.020) };
+    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uCollar: v(0), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uArm: v([V4(), V4()]), uHeadC: v(V4()), uHeadI: v(new THREE.Matrix3()), uStone: v(0), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
+      uFaceT: v(blank()), uHairT: v(blank()), uHairS: v(0), uIris: v([hex('#2f4a7c'), hex('#7fb4e6')]), uLine: v(hex('#2a1a20')), uBrowC: v(hex(p.hair).multiplyScalar(.56)), uGaze: v(V4(0, 0, 1, 0)), uMakeup: v(V4(.4, 0, 0, 0)), uEyeP: v(V4(.0136, .0166, .0222, 0)), uTear: v(0), uMouth: v(V4(-.0605, .016, 0, 0)), uEyeC: v(V4(.038, -.0115, 0, 0)), uLids: v(V4(1, 1, -.0085, 0)), uOver: v(.020) };
   }
   pal(p) { for (const k in p) { const i = SLOT.indexOf(k); if (i > 0) this.u.uPal.value[i].copy(hex(p[k])); } return this; }
   mat(vs, fs, outline) { return new THREE.ShaderMaterial({ uniforms: uniforms(this.u), defines: defs(outline ? { OUTLINE: 1 } : {}), vertexShader: HEAD_V + vs, fragmentShader: COMMON + SURF + fs, side: outline ? THREE.BackSide : THREE.FrontSide }); }

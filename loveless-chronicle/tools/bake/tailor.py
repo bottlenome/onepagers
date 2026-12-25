@@ -282,7 +282,8 @@ class Fit(Form):
         S = s.flat(c+z*(d+.0005)+y*h*.42, z, y, 0.); fl = [(-w*1.04, h*.62), (w*1.04, h*.62), (w*1.04, -h*.10), (w*.62, -h*.52), (0, -h*.66), (-w*.62, -h*.52), (-w*1.04, -h*.10)]; s.plate(S, fl, .004*sc, .0018, .03, slot=slot, layer='leather', tone=tone*1.16, w=wf, pat=1); s.stud(c+z*(d+.005*sc)-y*h*.06, z, .0060*sc, .004*sc, slot='trim', w=wf); return s
     def button(s, a, v, l=.001, r=.0072, slot='trim', S=None, h=.0045): p, n = (s.U(A([a]), A([v]), l) if S is None else S.at(A([a]), A([v]), l)); return s.stud(p[0], n[0], r, h, slot=slot, w=None if S is None else S.w, m=10)
     # ---- 肌 ----
-    def skin(s, neck=(0, 1), arm=None, leg=None, hands=True, tris=620, torso=None):
+    def skin(s, neck=(0, 1), arm=None, leg=None, hands=True, tris=620, torso=None, bare=None):          # bare: 腕のこの割合から先は、広い袖の口からのぞけるので、かくれ面としてはぶかない(肌と、袖の裏地)
+        s.bare = bare
         if neck: a = np.linspace(-180, 180, 29); q = np.linspace(neck[0], neck[1], 14); aa, qq = np.meshgrid(a, q); G, N = s.N(aa, qq); v = G.reshape(-1, 3); f = orient(v, quads(28, 13), N.reshape(-1, 3)); s.add(v, f, N.reshape(-1, 3), slot='skin', layer='skin', w=s.wt, ao=np.where(qq.ravel() > .55, .70+.30*ss(.02, .11, s.H[1]-.055-v[:, 1]), 1.), wid=np.where(qq.ravel() > .8, 0, .8), tag='skin')
         if torso: a = np.linspace(-180, 180, 45); v_ = np.linspace(torso[0], torso[1], 18); aa, vv = np.meshgrid(a, v_); G, N = s.T(aa, vv, 0., 0.); v = G.reshape(-1, 3); s.add(v, orient(v, quads(44, 17), N.reshape(-1, 3)), N.reshape(-1, 3), slot='skin', layer='skin', w=s.wt, tag='skin')
         if arm: s.both(s._armskin, *arm)
@@ -344,15 +345,22 @@ class Fit(Form):
             b0, w0 = s.wc(p, u_, t_*(1.40-y1)/(1.40-.42)); m = ss(.0, .12, t_); b1, w1_ = s.wt(p); Z = np.zeros((len(p), NB)); [np.add.at(Z, (np.arange(len(p)), b_[:, i].astype(int)), w_[:, i]/255*q) for b_, w_, q in ((b0, w0, m), (b1, w1_, 1-m)) for i in range(4)]; return top4_(Z)
         fn = (lambda K: K.drape(m, amt, w=.016)) if ink is True else ink; return s.sheet(G, False, wcape, slot=slot, inner=in_slot, in_tone=kw.pop('in_tone', .9), lip='btlr', th=th, out=(0, 1.0*h, .3), ink=fn or None, co=(uu2*100, tt2), wrap=0, px=.0036, **{'tag': 'cape', **kw})
     # 肩をおおう短い外套。hem(a) → (前後のすその高さ v, 腕にそった長さ t)。体と腕の外側に押し出して、かぶせる
-    def poncho(s, hem, q0=.58, l0=.004, gap=.012, ge=.020, nu=48, nv=9, amp=.007, n=13, seed=5, flare=.012, a0=None, a1=None, slot='main', in_slot='sub', amt=.8, m=22, ink=True, lift=.0, **kw):
+    def poncho(s, hem, q0=.58, l0=.004, gap=.012, ge=.020, gs=.0125, nu=48, nv=9, amp=.007, n=13, seed=5, flare=.012, a0=None, a1=None, slot='main', in_slot='sub', amt=.8, m=22, ink=True, lift=.0, **kw):
         op = a0 is not None; a = np.linspace(-180, 180, nu+1) if not op else np.linspace(a0, a1, nu+1); aq = (a+180) % 360-180; x = np.abs(aq); sd = np.where(aq >= 0, 1., -1.); hv, ht = hem(aq); wb = ss(38, 66, x)*(1-ss(114, 142, x)); R = s.HR(aq, hv)+gap+flare; Ef = np.stack([R*np.sin(D2(aq)), hv*s.h, R*np.cos(D2(aq))-.008], -1); ph = np.clip((90-x)/38, -1.25, 1.25)*78; Ea, _ = s.M(ph, ht, ge); Ea = Ea*np.stack([sd, sd*0+1, sd*0+1], -1); E = Ef*(1-wb[:, None])+Ea*wb[:, None]; P0, N0 = s.N(aq, np.full_like(aq, q0), l0); t = np.linspace(0, 1, nv); G = P0[None]*(1-t[:, None, None])+E[None]*t[:, None, None]
-        ka = s.ka; sdf = lambda p: smin(s.torso(p, False)-gap, cap(mirx(p), s.S0, s.E, .0505*ka+ge, .0370*ka+ge), .045)
+        ka = s.ka; sdf = lambda p: smin(s.torso(p, False)-gap, cap(mirx(p), s.S0, s.E, .0505*ka+min(ge, gs), .0370*ka+ge), .045)          # 肩の付け根は余裕を小さくして、肩先を丸く落とす
         for it in range(5):
             v = G.reshape(-1, 3); d = sdf(v); g = unit(gradf(sdf, v)); G = (v+g*np.maximum(-d, 0)[:, None]).reshape(G.shape); G[0] = P0
             if it < 4: Q = gf(G, 1.0, axis=0, mode='nearest'); Q = gf(np.concatenate([Q[:, -4:-1], Q, Q[:, 1:4]], 1), 1.0, axis=1)[:, 3:-3] if not op else gf(Q, .8, axis=1, mode='nearest'); Q[0] = P0; Q[-1] = G[-1]*.5+Q[-1]*.5; G = Q
         if not op: G[:, -1] = G[:, 0]
+        # 段を弧の長さで置き直す: えりぐりから肩先までの間にも段を置く(無いと、腕を下ろした時に平らな板と角になる)
+        from scipy.interpolate import PchipInterpolator as PI
+        nv += 1; q = np.linspace(0, 1, nv)**1.12; sl = np.concatenate([np.zeros((1, nu+1)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2), 0)]); sl = sl/sl[-1]; G = np.stack([PI(sl[:, j], G[:, j])(q) for j in range(nu+1)], 1); t = q
         nn = gnorm(G, not op); c = A((0, 1.30*s.h, -.01)); nn = nn if ((G-c)*nn).sum() > 0 else -nn; G = G+nn*(amp*(waves(a, n, seed)-.35)*t[:, None]**.8+lift)[..., None]; G = G[::-1]; tt = np.repeat(t[::-1, None], nu+1, 1); aa = np.repeat(a[None], nv, 0); fn = (lambda K: K.drape(m, amt, w=.014)) if ink is True else ink
-        return s.sheet(G, not op, s.wt, slot=slot, inner=in_slot, lip='blr' if op else 'b', out=(0, 1.30*s.h, -.01), ink=fn or None, co=(aa, tt), wrap=360., **{'solid': False, 'tag': 'poncho', 'th': .0035, **kw})          # 札 poncho の布は、描く時に上腕の外へ押しだす(sheet で印をつける)
+        def soft(v):          # 重みは、腕の向きに広くならす。腕を下ろした時に、肩先の一か所で折れずに丸く落ちる
+            D = np.zeros((len(v), NB)); k = np.arange(len(v)); dr = unit(s.E-s.S0); ax = np.stack([np.sign(v[:, 0])*dr[0], np.full(len(v), dr[1]), np.full(len(v), dr[2])], 1)*ss(.05, .11, np.abs(v[:, 0]))[:, None]
+            for o, c in ((-.060, .12), (-.036, .18), (-.012, .20), (.012, .20), (.036, .18), (.060, .12)): b, w = s.wt(v+ax*o); np.add.at(D, (np.repeat(k, b.shape[1]), b.ravel()), (w/np.maximum(w.sum(1, keepdims=True), 1e-9)*c).ravel())
+            return top4_(D)
+        return s.sheet(G, not op, soft, slot=slot, inner=in_slot, lip='blr' if op else 'b', out=(0, 1.30*s.h, -.01), ink=fn or None, co=(aa, tt), wrap=360., **{'solid': False, 'tag': 'poncho', 'th': .0035, **kw})          # 札 poncho の布は、描く時に上腕の外へ押しだす(sheet で印をつける)
     # 葉・花びら・羽根: 根もと p から d の向きへのびる薄い板(両面)
     def blade(s, p, d, n, L=.10, w=.04, kind='leaf', bend=0., curl=0., slot='main', in_slot=None, weight=None, nu=4, nv=7, tone=1., rib=.0022, fold=.0, twist=0., cup=.0, layer='cloth', in_tone=.8, gloss=0., em=0., th=.0018, ink=True, grad=None, tag='blade', dent=0, rigid=False):
         o = A(p); d = unit(A(d)); n = unit(A(n)-d*(A(n) @ d)); x = np.cross(d, n); t = np.linspace(1, 0, nv); u = np.linspace(-1, 1, nu+1); uu, tt = np.meshgrid(u, t); pr = dict(leaf=lambda q: np.sin(np.pi*np.clip(q, 0, 1)**.72)**.85*(1-q*.12)+.02, petal=lambda q: np.sin(np.pi*np.clip(q*.86+.06, 0, 1)**1.25)**.62, feather=lambda q: np.clip(np.interp(q, [0, .12, .3, .7, .88, 1], [.10, .42, .85, 1., .74, .04]), 0, 1), slab=lambda q: np.interp(q, [0, .85, 1], [.8, 1., .02]), strip=lambda q: 0*q+1.)[kind]
@@ -406,12 +414,18 @@ class Fit(Form):
         return s
     # 毛皮の縁: 道 f(t)→(位置, 外向き) にそって、毛の房をならべる
     def fur(s, f, r=.028, n=60, L=.040, slot='sub', tone=1., weight=None, seed=3, dn=(0, -1, 0), rows=3, spread=1.2, layer='cloth', spots=0, spot=(.17, .15, .17)):
-        rg = np.random.default_rng(seed); W = weight or s.wt; t = np.linspace(0, 1, n*2); p, nn = f(t); tg = unit(np.gradient(p, axis=0)); b = unit(np.cross(tg, nn)); m = 8; a = np.linspace(0, TAU, m+1); G = p[:, None]+(nn[:, None]*np.cos(a)[None, :, None]+b[:, None]*np.sin(a)[None, :, None])*r*.66; G = np.transpose(G, (1, 0, 2)); s.sheet(G, False, W, slot=slot, layer=layer, tone=tone*.93, ao=1.6, lip='', out=None, N=unit(G-p[None]), solid=False, tag='fur'); V, F, N, T = [], [], [], []; k = 0
+        rg = np.random.default_rng(seed); W = weight or s.wt; t = np.linspace(0, 1, n*2); p, nn = f(t); tg = unit(np.gradient(p, axis=0)); b = unit(np.cross(tg, nn)); m = 8; a = np.linspace(0, TAU, m+1); G = p[:, None]+(nn[:, None]*np.cos(a)[None, :, None]+b[:, None]*np.sin(a)[None, :, None])*r*.46; G = np.transpose(G, (1, 0, 2)); s.sheet(G, False, W, slot=slot, layer=layer, tone=tone*.70, ao=1.6, lip='', out=None, N=unit(G-p[None]), solid=False, tag='fur'); V, F, N, T = [], [], [], []; k = 0
         for j in range(rows):
             for i in range(n):
-                q = (i+.5*(j % 2)+rg.uniform(-.3, .3))/n; q = min(max(q, 0), 1); c, e = f(A([q])); c, e = c[0], e[0]; ii = min(int(q*(2*n-1)), 2*n-1); bb, tt = b[ii], tg[ii]; th = (j/(max(rows-1, 1))-.5)*2*spread+rg.uniform(-.25, .25); d = unit(e*np.cos(th)+bb*np.sin(th)); sd = tt; root = c+d*r*.62; l = L*rg.uniform(.75, 1.2); kk = max(0., -(d @ A(dn))); tip = root+d*l*(.55+.35*kk)+A(dn)*l*(.62-.30*kk)+sd*rg.uniform(-.35, .35)*l; mid = root+d*l*(.45+.10*kk)+A(dn)*l*.12; wd = r*.36*rg.uniform(.8, 1.2); no = unit(np.cross(sd, tip-root)); no = no if no @ d > 0 else -no; V += [root-sd*wd-no*.003, root+no*wd*.30, root+sd*wd-no*.003, mid-sd*wd*.75, mid+no*wd*.30, mid+sd*wd*.75, tip]; F += [(k, k+1, k+4), (k, k+4, k+3), (k+1, k+2, k+5), (k+1, k+5, k+4), (k+3, k+4, k+6), (k+4, k+5, k+6)]; tn = tone*rg.uniform(.94, 1.06); up = unit(e*.8+d*.6-A(dn)*.15); N += [unit(up-sd*.22), up, unit(up+sd*.22)]*2+[up]; dk = spots and j == rows-1 and i % spots == spots//2; T += [tn*.86]*3+[tn*1.0]*3+[A(spot)*(1. if np.ndim(tone) else 2.) if dk else tn*1.08]; k += 7
+                q = (i+.5*(j % 2)+rg.uniform(-.3, .3))/n; q = min(max(q, 0), 1); c, e = f(A([q])); c, e = c[0], e[0]; ii = min(int(q*(2*n-1)), 2*n-1); bb, tt = b[ii], tg[ii]; th = (j/(max(rows-1, 1))-.5)*2*spread+(.28 if 0 < j < rows-1 else 0)+rg.uniform(-.30, .30); d = unit(e*np.cos(th)+bb*np.sin(th)); sd = tt; root = c+d*r*.40; l = L*rg.uniform(.75, 1.2); kk = max(0., -(d @ A(dn))); sw = .16*np.sin(q*41+j*2.1)+rg.uniform(-.12, .12); g = A(dn)*1.
+                # 房: 根もとは外へ立ち、先は重さで垂れる。上向きの房は外側へ寝かせる
+                P1 = root+d*l*(.42-.12*kk)+e*l*.22*kk; P2 = root+d*l*(.50-.34*kk)+e*l*(.10+.52*kk)+g*l*(.66-.40*kk)+sd*sw*l; wd = r*.42*rg.uniform(.75, 1.2); tn = tone*rg.uniform(.95, 1.05)
+                for m, u in enumerate((0., .36, .70)):
+                    c0 = root*(1-u)**2+P1*2*u*(1-u)+P2*u*u; ax = unit((P1-root)*(1-u)+(P2-P1)*u); x_ = unit(sd-ax*(sd @ ax)); no = unit(np.cross(x_, ax)); no = no if no @ unit(d+e) > 0 else -no; w_ = wd*(.92, 1.08, .66)[m]; V += [c0-x_*w_-no*w_*.42, c0+no*w_*.22, c0+x_*w_-no*w_*.42]; N += [unit(no*.7+e*.4-x_*.62), unit(no*.7+e*.4), unit(no*.7+e*.4+x_*.62)]; T += [tn*(.66, .90, 1.05)[m]]*3
+                V.append(P2); N.append(unit(no*.7+e*.4)); dk = spots and j == rows-1 and i % spots == spots//2; T.append(A(spot)*(1. if np.ndim(tone) else 2.) if dk else tn*1.14)
+                F += [(k+a_, k+b_, k+c_) for a_, b_, c_ in ((0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (3, 4, 7), (3, 7, 6), (4, 5, 8), (4, 8, 7), (6, 7, 9), (7, 8, 9))]; k += 10
         V, F, N, T, n = A(V), np.array(F), A(N), A(T), len(V); F = np.where(((fnorm(V, F)*N[F[:, 0]]).sum(1) < 0)[:, None], F[:, ::-1], F); T2 = T.copy(); T2 *= .80          # 毛先は薄い一枚なので、裏も同じ毛の色で張る(張らないと、墨の線の裏が黒い板に見える)
-        s.add(np.r_[V, V], np.r_[F, F[:, ::-1]+n], np.r_[N, N], tone=(.5 if np.ndim(tone) == 0 else 1)*np.r_[T, T2], slot=slot, layer=layer, w=W, wid=np.tile(A([.2, .2, .2, .35, .35, .35, .5]), 2*n//7), ao=1.7, occ=False, tag='fur'); return s
+        s.add(np.r_[V, V], np.r_[F, F[:, ::-1]+n], np.r_[N, N], tone=(.5 if np.ndim(tone) == 0 else 1)*np.r_[T, T2], slot=slot, layer=layer, w=W, wid=np.tile(A([.1]*3+[.3]*3+[.45]*3+[.5]), 2*n//10), ao=1.7, occ=False, tag='fur'); return s
     def cull(s, near=.030, rays=64):           # 重ね着の下に、ぴったりかくれて見えない面をはぶく。揺れるもの(すそ・外套・髪)はおおいに数えない
         # 何枚目の服か(肌は0枚目、袖は胴と同じ枚数)を数え、上に着た服の裏を見上げる位置の面も、かくれているとみなす(腕を回した時に、肩から肌や肌着が突きでないように)
         from arch_ray import Rays
@@ -428,6 +442,7 @@ class Fit(Form):
         for p in L:
             v, f, n = p['v'], p['f'], p['n']; Q = over.get(p['lap']); see = (lambda P, N: R.peek(Q, P, N, near, .15, rays)) if Q else (lambda P, N: R.open(P, N, near, rays)); a = see(v, n); fn = fnorm(v, f); fn = np.where((fn*n[f].mean(1)).sum(1, keepdims=True) < 0, -fn, fn); m = see(v[f].mean(1), unit(fn+1e-9)); b, w = p['W']; loose = (np.isin(b, sp)*w).sum(1) > 20
             leg = v[:, 1] < low; arm = np.abs(v[:, 0]) > .155*s.b; tol = .035 if Q else .001; keep = (a[f].max(1) > tol) | (m > tol) | loose[f].any(1) | (leg & ~arm)[f].any(1)
+            if getattr(s, 'bare', None) is not None and (p.get('tag') == 'skin' or p.get('lin')): keep |= (arm & (s.armt(np.c_[np.abs(v[:, 0]), v[:, 1:]]) > s.bare))[f].all(1)
             if keep.all(): continue
             f = f[keep]; u = np.unique(f); q = np.full(len(v), -1); q[u] = np.arange(len(u)); p['f'] = q[f]
             for key in ('v', 'n', 'uv', 'uv2', 'tan', 'col', 'mat', 'o', 'wid', 'ao'):

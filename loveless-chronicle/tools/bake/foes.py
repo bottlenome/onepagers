@@ -123,7 +123,7 @@ def dark_elf(f):
     f.both(lambda: [f.strap(lambda t: f.M(a0+da*t, t0+dt*t+.014*np.sin(t*7+a0), .0008), .0055, .0006, 0., slot='glow', layer='none', em=.55, n=16, weight=lambda p: f.wa(f.armt(p)), wfn=lambda t: np.sin(np.pi*np.clip(t, .03, .97))**.6) for a0, da, t0, dt in ((-80, 190, .34, .10), (-30, 170, .39, .09), (-110, 150, .44, .07))])
     tri = lambda a, n: np.abs(((A(a)*n/360) % 1)*2-1); H = lambda a: (np.interp(np.abs(a), [0, 28, 60, 180], [1.330, 1.300, 1.275, 1.215])-.050*(1-tri(a, 11))**1.3, .16-.055*(1-tri(a, 11))**1.3)
     CP = f.cape(.47, (64, 160), 1.402, .010, w1=(.36, .06), n=5, amp=.020, slot='sub', in_slot='main', in_tone=.9, nu=34, nv=15, back=.15, gap=.020, cut=lambda u: .12*np.abs(((u*4.5) % 2)-1)**.8+.10*np.abs(u)*(u < 0), m=10); CP.band('b', .008, slot='trim'); CP.band('r', .008, slot='trim')
-    P = f.poncho(H, .605, gap=.013, ge=.018, nu=88, nv=8, amp=.0, slot='sub', in_slot='main', in_tone=.9, tone=1.04, ink=lambda K: [K.line([(-180+360/11*i, .05), (-180+360/11*i, .95)], .0032, -.0020) for i in range(12)]); P.band('b', .007, slot='trim')
+    P = f.poncho(H, .70, gap=.013, ge=.018, nu=88, nv=8, amp=.0, slot='sub', in_slot='main', in_tone=.9, tone=1.04, ink=lambda K: [K.line([(-180+360/11*i, .05), (-180+360/11*i, .95)], .0032, -.0020) for i in range(12)]); P.band('b', .007, slot='trim')
     f.collar(.070, .560, .009, .040, open=36, tuck=-1, slot='sub', inner='main', in_tone=.9, back=1.35, nv=7, nu=34, pw=1.5).band('t', .006, slot='trim'); p, n = f.U(A([0.]), A([1.360]), .014); f.gem(p[0], n[0], .0115, .0145, .008, em=.55, rim='metal'); [f.blade(p[0]-n[0]*.002, (sd, .35, 0), n[0], .056, .020, 'leaf', slot='metal', layer='metal', gloss=.9, nu=2, nv=5, ink=None, fold=.25) for sd in (1, -1)]
     quiver(f, -112, .985, (-.20, 1., -.26), .052)
 
@@ -152,7 +152,7 @@ def legend_mage(f):
 @wear('fallen_angel', pal('#f4efe6', '#615a7c', '#d6b974', '#3a3344', '#dab865', '#cfe0ff', hair='#efeaf0', skin='#f3e1d9'), 'B')
 def fallen_angel(f):
     """祈りの手紙を届けていた翼。ひだの多い白い衣は、すそと袖から墨にひたっている"""
-    INK_ = (.25, .22, .32); i0 = len(f.P.L); f.skin(neck=(0, 1), arm=(-.05, 1.)); dyeskin(f, i0, lambda v: 1-.70*ss(.52, .84, f.armt(np.abs(v)*A((1, 0, 0))+v*A((0, 1, 1))))*(np.abs(v[:, 0]) > .12)); f.both(f._legskin, .30, .86); boots(f, .44, slot='sub', layer='cloth', tone=.62, cuff=0, trim='trim', wrinkle=.4, gloss=0., ease=((0, .0025), (.44, .003)))
+    INK_ = (.25, .22, .32); i0 = len(f.P.L); f.skin(neck=(0, 1), arm=(-.05, 1.), bare=.34); dyeskin(f, i0, lambda v: 1-.70*ss(.52, .84, f.armt(np.abs(v)*A((1, 0, 0))+v*A((0, 1, 1))))*(np.abs(v[:, 0]) > .12)); f.both(f._legskin, .30, .86); boots(f, .44, slot='sub', layer='cloth', tone=.62, cuff=0, trim='trim', wrinkle=.4, gloss=0., ease=((0, .0025), (.44, .003)))
     I = f.skirt(1.045, torn(hem(.150, .120, .080), .050, 24, 5), (.190, .205, .235), l0=.003, slot='sub', n=11, amp=.022, inner='sub', in_tone=.6, nu=60, nv=12, m=22, tone=.92)
     C = f.skirt(1.052, torn(hem(.215, .190, .115), .065, 26, 9), (.225, .245, .290), l0=.005, n=12, amp=.028, slot='main', inner='main', in_tone=.72, nu=72, nv=14, m=28, dye=(INK_, .04, .46), pat=27, pslot='leather', pk=.62)
     D = f.skirt(1.060, torn(lambda a: np.interp((A(a)+360) % 360, [0, 30, 100, 180, 260, 330, 360], [.86, .80, .60, .50, .56, .74, .86]), .040, 22, 4), (.220, .240, .262), l0=.006, n=10, amp=.022, slot='main', inner='main', in_tone=.76, nu=64, nv=9, m=20, tone=1.02, dye=(INK_, .0, .30)); D.band('b', .006, slot='trim')

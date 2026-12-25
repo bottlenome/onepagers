@@ -23,8 +23,16 @@ window.__bot = (() => {
     const m = g.eng.renderer.info.memory; log.push({ id, parts: seenParts(), dom: document.querySelectorAll('*').length, geo: m.geometries, tex: m.textures, heap: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6), odd: o }); shots.push(id); return true;
   };
   // メニューの頁をひとめぐりして、閉じる
-  const tour = async () => { const id = D.st.step; await press('Tab', 6); if (!ui.menu) return odd(id, 'メニューが開かない'); for (let i = 0; i < 7; i++) { await tick(4); await press('ArrowDown', 2); await press('KeyR', 4); } await press('Escape', 6); await real(300); await tick(6); if (ui.menu || ui.wants()) odd(id, 'メニューが閉じない'); };
+  const tour = async () => { const id = D.st.step; await press('Tab', 6); if (!ui.menu) return odd(id, 'メニューが開かない'); for (let i = 0; i < 7; i++) { await tick(4); const no = [...document.querySelectorAll('.log-l p')].filter(e => getComputedStyle(e).display === 'none').length; if (no) odd(id, `会話の記録に、見えない行が ${no}`); await press('ArrowDown', 2); await press('KeyR', 4); } await press('Escape', 6); await real(300); await tick(6); if (ui.menu || ui.wants()) odd(id, 'メニューが閉じない'); };
   const face = (n, d = 1.3) => g.hero.place(n.pos.x + Math.sin(n.yaw) * d, n.pos.z + Math.cos(n.yaw) * d, n.yaw + Math.PI, n.pos.y);
+  // せりふの枠は、いつも画面の中に、読める幅で出ているか
+  const boxed = id => { const T = ui.talk; if (!T.on || !T.cur || !vis(T.box)) return; const r = T.box.getBoundingClientRect(); if ((r.left < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2 || r.width < Math.min(300, innerWidth * .7)) && !bad.has('枠' + id)) { bad.add('枠' + id); odd(id, `せりふの枠が画面からはみ出す(左 ${Math.round(r.left)} 右 ${Math.round(r.right)} 下 ${Math.round(r.bottom)})`); } };
+  // 町にいる人ひとりに話しかけて、立ち話を終える(ひとつの町で一度)
+  const met = new Set(), chat = async id => {
+    const h = g.hero, n = [...D.npc.values()].filter(n => !n.def?.fac && n.key !== D.step.talk && Math.hypot(n.pos.x - h.pos.x, n.pos.z - h.pos.z) < 60 && D.lines(n).length).sort((a, b) => Math.hypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - Math.hypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0], town = D.loc?.town || D.loc?.site; if (!n || !town || met.has(town)) return; met.add(town);
+    const back = [h.pos.x, h.pos.z, h.yaw, h.pos.y]; face(n); await until(() => D.focus?.npc === n, 40); if (D.focus?.npc === n) { await press('KeyE', 3); await until(() => ui.talk.cur, 60); await real(700); await tick(6); if (!ui.talk.cur) odd(id, '話しかけても、せりふが出ない ' + n.key); boxed(id); }
+    for (let i = 0; i < 80 && (D.S.on || D.busy || ui.wants()); i++) { boxed(id); await press('Enter', 3); await tick(6); } h.place(...back);
+  };
   const fight = async id => { const h = g.hero, lv = D.step.lv || 30; if (h.p.lv < lv && id !== 'c0') level(lv); g.cheat = { dmg: id === 'c0' ? 3 : 5, def: .15 }; const k = ['KeyJ', 'KeyJ', 'KeyJ', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyH', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'][Math.random() * 14 | 0]; if (!h.auto_ && !g.noAuto && Math.random() < .1) await press('KeyT'); await press(k, 3); await tick(9); };
   const hunt = async (s, id) => { for (let i = 0; i <= s.kill && D.st.step === id; i++) { const f = await D.sp.make('slime', 1); g.addFoe(f, g.hero.pos.x + 2, g.hero.pos.z + 2); await tick(3); await press('KeyL'); g.cheat = { dmg: 5, def: .2 }; for (let k = 0; k < 60 && !f.dead; k++) await press('KeyJ', 4); await tick(20); } g.cheat = null; await tick(80); };
   const until = async (f, n = 600) => { for (let i = 0; i < n && !f(); i++) { await tick(3); await real(5); } return f(); };
@@ -39,8 +47,8 @@ window.__bot = (() => {
       if (performance.now() - since > (id === 'c7_end' ? 5e5 : 1.5e5)) { odd(id, '進まない'); return { stuck: id }; }   // 結末は、つくった人たちの名が流れるあいだ、本当の時間がかかる
       if (!made && document.querySelector('.jobs .sel')) { await create(); continue; }
       if (ui.wants()) { keys++; await press('Enter', 3); if (!D.S.on && !D.busy && keys % 40 === 39) await press('Escape', 3); continue; }
-      if (D.duel) { await fight(id); continue; } if (D.busy || D.S.on || D.moving) { await tick(9); if (D.S.on) await press('Enter', 1); continue; }
-      if (!seen.has(id)) { if (await quiet(id)) { seen.add(id); if (seen.size % 3 === 1) await tour(); } continue; }
+      if (D.duel) { await fight(id); continue; } if (D.busy || D.S.on || D.moving) { await tick(9); boxed(id); if (D.S.on) await press('Enter', 1); continue; }
+      if (!seen.has(id)) { if (await quiet(id)) { seen.add(id); if (seen.size % 3 === 1) await tour(); await chat(id); } continue; }
       if (s.lv) level(s.lv); g.clearFoes(); if (g.battle.on) g.endBattle(true); if (s.kill) { await hunt(s, id); continue; }
       const inn = s.enter || (typeof s.at?.[0] === 'string' && INNER.includes(s.at[0]) ? s.at[0] : null); if (inn && g.world.innerId !== inn) { D.enter(inn); await until(() => !D.moving && g.world.innerId === inn || D.S.on || D.busy); continue; } if (!inn && g.world.inner) { D.leave(g.world.innerId); await until(() => !D.moving && !g.world.inner); continue; }
       const p = D.S.at(s.at); if (!p) { odd(id, '目的地がない'); return { stuck: id }; }

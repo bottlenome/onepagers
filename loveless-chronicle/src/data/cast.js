@@ -20,9 +20,67 @@ export const CAST = {
   mina: { name: 'ミナ', kind: 'B', age: 'kid', browA: -.3, ...v('dress', 'bob', { hair: '#7a5236', main: '#e0a84a' }), scale: .70, headScale: 1.18, iris: ['#5c4630', '#d9b482'] }, elza: { name: 'エルザ', kind: 'B', age: 'lady', ...v('dress', 'long', { hair: '#7a5236', main: '#6d7f9a' }), iris: ['#5c4630', '#c29a6a'] }, dorgan: { name: 'ドルガン', kind: 'C', ...v('smith', 'bald', { hair: '#a84a2a' }), beard: 'full', gear: ['bandana'], scale: .92 }, miner: { name: '鉱夫頭ボルゴ', kind: 'C', ...v('smith', 'short', { hair: '#5a5550', main: '#6a5a48' }), beard: 'full', wrinkle: .4 },
   king: { name: '王', kind: 'A', age: 'man', ...v('king', 'short', { hair: '#a89a88' }), beard: 'full', gear: ['crown'], wrinkle: .5 }, jorg: { name: 'イェルク', kind: 'A', age: 'prince', ...v('scholar', 'swept', { hair: '#6d6a78' }), gear: ['glasses'], iris: ['#4a4a55', '#b9bcc8'], idle: 'hip' }, roza: { name: 'ロザ', kind: 'B', age: 'lady', ...v('dress', 'pony', { hair: '#8c2f3a', main: '#5a3a5a' }), iris: ['#3c7a55', '#a6e0b0'] }, banker: { name: '銀行の人', kind: 'A', age: 'prince', ...v('merchant', 'swept', { hair: '#3a3440', main: '#3c4458' }), gear: ['glasses'] }, keeper: { name: '倉庫番', kind: 'C', ...v('smith', 'short', { hair: '#5a4a3a', main: '#5a6a4a' }) }, shadowman: { name: '影の番人', kind: 'A', ...v('scholar', null, { main: '#2a2733', sub: '#3a3448', skin: '#4a4358', leather: '#2c2634' }), head: null, gear: ['hood'] },
   sequoia: { name: 'セコイア', kind: 'A', age: 'oldm', ...v('elder', 'long', { hair: '#e8ecdf', main: '#4a6a4a' }), head: 'elf', beard: 'long', wrinkle: .8 }, synther: { name: '調合師フィオレ', kind: 'B', age: 'lady', ...v('elf', 'bun', { hair: '#7a9a6a', main: '#6a5a8a' }), head: 'elf', gear: ['glasses'] }, enchanter: { name: '祈り手ソル', kind: 'A', age: 'prince', ...v('elf', 'long', { hair: '#e8d9a0' }), head: 'elf', gear: ['circlet'] },
-  hanna: { name: 'ハンナ', kind: 'B', age: 'oldf', ...v('dress', 'bun', { hair: '#a8a4a0', main: '#4f5570' }), wrinkle: .7, gear: ['kerchief'] }, waiter1: { name: '待つ人', kind: 'A', age: 'oldm', ...v('elder', 'short', { hair: '#c9c6c0', main: '#5a5f6e' }), wrinkle: .8 },
+  hanna: { name: 'ハンナ', kind: 'B', age: 'oldf', ...v('dress', 'bun', { hair: '#a8a4a0', main: '#4f5570' }), wrinkle: .7, gear: ['kerchief'] }, waiter1: { name: '待つ人', kind: 'B', age: 'lady', ...v('dress', 'braid', { hair: '#8d786a', main: '#59617a', trim: '#c9c2b0' }), iris: ['#4a4a55', '#b9bcc8'], wrinkle: .35 },
   guard: { name: '衛兵', kind: 'A', age: 'man', outfit: 'guard', hair: 'short', gear: ['helm_kettle'], pal: { hair: '#4a3a30' }, weapon: 'spear', idle: 'guardidle' },
 };
-// 町の人の素。seed から作る
+// 呼び名のある町の人の姿(番号は src/story/talk.js の PLACE の seed)。呼び名と話しぶりに、体つき・年・身なりを合わせる
+// [体, 顔の年, 服, 髪, 髪の色, 服の色, { g: かぶりもの b: ひげ w: しわ s: 背 hs: 頭の大きさ sk: 肌 e: 瞳 elf t: 縁の色 と、そのほか足すもの }]
+const TOWNSFOLK = {
+  11: ['B', 'girl', 'merchant', 'twin', '#b8683c', '#74845f', { e: 2, sk: 0 }],                                                    // よろず屋のペタ
+  21: ['B', 'lady', 'dress', 'pony', '#7a5236', '#7288a0', { g: ['kerchief'], sk: 1, e: 0 }],                                       // 水くみの女
+  34: ['C', 'big', 'smith', 'short', '#5a4632', '#8a4a34', { b: 'full', sk: 1, s: .97 }],                                           // 薪割りの男
+  45: ['A', 'boy', 'villager', 'swept', '#d0a35c', '#d8ccb4', { g: ['cap'], e: 0 }],                                                // パン焼きの若者
+  58: ['B', 'lady', 'dress', 'braid', '#6a5a50', '#7a5a7a', { w: .4, e: 5 }],                                                       // 編みものの女
+  63: ['A', 'boy', 'guard', 'spiky', '#b58a4a', '#6d7f9a', { g: ['helm_kettle'], weapon: 'spear', s: .96, hs: 1.04, e: 2 }],         // 見習い衛兵
+  71: ['A', 'man', 'merchant', 'swept', '#6a5a50', '#55707f', { b: 'goat', sk: 1, w: .25 }],                                        // 「かもめ亭」の主人
+  82: ['C', 'big', 'smith', 'bald', '#3a3034', '#4a5a6a', { b: 'full', sk: 2, scar: 1 }],                                           // 武器屋のギル
+  93: ['B', 'lady', 'merchant', 'short', '#3a3034', '#8a5a3a', { sk: 3, e: 1, t: '#e0b860' }],                                       // 防具屋のノーラ
+  104: ['B', 'girl', 'dress', 'bun', '#d8bc74', '#7aa07a', { g: ['glasses'], e: 2 }],                                                // 薬売りのテテ
+  117: ['B', 'lady', 'scholar', 'bob', '#7a6248', '#46607a', { sk: 1, e: 5 }],                                                      // 港の書記
+  121: ['A', 'oldm', 'villager', 'short', '#a49a90', '#5a7a8a', { g: ['bandana'], b: 'full', w: .6, sk: 2, e: 0 }],                 // 網をつくろう漁師
+  135: ['B', 'lady', 'dress', 'pony', '#a84a2f', '#5b7f88', { g: ['kerchief'], sk: 2, e: 2, t: '#f0e4c4' }],                         // 魚売りの女
+  148: ['A', 'man', 'villager', 'wolf', '#3a3034', '#d9d4c4', { g: ['bandana'], b: 'goat', sk: 3, e: 1 }],                           // 船乗り
+  152: ['A', 'prince', 'merchant', 'long', '#c89a52', '#7a5a8a', { g: ['cap'], e: 4 }],                                             // 旅の絵描き
+  167: ['C', 'big', 'smith', 'short', '#2a2226', '#6a6a4a', { g: ['bandana'], sk: 3 }],                                             // 荷運び
+  173: ['B', 'oldf', 'elder', 'bun', '#d8d4cc', '#8a5a4a', { g: ['kerchief'], w: .85, s: .93, sk: 1 }],                             // 灯売りの老婆
+  201: ['B', 'girl', 'dress', 'bob', '#3a3440', '#46404e', { g: ['kerchief'], e: 4, t: '#f2ece0' }],                                 // 「王冠の枕」の女中
+  214: ['B', 'lady', 'scholar', 'braid', '#9a6a3a', '#5f7259', { g: ['glasses'], sk: 1, e: 2 }],                                     // 薬草商のマルゴ
+  221: ['B', 'lady', 'merchant', 'bun', '#4a3a44', '#8a5066', { e: 3, t: '#e8cfa0', w: .2 }],                                        // 仕立て屋の女
+  232: ['A', 'man', 'villager', 'short', '#8a5a34', '#dcd2bc', { g: ['cap'], b: 'goat', sk: 1, w: .2 }],                             // パン屋
+  243: ['B', 'girl', 'sage', 'long', '#ecd08a', '#a8607e', { g: ['circlet'], e: 0, t: '#f0d890' }],                                 // 貴族の令嬢
+  254: ['A', 'man', 'elder', 'short', '#5a4632', '#6a5a4a', { b: 'full', sk: 3, e: 1 }],                                      // 巡礼の男
+  265: ['A', 'kid', 'villager', 'spiky', '#4a3a34', '#5a5a64', { g: ['cap'], s: .74, hs: 1.17, e: 1 }],                              // 煙突掃除の少年
+  276: ['A', 'oldm', 'elder', 'swept', '#d8d4cc', '#465070', { b: 'full', w: .8, t: '#d8b86a', scar: 1 }],                           // 退役した騎士
+  287: ['B', 'girl', 'dress', 'braid', '#d98f5a', '#8a9f72', { g: ['flower'], e: 2, sk: 1 }],                                        // 花売り
+  301: ['B', 'lady', 'dress', 'bun', '#4a3a34', '#8a5a3a', { g: ['kerchief'], w: .5, sk: 1 }],                                      // 宿のおかみ
+  312: ['A', 'boy', 'merchant', 'bob', '#dedbe2', '#5a6a7a', { e: 5 }],                                                              // 道具屋のハク
+  321: ['A', 'boy', 'villager', 'spiky', '#8a5a34', '#7a6a4a', { g: ['bandana'], sk: 2, e: 1 }],                                    // 若い鉱夫
+  332: ['B', 'lady', 'merchant', 'short', '#a8452f', '#7a7a72', { g: ['bandana'], sk: 2, e: 2 }],                                   // 石工の女
+  343: ['A', 'oldm', 'villager', 'bald', '#d4d0c6', '#6a5a48', { b: 'long', w: .9, sk: 1, s: .94 }],                                // 年寄りの鉱夫
+  354: ['B', 'girl', 'dress', 'bob', '#6a4a3a', '#c08a4a', { g: ['kerchief'], e: 0 }],                                               // 子守りの娘
+  401: ['B', 'girl', 'elf', 'bun', '#c9d6b8', '#8a6a4a', { elf: 1, e: 1 }],                                                         // 木の実の宿の番
+  412: ['B', 'lady', 'elf', 'pony', '#b0442c', '#8a5648', { elf: 1, e: 1 }],                                                        // 弓師のカエデ
+  423: ['B', 'lady', 'elf', 'long', '#dcd9e8', '#6b6e90', { elf: 1, e: 4 }],                                                        // 織り手のツキ
+  434: ['B', 'girl', 'elf', 'bob', '#86a86e', '#688470', { elf: 1, e: 2, g: ['sprout'] }],                                           // 薬師のフキ
+  441: ['A', 'boy', 'elf', 'wolf', '#8fb0b8', '#5f7f88', { elf: 1, e: 0 }],                                                         // 水くみの若者(ナギ)
+  452: ['B', 'lady', 'elf', 'braid', '#e8d9a0', '#7a5a3a', { elf: 1, e: 2 }],                                                       // 木札を彫る女
+  463: ['A', 'prince', 'elf', 'swept', '#6f8f62', '#4f6350', { elf: 1, e: 5 }],                                                     // 見張りの弓兵
+  474: ['A', 'boy', 'elf', 'bob', '#e9b1a4', '#7f9264', { elf: 1, e: 2, s: .74, hs: 1.13 }],                                        // 笛を吹く子
+  485: ['A', 'oldm', 'elder', 'bald', '#dfe4d6', '#7a6a4a', { elf: 1, b: 'long', w: .85, s: .95 }],                                 // 根を撫でる老人
+  501: ['C', 'big', 'smith', 'swept', '#8a8a92', '#3a3a44', { b: 'full', sk: 1, scar: 1 }],                                          // 無口な刀匠
+  512: ['B', 'lady', 'merchant', 'pony', '#5a4a42', '#5c4a50', { g: ['bandana'], w: .3, e: 5 }],                                    // 鎧直しの女
+  523: ['A', 'oldm', 'elder', 'bald', '#e0dcd2', '#6a7a5a', { b: 'long', g: ['glasses'], w: .85, s: .93 }],                          // びん詰めの老人
+  531: ['A', 'man', 'villager', 'short', '#5a4a42', '#5a6a72', { b: 'goat', w: .3 }],                                                // 待つ男
+  542: ['B', 'girl', 'dress', 'long', '#3a3440', '#7a6a8a', { e: 4 }],                                                              // 待つ娘
+  553: ['A', 'oldm', 'elder', 'short', '#d8d4cc', '#5a5048', { b: 'full', w: .85, sk: 1 }],                                          // 待つ老人
+  561: ['A', 'man', 'priest', 'short', '#4a3a30', '#6a6a7a', { b: 'full', sk: 2, w: .3 }],                                          // 鐘つき
+  572: ['B', 'girl', 'dress', 'twin', '#d9b48a', '#9a6a5a', { g: ['kerchief'], e: 1 }],                                              // 蝋燭売り
+  583: ['A', 'man', 'thief', 'wolf', '#3a3034', '#4a3a3a', { g: ['eyepatch'], b: 'goat', scar: 1, sk: 2, e: 5 }],                    // 片目の傭兵
+};
+export function townsfolk(seed, o = {}) {
+  const L = TOWNSFOLK[seed]; if (!L) return folk(seed, o); const [kind, age, outfit, hair, hc, main, { g = [], b, w = 0, s = 1, hs = 1, sk = 0, e = 1, elf, t, ...more } = {}] = L;
+  return { kind, age, outfit, head: elf ? 'elf' : 'n', hair, gear: g, beard: b, pal: { hair: hc, main, skin: SKINS[sk][0], ...(t ? { trim: t } : {}) }, iris: EYES[e].slice(0, 2), wrinkle: w, scale: s, headScale: hs, ...more };
+}
+// 名のない人の姿。seed から作る
 const MAINS = ['#8a6a4a', '#5f7a6a', '#7a5a6a', '#5a6a8a', '#a87a4a', '#6a7a4a', '#a0605a', '#4f6470'];
 export function folk(seed, o = {}) { const r = n => { let h = Math.imul(seed * 73 + n * 131 + 7, 2654435761) >>> 0; h ^= h >>> 15; return (Math.imul(h, 48271) >>> 0) / 4294967296; }, B = r(1) < .5, elf = o.elf, old = !elf && r(2) < .18, kid = !elf && !old && r(2) > .86; const outfit = elf ? 'elf' : old ? 'elder' : B ? (r(3) < .75 ? 'dress' : 'merchant') : (r(3) < .75 ? 'villager' : 'merchant'), hs = B ? ['bob', 'long', 'pony', 'bun', 'twin', 'short'] : ['short', 'swept', 'wolf', 'spiky', elf ? 'long' : 'bob'], hair = hs[r(4) * hs.length | 0]; const hc = elf ? ['#e8d9a0', '#7a9a6a', '#c9d6b8', '#e9b1a4', '#d9d6d2'] : old ? ['#cfcad0', '#a8a49c'] : ['#5a4632', '#8a5a34', '#3a3034', '#b58a4a', '#7a3a2a', '#6a5a50']; return { kind: B ? 'B' : 'A', outfit, head: elf ? 'elf' : 'n', hair, gear: !elf && !kid && r(5) < .28 ? [B ? 'kerchief' : 'cap'] : [], beard: !B && !elf && !kid && r(6) < .3 ? (r(7) < .5 ? 'full' : 'goat') : undefined, pal: { hair: hc[r(8) * hc.length | 0], ...(elf ? {} : { main: MAINS[r(9) * MAINS.length | 0] }), skin: SKINS[Math.min(4, r(10) * r(10) * 5 | 0)][0] }, iris: EYES[r(11) * EYES.length | 0].slice(0, 2), wrinkle: old ? .8 : 0, scale: kid ? .68 : .95 + r(12) * .08, headScale: kid ? 1.20 : 1, age: kid ? 'kid' : old ? (B ? 'oldf' : 'oldm') : B ? (r(13) < .5 ? 'girl' : 'lady') : elf ? (r(13) < .4 ? 'boy' : 'prince') : ['boy', 'prince', 'man', 'man'][r(13) * 4 | 0] }; }

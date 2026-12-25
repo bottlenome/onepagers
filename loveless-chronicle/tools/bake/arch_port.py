@@ -54,7 +54,7 @@ def _(b):
     cornice(b, W, D, .35+h1); cornice(b, W, D, y-.05, .24, .16); gabled(b, W, D, y, 2.1, wall=WALL, frame=Paint(WOOD, '#a08468', slot=3), gstyle='none', ox=.35, oz=.45, gw=(win(0, .7, .8, y=.4), win(0, .7, .8, y=.4)), tw=.52, te=.5, solid=False)
     with b.at(0, 0, F):
         for x, w in ar: ring_arch(b, x, w, .35, 2.75)
-        stall(b, -5.65, -.25, .35, 2.75, 2.2, goods=('mix', 'jar', 'potion'), front=[candle, mug, tray(['#e0a13c', '#c9553d']), mug], cz=1.35, cloth=None); niche(b, .32, 2.78, .35, 3.1, 1.7, WALL); b.on((1.55, .35, -.9), table, 1.2, .7); b.on((1.55, 1.12, -.9), candle)
+        stall(b, -5.65, -.25, .35, 2.75, 2.2, goods=('mix', 'jar', 'potion'), front=[candle, mug, tray(['#e0a13c', '#c9553d']), mug], cz=1.35, cloth=None, at=-1.45); niche(b, .32, 2.78, .35, 3.1, 1.7, WALL); b.on((1.55, .35, -.9), table, 1.2, .7); b.on((1.55, 1.12, -.9), candle)
         balcony(b, 0, .35+h1+.02, 7.0, 1.15, flowers=['#e0596a', '#f4efe4', '#f2c14e'])
         # 縁先の石畳の壇
         b.box((0, -.10, 1.9), (W+.4, .60, 3.8), CO.but(surf=STN, us=.5), r=.05, skip='y- z-'); b.floor(0, 1.9, W/2+.2, 1.9, .20); 
