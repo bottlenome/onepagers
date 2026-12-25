@@ -6,7 +6,7 @@ const zero = () => Object.fromEntries(STATS.map(k => [k, 0]));
 export const newEquip = id => ({ id, enh: 0, dur: EQUIPS[id].dur, max: EQUIPS[id].dur });
 export function newHero(name, job = 'warrior', look = {}) {
   const w = { warrior: 'wooden_stick', mage: 'wooden_staff', priest: 'wooden_staff', thief: 'dagger' }[job];
-  const p = { name, job, look, lv: 1, exp: 0, hp: 1, mp: 1, base: zero(), grow: zero(), gold: 100, bank: 0, eq: { weapon: newEquip(w), armor: newEquip('cloth'), accessory: null }, bag: [], items: { herb: 3 }, store: { items: {}, eq: [] }, done: [], loops: 0, maxLv: 1, titles: [], title: '', kills: {}, boss: {}, memories: [], arena: 0, skillbar: [] };
+  const p = { name, job, look, lv: 1, exp: 0, hp: 1, mp: 1, base: zero(), grow: zero(), gold: 100, bank: 0, eq: { weapon: newEquip(w), armor: newEquip('cloth'), accessory: null }, bag: [], items: { herb: 3 }, store: { items: {}, eq: [] }, done: [], loops: 0, maxLv: 1, titles: [], title: '', kills: {}, boss: {}, memories: [], arena: 0, skillbar: [], kept: null, trail: [], wore: {}, from: null };
   const s = stats(p); p.hp = s.hp; p.mp = s.mp; return p;
 }
 export const naked = p => { const s = {}; for (const k of STATS) s[k] = INIT[k] + (p.base[k] || 0) + (p.grow[k] || 0); return s; };
@@ -14,21 +14,31 @@ export function stats(p) {
   const s = naked(p); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const b = EQUIPS[e.id]; for (const k in b.s) s[k] += b.s[k]; if (e.enh && slot !== 'accessory') { if (slot === 'weapon') s[b.sub === 'staff' ? 'matk' : 'atk'] += e.enh * 2; else s.def += e.enh * 2; } }
   return s;
 }
-export function rates(p) { const r = { ...JOBS[p.job].rate }; for (const slot in p.eq) { const e = p.eq[slot]; if (e) for (const [k, v] of Object.entries(EQUIPS[e.id].g)) r[k] = Math.min(.95, (r[k] || 0) + v); } return r; }
+// のびやすさ。1を超えた分は「必ず+1、さらに確率で+1」
+export function rates(p) { const r = { ...JOBS[p.job].rate }; for (const slot in p.eq) { const e = p.eq[slot]; if (e) for (const [k, v] of Object.entries(EQUIPS[e.id].g)) r[k] = (r[k] || 0) + v; } return r; }
+// 武具が、どの能力をのばすか(2=よくのびる 1=のびる)
+export const growOf = id => Object.entries(EQUIPS[id].g).map(([k, v]) => [k, v >= .35 ? 2 : 1]);
 export const needExp = lv => lv * 10;
 export function expGain(lv, mlv) { if (lv > mlv) { const d = lv - mlv; return d > 5 ? 0 : Math.max(1, Math.floor(15 + mlv - d * 4)); } return Math.floor(15 + mlv + (mlv - lv) * 2); }
-export function levelUp(p, rnd = Math.random) { const j = JOBS[p.job], r = rates(p), gain = {}, lucky = {}; for (const k of STATS) { let g = j.base[k] || 0; if (rnd() < (r[k] || 0)) { g++; lucky[k] = 1; } p.grow[k] += g; gain[k] = g; } p.lv++; p.maxLv = Math.max(p.maxLv, p.lv); const s = stats(p); p.hp = Math.min(s.hp, p.hp + gain.hp + Math.ceil(s.hp * .25)); p.mp = Math.min(s.mp, p.mp + gain.mp + Math.ceil(s.mp * .25)); return { lv: p.lv, gain, lucky }; }
+export function levelUp(p, rnd = Math.random) { const j = JOBS[p.job], r = rates(p), gain = {}, lucky = {}, gear = {}; for (const k of STATS) { const x = r[k] || 0, own = j.rate[k] || 0, f = Math.floor(x + 1e-9), q = x - f; let g = (j.base[k] || 0) + f; const hit = q > 1e-9 && rnd() < q; if (hit) g++; if (hit || f) { if (x > own + .01) gear[k] = 1; if (hit) lucky[k] = 1; } p.grow[k] += g; gain[k] = g; } wearing(p); p.lv++; p.maxLv = Math.max(p.maxLv, p.lv); const s = stats(p); p.hp = Math.min(s.hp, p.hp + gain.hp + Math.ceil(s.hp * .25)); p.mp = Math.min(s.mp, p.mp + gain.mp + Math.ceil(s.mp * .25)); return { lv: p.lv, gain, lucky, gear }; }
+// 育つあいだ、どの武具を身につけていたか(彫り跡に残す)
+function wearing(p) { p.wore ??= {}; for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (e) { const w = p.wore[slot] ??= {}; w[e.id] = (w[e.id] || 0) + 1; } } }
+export const woreMost = p => ['weapon', 'armor', 'accessory'].map(s => Object.entries(p.wore?.[s] || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || null);
+// いまの周の彫り跡: どの職で、何を着けて、何がのびたか
+export function traceNow(p) { const adv = JOBS[p.job].type === 'advanced', K = STATS.filter(k => k !== 'mp').map(k => [k, (p.grow[k] || 0) / (k === 'hp' ? 2.4 : 1)]).sort((a, b) => b[1] - a[1]); return { job: adv ? p.from || null : p.job, adv: adv ? p.job : null, lv: p.lv, kit: woreMost(p), up: K.filter(x => x[1] > 0 && x[1] >= K[0][1] * .62).slice(0, 3).map(x => x[0]) }; }
 export function addExp(p, n, rnd) { const ups = []; if (p.lv >= MAX_LV) { p.exp = 0; return ups; } p.exp += n; while (p.lv < MAX_LV && p.exp >= needExp(p.lv)) { p.exp -= needExp(p.lv); ups.push(levelUp(p, rnd)); } if (p.lv >= MAX_LV) p.exp = 0; return ups; }
 
 // 転職。下級職は Lv1 に戻り、のびた力の一部が身体に残る
 export function canChange(p, job) { const j = JOBS[job]; if (!j || job === p.job) return false; if (j.type === 'advanced') return p.lv >= ADV_LV && JOBS[p.job].type === 'basic'; return true; }
 export function previewChange(p, job, memory) { if (JOBS[job].type === 'advanced') return null; const n = naked(p), o = {}; for (const k of STATS) o[k] = INIT[k] + Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); return o; }
-export function changeJob(p, job, memory = false) {
+// 削るとき、上級職の技を一つだけ身体に残せる(前に残した技と入れかえ)
+export const keepable = p => { const o = (JOBS[p.job].skills || []).filter(([lv]) => p.lv >= lv).map(x => x[1]); if (p.kept && !o.includes(p.kept)) o.push(p.kept); return o; };
+export function changeJob(p, job, memory = false, keep) {
   if (!canChange(p, job)) return false; if (!p.done.includes(p.job)) p.done.push(p.job);
-  if (JOBS[job].type === 'basic') { const n = naked(p); for (const k of STATS) p.base[k] = Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); p.grow = zero(); p.lv = 1; p.exp = 0; p.loops++; } else for (const k of STATS) p.grow[k] += Math.floor((JOBS[job].base[k] || 0) * 3);
+  if (JOBS[job].type === 'basic') { (p.trail ??= []).push({ ...traceNow(p), kept: keep && keepable(p).includes(keep) ? keep : p.kept || null, mem: memory ? 1 : 0 }); if (p.trail.length > 60) p.trail.shift(); if (keep !== undefined) p.kept = keepable(p).includes(keep) ? keep : p.kept || null; p.wore = {}; p.from = null; const n = naked(p); for (const k of STATS) p.base[k] = Math.floor((n[k] - INIT[k]) * (memory ? CARRY_MEMORY : CARRY)); p.grow = zero(); p.lv = 1; p.exp = 0; p.loops++; } else { p.from = p.job; for (const k of STATS) p.grow[k] += Math.floor((JOBS[job].base[k] || 0) * 3); }
   p.job = job; const s = stats(p); p.hp = s.hp; p.mp = s.mp; return true;
 }
-export function skills(p) { const o = []; const j = JOBS[p.job]; if (j.skills) for (const [lv, id] of j.skills) if (p.lv >= lv) o.push(id); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const id = SKILL_OF[EQUIPS[e.id].sub]; if (id && !o.includes(id)) o.push(id); if (e.skill && !o.includes(e.skill)) o.push(e.skill); } return o; }
+export function skills(p) { const o = []; const j = JOBS[p.job]; if (j.skills) for (const [lv, id] of j.skills) if (p.lv >= lv) o.push(id); for (const slot of ['weapon', 'armor', 'accessory']) { const e = p.eq[slot]; if (!e) continue; const id = SKILL_OF[EQUIPS[e.id].sub]; if (id && !o.includes(id)) o.push(id); if (e.skill && !o.includes(e.skill)) o.push(e.skill); } if (p.kept && SKILLS[p.kept] && !o.includes(p.kept)) o.push(p.kept); return o; }
 // 技の枠4つ。自分で決めた並びを保ち、空きは覚えている技で埋める
 export function skillbar(p) { const own = skills(p), bar = (p.skillbar || []).map(id => own.includes(id) ? id : null); while (bar.length < 4) bar.push(null); const rest = own.filter(id => !bar.includes(id)); for (let i = 0; i < 4; i++) if (!bar[i] && rest.length) bar[i] = rest.shift(); return bar.slice(0, 4); }
 export function resonance(p) { const w = p.eq.weapon, a = p.eq.armor; let best = null, rate = 0; for (const e of [w, a]) { if (!e) continue; const b = EQUIPS[e.id], r = b.res ? b.res + e.enh * .02 : 0; rate += r; if (r && (!best || e === w)) best = best || RES_OF[b.sub]; } return best ? { type: best, rate } : null; }

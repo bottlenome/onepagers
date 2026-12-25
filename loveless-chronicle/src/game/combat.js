@@ -6,25 +6,24 @@ import { SKILLS, BOW_ACT } from '../data/skills.js';
 import { COL, F } from '../gfx/fx.js';
 
 const A = new THREE.Vector3(), B = new THREE.Vector3();
-// ボスを倒すのは主人公。仲間がボスに与える傷は、主人公がそこまでに与えた分の一定割合まで(仲間だけで押し切れると、育て方で勝ち負けが分かれない)
-const ALLY_BOSS = .25;
-const allyCap = (d, n) => { const left = (d.byHero || 0) * ALLY_BOSS - (d.byAlly || 0), k = Math.max(1, Math.min(n, left * .5)); d.byAlly = (d.byAlly || 0) + k; return k; };
+// ボス戦の覚え書き。負けたとき、リラが敗因を一つだけ言うのに使う
+function tally(g, a, d, n, raw, magic) { const t = g.battle.tally ||= { phys: 0, mag: 0, out: 0, raw: 0, ally: 0 }; if (d.isHero) t[magic ? 'mag' : 'phys'] += n; else if (a?.isHero) { t.out += n; t.raw += raw; } else if (a?.team === 'hero') t.ally += n; }
 export const DIFF = { story: { name: 'ものがたり', dmg: .5, hp: .75, tell: 1.35, tokens: 1 }, normal: { name: '標準', dmg: 1, hp: 1, tell: 1, tokens: 2 }, hard: { name: '修羅', dmg: 1.8, hp: 1.35, tell: .85, tokens: 3 } };
 // h: { pow, type, elem, brk, crit, heavy, kb, dx, dz, at, src, blank }
 export function strike(g, a, d, h) {
   if (d.dead || d.gone || d.untouch || (d.down && d.team === 'hero')) return 0; const magic = h.type === 'magical', dir = h.dx !== undefined ? h : a ? { dx: Math.sin(a.to(d)), dz: Math.cos(a.to(d)) } : { dx: 0, dz: 1 };
-  if (d.team === 'hero' && d.evade?.(a, h)) return 0; if (d.inv > 0) return 0;
+  if (!h.sure && ((d.team === 'hero' && d.evade?.(a, h)) || d.inv > 0)) return 0;
   if (d.has('invincible') && !h.blank) { delete d.fx.invincible; g.fxs.shell(d.pos.x, d.pos.y + 1, d.pos.z, 1.3, { col: COL.light, life: .5, a: 2 }); g.num(d, '無効', 'guard'); g.sfx('barrier', d.pos); return 0; }
-  if (d.has('evade') && !h.blank) { if (--d.fx.evade.n <= 0) delete d.fx.evade; g.num(d, 'かわした', 'guard'); d.inv = .25; g.sfx('dodge', d.pos); d.sidestep?.(); return 0; } if (d.has('smoke') && !h.blank && Math.random() < .85) { g.num(d, 'かわした', 'guard'); g.sfx('dodge', d.pos); return 0; }
+  if (d.has('evade') && !h.blank && !h.sure) { if (--d.fx.evade.n <= 0) delete d.fx.evade; g.num(d, 'かわした', 'guard'); d.inv = .25; g.sfx('dodge', d.pos); d.sidestep?.(); return 0; } if (d.has('smoke') && !h.blank && !h.sure && Math.random() < .85) { g.num(d, 'かわした', 'guard'); g.sfx('dodge', d.pos); return 0; }
   const S = a ? a.st : h.st, atk = h.type === 'hybrid' ? (S.atk * (a?.has('atkup2') ? 1.5 : 1) + S.matk) * .5 : magic ? S.matk : S.atk; let def = h.type === 'hybrid' ? (d.st.def + d.st.mdef) * .5 : magic ? d.st.mdef : d.st.def; if (d.has('defup')) def *= 1.5; if (d.has('ironwall')) def *= 2; if (d.has('expose')) def *= .7;
   let n = a?.boss || d.boss ? (a?.boss ? bossBlow : bossHit)(atk, def) * h.pow * (h.up || 1) : (a?.team === 'foe' ? foeDamage : damage)(atk * h.pow * (h.up || 1), def * Math.min(1, .35 + h.pow * .65)); const critP = h.crit ?? .05; const crit = h.nocrit ? false : Math.random() < critP + (a?.critUp || 0); if (crit) n *= 1.8;
-  const weak = d.resist && (h.type === 'physical' ? d.resist === 'm' : d.resist === 'p') && h.type !== 'hybrid'; if (d.broken > 0) n *= 1.5; if (a?.outMul) n *= a.outMul(h, d); if (a && a.team === 'foe') { n *= g.diff.dmg * (a.m?.out || 1); if (h.vol) { if (h.vol.has(d)) n *= .35; h.vol.add(d); } } if (d.has('guard')) n *= .5; if (magic && d.has('mbarrier')) n *= .5; if (d.has('vulnerable')) n *= 2.5; if (d.inMul) n *= d.inMul(h, a); if (d.has('mark')) n *= 1.15;
+  const weak = d.resist && (h.type === 'physical' ? d.resist === 'm' : d.resist === 'p') && h.type !== 'hybrid'; if (d.broken > 0) n *= 1.5; if (a?.outMul) n *= a.outMul(h, d); if (a && a.team === 'foe') { n *= g.diff.dmg * (a.m?.out || 1) * (a.anger || 1); if (h.vol) { if (h.vol.has(d)) n *= .35; h.vol.add(d); } } if (d.has('guard')) n *= .5; if (magic && d.has('mbarrier')) n *= .5; if (d.has('vulnerable')) n *= 2.5; if (d.inMul) n *= d.inMul(h, a); if (d.has('mark')) n *= 1.15;
   if (h.elem && g.weather?.wet) n *= h.elem === 'thunder' ? 1.2 : h.elem === 'fire' ? .85 : 1;   // 雨は雷を通し、火を弱める
   const sneak = d.team === 'foe' && d.mode === 'idle' && !d.boss && a && a.team !== 'foe' && !h.quiet; if (sneak) n *= 1.5;   // 気づかれる前の一撃
-  if (d.boss && a?.team === 'hero') { if (a.isHero) d.byHero = (d.byHero || 0) + n; else n = allyCap(d, n); } n = Math.max(1, Math.round(n)); if (h.cap) n = Math.min(n, h.cap); d.hp -= n; if (d.minHp !== undefined && d.hp < d.minHp) d.hp = d.minHp; const p = h.at || d.center(A);
+  n = Math.max(1, Math.round(n)); if (h.cap) n = Math.min(n, h.cap); if (d.boss || a?.boss) tally(g, a, d, n, atk * h.pow, magic); d.hp -= n; if (d.minHp !== undefined && d.hp < d.minHp) d.hp = d.minHp; const p = h.at || d.center(A);
   // 見た目と手応え
   const big = h.heavy ? 1 : h.pow >= 2 ? .8 : 0; if (h.elem && !h.quiet) g.fxs.elem(h.elem, p.x, p.y, p.z, .55 + big * .5, { small: 1, ground: d.pos.y }); else if (!h.quiet) g.fxs.hit(p.x, p.y, p.z, { crit, big, dx: dir.dx, dz: dir.dz, col: d.team === 'hero' ? COL.verm : undefined });
-  g.num(d, n, d.team === 'hero' ? 'hurt' : crit ? 'crit' : magic ? 'mag' : weak ? 'weak' : ''); if (weak && !(d.weakT > g.time)) { d.weakT = g.time + 2.5; g.num(d, '弱点', 'tag'); } if (sneak) g.num(d, '不意打ち', 'tag'); g.sfx(crit ? 'crit' : d.hard ? 'hit_hard' : big ? 'hit_heavy' : 'hit_flesh', p); d.body.hit?.(dir.dx, dir.dz, .6 + big * .7);
+  g.num(d, n, d.team === 'hero' ? 'hurt' : crit ? 'crit' : magic ? 'mag' : weak ? 'weak' : ''); if (d.boss && a?.isHero && !weak && atk / (atk + def) < .34 && !(d.weakT > g.time)) { d.weakT = g.time + 3; g.num(d, magic ? '魔法が、散る' : '刃が、通らない', 'tag'); } if (weak && !(d.weakT > g.time)) { d.weakT = g.time + 2.5; g.num(d, '弱点', 'tag'); } if (sneak) g.num(d, '不意打ち', 'tag'); g.sfx(crit ? 'crit' : d.hard ? 'hit_hard' : big ? 'hit_heavy' : 'hit_flesh', p); d.body.hit?.(dir.dx, dir.dz, .6 + big * .7);
   const stop = h.quiet ? 0 : (crit ? .085 : big ? .075 : .038); if (a && !h.proj) a.freeze = Math.max(a.freeze, stop); d.freeze = Math.max(d.freeze, stop); if (d.team === 'hero' && d.isHero) { g.fxs.quake(.10 + big * .22, d.pos, g.cam.pos); } else if (a?.isHero && (big || crit)) g.fxs.quake(.05 + big * .08);
   d.knock(dir.dx, dir.dz, h.kb ?? (big ? 7 : 2.4)); if (!d.broken) d.brk += h.pow * (h.brk || 1) * (weak ? 1.7 : 1) * (crit ? 1.25 : 1) * (a?.brkMul || 1);
   if (h.slow) d.add('slow', 4); a?.dealt?.(d, n, h, crit); d.hurt?.(a, n, h, crit); if (d.hp <= 0) d.fall?.(a, h); else if (!d.broken && d.brkMax && d.brk >= d.brkMax) d.shatter?.(a); return n;
