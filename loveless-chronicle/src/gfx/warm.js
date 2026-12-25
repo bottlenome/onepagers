@@ -9,7 +9,7 @@ import { fxMaterials } from './fx.js';
 // 作中で使う材質の見本。新しい種類の材質を足したら、ここにも足す(足りないと test/play.mjs が知らせる)
 function samples() {
   const S = new THREE.Scene(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const put = (m, Kind = THREE.Mesh) => S.add(new Kind(g, m));
-  const body = new Look(), face = new Look({}, { face: 1 }), thing = new Look({}, { double: 1 }); for (const line of [false, true]) { put(body.material(line), THREE.SkinnedMesh); put(face.material(line), THREE.SkinnedMesh); put(body.material(line)); } put(thing.material(false));
+  const body = new Look(), folk = new Look({}, { hair: 1 }), thing = new Look({}, { double: 1 }); for (const line of [false, true]) { put(body.material(line), THREE.SkinnedMesh); put(folk.material(line), THREE.SkinnedMesh); put(body.material(line)); } put(thing.material(false));
   const who = new CharaLook(); for (const line of [false, true]) { put(who.material(line), THREE.SkinnedMesh); put(who.faceMaterial(line)); }
   for (const k of ['out', 'far', 'in']) { put(archMaterial(k)); put(leafMaterial(k)); } for (const m of [shaftMaterial('in'), shaftMaterial('out'), lakeMaterial(), mirrorMaterial(), smokeMaterial(), ...fxMaterials()]) put(m); put(new THREE.LineBasicMaterial(), THREE.Line); return S;
 }

@@ -11,7 +11,7 @@ export async function loadBin(url, onProgress) {
     if (a.uv !== undefined) { m.uv = new Int16Array(buf, o + a.uv, n * 2); m.tan = new Int8Array(buf, o + a.tan, n * 4); m.out = new Int8Array(buf, o + a.out, n * 4); }
     if (a.uvb !== undefined) m.uvb = new Uint16Array(buf, o + a.uvb, n * 2);
     if (m.meta?.fold && globalThis.createImageBitmap) { const [w, h, at, len, k] = m.meta.fold, pic = await createImageBitmap(new Blob([new Uint8Array(buf, o + at, len)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = m.fold = new THREE.Texture(pic, undefined, THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter, THREE.RedFormat); t.flipY = false; t.needsUpdate = true; m.foldP = [w, h, k]; }
-    if (m.meta?.tex) { const [w, h, at] = m.meta.tex, t = m.shade = new THREE.DataTexture(new Uint8Array(buf, o + at, w * h), w, h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
+    if (Array.isArray(m.meta?.tex)) { const [w, h, at] = m.meta.tex, t = m.shade = new THREE.DataTexture(new Uint8Array(buf, o + at, w * h), w, h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
     m.index = m.i32 ? new Uint32Array(buf, o + m.idx, m.i) : new Uint16Array(buf, o + m.idx, m.i); m.name = k;
     // 遠目の形: どの頂点をどこへ寄せるか(tools/bake/lods.py が作る)
     if (a.l1 !== undefined) { const T = m.i32 ? Uint32Array : Uint16Array, A = new T(buf, o + a.l1, n), B = new T(buf, o + a.l2, n); for (let i = 0; i < n; i++) A[i] = i - A[i]; for (let i = 0; i < n; i++) if (A[i] === i) B[i] = i - B[i]; for (let i = 0; i < n; i++) if (A[i] !== i) B[i] = B[A[i]]; m.maps = [A, B]; }

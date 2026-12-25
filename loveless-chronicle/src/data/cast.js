@@ -1,4 +1,4 @@
-// 人物の姿。outfit/hair/beard/gear は tools/bake の outfits.py・hairs.py・hats.py の名、age は顔の型(faces.py: girl lady boy prince man kid oldm oldf)、色は配色枠の差し替え
+// 人物の姿。outfit/hair/beard/gear は tools/bake の outfits.py・hairs.py・hats.py の名、age は顔の型(faces.py: girl lady boy prince man big kid oldm oldf)、色は配色枠の差し替え
 export const HAIRS = { A: [['short', '短髪'], ['swept', '流し髪'], ['spiky', '逆立て'], ['wolf', '狼髪'], ['bob', 'おかっぱ'], ['pony', '結い髪'], ['long', '長髪']], B: [['bob', 'おかっぱ'], ['long', '長髪'], ['pony', '結い髪'], ['twin', '二つ結び'], ['bun', 'お団子'], ['short', '短髪'], ['wolf', '狼髪'], ['swept', '流し髪'], ['spiky', '逆立て'], ['braid', '編み込み']] };
 export const HAIRC = [['#e4e2ec', '銀'], ['#3a3440', '墨'], ['#6b4630', '栗'], ['#c89a52', '麦'], ['#a8452f', '赤銅'], ['#3f5a8c', '藍'], ['#5f8a5c', '若葉'], ['#d98fa6', '桜'], ['#8a6bb8', '藤']];
 export const EYES = [['#4a6ea8', '#a9cdf0', '空'], ['#6a4a28', '#d9a862', '琥珀'], ['#3c7a55', '#a6e0b0', '翠'], ['#7a3048', '#ef9aa8', '柘榴'], ['#54408c', '#c3aef0', '菫'], ['#4a4a55', '#b9bcc8', '灰']];

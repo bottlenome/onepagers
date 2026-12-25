@@ -199,7 +199,7 @@ def add(path, size):
         for a in m['attr']: at[a] = put(get(m, a, '<i2' if a == 'pos' else 'u1'))
         at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); e = m.get('meta') or {}
         if 'fold' in e: w_, h_, o_, l_, k_ = e['fold']; e['fold'] = [w_, h_, put(np.frombuffer(d, np.uint8, l_, o_)), l_, k_]          # しわの絵と、髪の影の表
-        if 'tex' in e: w_, h_, o_ = e['tex'][:3]; e['tex'] = [w_, h_, put(np.frombuffer(d, np.uint8, w_*h_, o_))]
+        if isinstance(e.get('tex'), list): w_, h_, o_ = e['tex'][:3]; e['tex'] = [w_, h_, put(np.frombuffer(d, np.uint8, w_*h_, o_))]
         tot[0] += len(f); tot[1] += int(left[0]); tot[2] += int(left[1])
     h = json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); old = os.path.getsize(path)
     with open(path, 'wb') as fp: fp.write(gzip.compress(len(h).to_bytes(4, 'little') + h + bytes(body), 9, mtime=0))

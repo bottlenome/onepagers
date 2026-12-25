@@ -94,10 +94,15 @@ ${OUTV}
 #ifdef USE_SKINNING
 // 上げた脚が服を突きぬけないよう、すそと外套の点を脚の外へ出す。押す向きは、仕立てた時にその点が脚のどちら側にあったかで決める。重ね着の順は変えない
 // o: 仕立てた時の点(腰に下がる固い物は、その下の端) p: 動いた後のその点 n: 面の向き
-void legOut(inout vec3 p,inout vec3 n,vec3 o,float f,vec4 A,vec4 B,mat4 M,float w){
-  vec3 ab=B.xyz-A.xyz; float q=dot(o-A.xyz,ab)/dot(ab,ab), t=clamp(q,0.,1.); w*=smoothstep(1.4,1.,q)*smoothstep(-.4,-.05,q); if(w<.01) return; vec3 D=o-(A.xyz+ab*t); float D0=length(D), r=mix(A.w,B.w,t); r=D0<r?D0*.995:r*.995+.035*(1.-exp((r-D0)/.035));
+void legOut(inout vec3 p,inout vec3 n,vec3 o,float f,vec4 A,vec4 B,mat4 M,vec2 z,float w){
+  vec3 ab=B.xyz-A.xyz; float q=dot(o-A.xyz,ab)/dot(ab,ab), t=clamp(q,0.,1.); w*=smoothstep(1.4,1.,q)*smoothstep(z.x,z.y,q); if(w<.01) return; vec3 D=o-(A.xyz+ab*t); float D0=length(D), r=mix(A.w,B.w,t); r=D0<r?D0*.995:r*.995+.035*(1.-exp((r-D0)/.035));
   vec3 u=normalize(mat3(M)*D), a=(M*vec4(A.xyz,1.)).xyz, e=(M*vec4(B.xyz,1.)).xyz-a, d=p-a; d-=e*clamp(dot(d,e)/dot(e,e),0.,1.); float k=dot(d,u), l=length(d-u*k), h=sqrt(max(r*r-l*l,0.))-k; if(h<=0.) return;
   vec3 g=u*min(h,.30)*w*(1.-smoothstep(r,r*2.,l)); n=mix(n,mat3(M)*normal.xyz,f*min(length(g)/max(length((M*vec4(o,1.)).xyz-p),1e-4),1.)); p+=g;
+}
+// 脚のつけ根のあたりの布は、帯の下の線を軸に、太ももと同じ向きへ回す(上の 10cm ほど。その下は、ずれた分だけ平行に動く)。押しだすだけだと、布が上へ折り重なって裂けて見える。H: 腰の向き
+void legRide(inout vec3 p,vec3 o,vec4 A,vec4 B,mat3 M,mat3 H,float w){
+  vec3 ab=B.xyz-A.xyz; float L=length(ab), s=max(A.y+.11*L-o.y,0.), k=.24*L; w*=smoothstep(2.1,1.,abs(o.x-A.x)/A.w); if(w<.01||s<=0.) return;
+  vec3 u=normalize(M*(o-(A.xyz+ab*clamp(dot(o-A.xyz,ab)/(L*L),0.,1.)))), g=(H-M)*vec3(0.,k*(1.-exp(-s/k)),0.); p+=g*w*smoothstep(0.,.02,dot(g,u));
 }
 #endif
 void main(){
@@ -106,16 +111,17 @@ void main(){
   mat4 sm=mat4(0.); sm+=skinWeight.x*boneMatX; sm+=skinWeight.y*boneMatY; sm+=skinWeight.z*boneMatZ; sm+=skinWeight.w*boneMatW; sm=bindMatrixInverse*sm*bindMatrix; mat3 nm=mat3(modelMatrix)*mat3(sm);
   vec3 sp=(sm*vec4(position,1.)).xyz, sn=mat3(sm)*objectNormal;
   float cw=uLeg[0].w>0.?dot(skinWeight,step(vec4(22.5),skinIndex)*step(skinIndex,vec4(39.5))):0.;
-  if(cw>.004||(uLeg[0].w>0.&&aTan.w<-.25&&skinIndex.x>22.5&&skinIndex.x<39.5)){
-    cw=smoothstep(0.,.13,cw); vec4 mx=vec4(-1.,1.,1.,1.); vec3 o=position; float f=1.; if(aTan.w<-.25){ o+=aTan.xyz*.254; f=(-aTan.w-.3)*2.; cw=1.; }          // 固い物は、つけ根(f=0)で開くように、下の端が押された分だけ動く
+  if(cw>.002||(uLeg[0].w>0.&&aTan.w<-.25&&skinIndex.x>22.5&&skinIndex.x<39.5)){
+    cw=smoothstep(0.,.008,cw); vec4 mx=vec4(-1.,1.,1.,1.); vec3 o=position; float f=1.; if(aTan.w<-.25){ o+=aTan.xyz*.254; f=(-aTan.w-.3)*2.; cw=1.; }          // 固い物は、つけ根(f=0)で開くように、下の端が押された分だけ動く
     vec3 p0=(sm*vec4(o,1.)).xyz, p=p0; mat4 m1=bindMatrixInverse*getBoneMatrix(15.),m2=bindMatrixInverse*getBoneMatrix(16.),m3=bindMatrixInverse*getBoneMatrix(19.),m4=bindMatrixInverse*getBoneMatrix(20.);
-    legOut(p,sn,o,f,uLeg[1],uLeg[2],m2,cw); legOut(p,sn,o,f,uLeg[1]*mx,uLeg[2]*mx,m4,cw); legOut(p,sn,o,f,uLeg[0],uLeg[1],m1,cw); legOut(p,sn,o,f,uLeg[0]*mx,uLeg[1]*mx,m3,cw); sp+=(p-p0)*f;
+    mat4 m0=bindMatrixInverse*getBoneMatrix(0.); legRide(p,o,uLeg[0],uLeg[1],mat3(m1),mat3(m0),cw); legRide(p,o,uLeg[0]*mx,uLeg[1]*mx,mat3(m3),mat3(m0),cw);
+    vec2 zs=vec2(-.4,-.05), zt=vec2(-.11,.06); legOut(p,sn,o,f,uLeg[1],uLeg[2],m2,zs,cw); legOut(p,sn,o,f,uLeg[1]*mx,uLeg[2]*mx,m4,zs,cw); legOut(p,sn,o,f,uLeg[0],uLeg[1],m1,zt,cw); legOut(p,sn,o,f,uLeg[0]*mx,uLeg[1]*mx,m3,zt,cw); sp+=(p-p0)*f;
   }
   vec4 wp=modelMatrix*vec4(sp,1.); vN=normalize(mat3(modelMatrix)*sn); vO=position; vR=objectNormal; vUv=uv*4.; vUvB=aUvB; vC=aCol; vM=aMat; vX=aTan; vT=nm*(aTan.xyz+vec3(1e-5));
   #ifdef OUTLINE
     wp.xyz=lineOut(wp.xyz,normalize(nm*aOut.xyz),aOut.w); wp.xyz+=normalize(wp.xyz-uCam)*.003*smoothstep(.45,.0,aOut.w);
   #endif
-  vW=wp.xyz; if(uPass<.5&&uLeg[0].w>0.) wp.xyz+=normalize(wp.xyz-uCam)*.009*dot(skinWeight,step(vec4(14.5),skinIndex)*step(skinIndex,vec4(16.5))+step(vec4(18.5),skinIndex)*step(skinIndex,vec4(20.5)));          // 脚は奥行きだけ少し下げ、布をいつも手前にする
+  vW=wp.xyz; if(uPass<.5&&uLeg[0].w>0.) wp.xyz+=normalize(wp.xyz-uCam)*mix(.009,.032,smoothstep(-.30,-.10,position.y-uLeg[0].y))*dot(skinWeight,step(vec4(14.5),skinIndex)*step(skinIndex,vec4(16.5))+step(vec4(18.5),skinIndex)*step(skinIndex,vec4(20.5)));          // 脚は奥行きだけ少し下げ、布をいつも手前にする(脚を上げるとふくらむ、つけ根ほど大きく)
   gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 const BODY_F = /* glsl */`
@@ -123,8 +129,11 @@ varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varyin
 ${CEL}
 vec3 bumpN(vec3 p, vec3 n, float h, float k){ vec3 dx=dFdx(p),dy=dFdy(p); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*n-g*k); }
 // しわの絵(高さ)から、面の向きをかたむける。cav: 谷の深さ。uFoldP: 絵の幅, 高さ, 高さの幅(m), 強さ
-vec3 foldN(vec3 p, vec3 n, out float cav){ cav=0.; if(uFoldP.z<=0.||vUvB.x+vUvB.y<.006) return n; vec2 e=1./uFoldP.xy; float h0=texture(uFoldT,vUvB).r, a1=texture(uFoldT,vUvB+vec2(e.x,0.)).r, a0=texture(uFoldT,vUvB-vec2(e.x,0.)).r, b1=texture(uFoldT,vUvB+vec2(0.,e.y)).r, b0=texture(uFoldT,vUvB-vec2(0.,e.y)).r;
-  vec2 g=vec2(a1-a0,b1-b0)*.5*uFoldP.z*uFoldP.w, ux=dFdx(vUvB)*uFoldP.xy, uy=dFdy(vUvB)*uFoldP.xy; cav=((a1+a0+b1+b0)*.25-h0)*uFoldP.z; vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); return normalize(abs(det)*n-sign(det)*(dot(g,ux)*r1+dot(g,uy)*r2)); }
+vec3 foldN(vec3 p, vec3 n, out float cav){ cav=0.; if(uFoldP.z<=0.||vUvB.x+vUvB.y<.006) return n; vec4 e=vec4(1.478,.612,-.612,-1.478); vec2 q=1./uFoldP.xy;
+  // 絵の高さは256段しかないので、となりとの差だけだと影のふちが階段になる。まわり8点(半径1.6画素)の傾きをならして使う
+  #define FT(x,y) texture(uFoldT,vUvB+vec2(x,y)*q).r
+  float h0=FT(0.,0.), s0=FT(e.x,e.y), s1=FT(e.y,e.x), s2=FT(e.z,e.x), s3=FT(e.w,e.y), s4=FT(e.w,e.z), s5=FT(e.z,e.w), s6=FT(e.y,e.w), s7=FT(e.x,e.z);
+  vec2 g=vec2((s0+s7-s3-s4)*.924+(s1+s6-s2-s5)*.383,(s1+s2-s5-s6)*.924+(s0+s3-s4-s7)*.383)/6.4*uFoldP.z*uFoldP.w, ux=dFdx(vUvB)*uFoldP.xy, uy=dFdy(vUvB)*uFoldP.xy; cav=((s0+s1+s2+s3+s4+s5+s6+s7)*.125-h0)*.62*uFoldP.z; vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); return normalize(abs(det)*n-sign(det)*(dot(g,ux)*r1+dot(g,uy)*r2)); }
 // 縁かざりの文様。s: 縁にそった長さ, d: 縁からの距離(m)。返り値: 覆い
 float bandAA(float x, float w, float px){ return smoothstep(w+px,w-px,abs(x)); }
 float motif(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7; float s=q.x,d=q.y,m=0.;
@@ -168,8 +177,9 @@ void main(){
     float k=near, cav; vec2 q=vUv; vec3 ng=n; n=mix(n,foldN(vW,n,cav),smoothstep(22.,7.,dist)); float fl=dot(n,Lc)-dot(ng,Lc), fu=n.y-ng.y; cav*=near; base*=1.-clamp(cav*650.,-.10,.42);
     // 布の文様
     if(pat>0){ vec3 pc=lin(uPal[int(vX.x*127.+.5)]); float m=pat<20?motif(pat,q):weave(pat,q); m*=smoothstep(14.,5.,dist); if(pat==1){ base*=1.-m*.45*near; } else if(pat==25){ base*=mix(1.,.72+.42*m,near); n=bumpN(vW,n,m,.0016*near); } else if(pat==22){ base*=1.-m*.35; } else base=mix(base,pat<20?pc:mix(base,pc,vX.y),m); }
-    if(layer>0&&layer<15&&layer!=5){ float sc=(layer==1?2.6:layer==3?1.4:layer==11?1.6:layer==10?1.8:1.8)*uScale; vec4 s=surfTri(vO,vR,float(layer),sc); base*=mix(1.,s.b*2.12,(layer==10||layer==4?.95:layer==1?.42:.62)*max(k,.25)); n=normalize(mix(n,bumpN(vW,n,s.b,(layer==1?.0022:layer==10?.05:layer==11?.03:.010)*k),layer==3?.0:1.)); }
-    ndl=dot(ng,Lc); float s=ndl*.5+.5+(dot(n,Lc)-ndl)*uToon+(ao-.94)*.85-max(cav,0.)*160.; float w=slot==5?.035:layer==11?.09:.022; lit=smoothstep(.485-w,.485+w,s); float deep=smoothstep(.17,.30,s);
+    vec3 nf=n; if(layer>0&&layer<15&&layer!=5){ float sc=(layer==1?2.6:layer==3?1.4:layer==11?1.6:layer==10?1.8:1.8)*uScale; vec4 s=surfTri(vO,vR,float(layer),sc); base*=mix(1.,s.b*2.12,(layer==10||layer==4?.95:layer==1?.42:.62)*max(k,.25)); n=normalize(mix(n,bumpN(vW,n,s.b,(layer==1?.0022:layer==10?.05:layer==11?.03:.010)*k),layer==3?.0:1.)); }
+    ndl=dot(ng,Lc); float s=ndl*.5+.5+(mix(dot(nf,Lc),dot(n,Lc),layer==1?.10:layer==2||layer==10?.3:1.)-ndl)*uToon+(ao-.94)*.85-max(cav,0.)*160.;       // 布目の細かな凹凸は、影のさかいに出さない(れんがのように見えてしまう)。重なりの陰(ao)で暗くなる所は、さかいをやわらかくする(面の形が角ばって出る)
+    float w=(slot==5?.035:layer==11?.09:.022)+(1.-ao)*(slot==5?.12:.75); lit=smoothstep(.485-w,.485+w,s); float deep=smoothstep(.17,.30,s);
     if(slot==5){ vec3 sh=base*mix(vec3(.80,.54,.54),vec3(.92,.715,.725),smoothstep(.10,.75,lum(base))); c=mix(sh*mix(.80,1.,deep),base,lit); c=mix(c,base*vec3(1.04,.66,.58),lit*(1.-lit)*4.*.35); }
     else if(layer==3){ // 金属: くっきりした映りこみ
       vec3 r=reflect(-v,n); float e=r.y*.5+.5; vec3 rr=normalize(uHeadI*r); float b1=smoothstep(.50,.56,e)*.55+smoothstep(.70,.74,e)*.45, b2=smoothstep(.16,.10,abs(e-.36))*.35; vec3 dk=shadeOf(base,vec3(.34,.33,.44)); vec3 md=base*.74; vec3 hi=mix(base*1.35+.10,vec3(1.),.30); c=mix(dk,md,smoothstep(.22,.30,s)); c=mix(c,hi,b1*mix(.40,.95,lit)*mix(.55,1.,ao)); c+=base*b2*.55; float sp=smoothstep(.955,.972,dot(n,normalize(v+Lc))); c=mix(c,vec3(1.25),sp*.85*gloss); }

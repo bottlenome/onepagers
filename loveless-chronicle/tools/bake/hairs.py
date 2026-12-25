@@ -88,6 +88,7 @@ class Hair:
     def cap(s, line, lift=4.5, tone=.70, na=56, nf=12):
         """地肌をおおう下地。line: [(角度, 生えぎわの f)…]"""
         line = [q for q in line if q[0] < 179.9]; q = crv([(a-360, f) for a, f in line]+list(line)+[(a+360, f) for a, f in line]); a = np.linspace(-180, 180, na+1); t = np.linspace(0, 1, nf+1); fm = q(a); F_ = t[:, None]*fm[None]; l = lift*(1-ss(.86, 1., t))[:, None]-1.2*ss(.92, 1., t)[:, None]; P_ = sk(np.broadcast_to(a, F_.shape), F_, l); v, f, uv = grid(P_, uv=np.stack([np.broadcast_to(a/14, F_.shape), np.broadcast_to(t[:, None]*.9+.05, F_.shape)], -1)); T = unit(np.gradient(P_, axis=0)+1e-9).reshape(-1, 3); fn = fnorm(v, f); f = f if (fn*(v[f[:, 0]]-O)).sum() > 0 else f[:, ::-1]; n = outward(v); s.P.add(v, f, n, uv=uv, tan=np.c_[T, np.full(len(v), .3)], tone=np.full((len(v), 3), .5*tone), layer='hair', slot='hair', gloss=.2, wid=0.)
+        k = (ss(85, 50, np.abs(np.broadcast_to(a, F_.shape)))*ss(.30, .65, np.broadcast_to(t[:, None], F_.shape))).ravel(); L = s.P.L[-1]; L['col'] = L['col']*(1+.27*k)[:, None]; L['flo'] = .80*k          # 前の分け目からのぞく所は、明るくしておく(暗いと、白い髪で灰色の板に見える)
     def knot(s, c, r, n=9, ax=(0, 1, 0), slot='trim', wdt=.012):   # 結び目のひも
         ax = unit(A(ax)); v, f, uv = lathe([(r*.86, -wdt), (r, -wdt*.8), (r*1.05, 0), (r, wdt*.8), (r*.86, wdt)], 14, c, ax); s.P.add(v, f, uv=uv, layer='cloth', slot=slot, tone=1.*.5)
     def ribbon(s, c, right, up, size=.05, slot='trim', tails=.09, tone=1.):  # 蝶結び

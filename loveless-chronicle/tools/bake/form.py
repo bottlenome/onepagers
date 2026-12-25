@@ -88,9 +88,14 @@ class Form:
         c, sn = np.cos(f), np.sin(f); zm, L = (zf+zb)/2, (zf-zb)/2; z = zm+L*np.sign(c)*np.abs(c)**.92; u = (z/k); wid = w*(1-.16*np.exp(-((u-.030)/.040)**2)*ss(.09, .02, y))*(1-.10*np.exp(-((u+.055)/.03)**2)); x = wid*np.sign(sn)*np.abs(sn)**.86; to = np.interp(z, [0, .16], [0, .010])*ss(.10, .0, y); x = x+to-.006*ss(.07, .17, u)*ss(.10, .0, y); return np.stack([s.J['footL'][0]+.003+x+.030*(z-0)*ss(.12, 0, y), 0*x+y*s.h, z], -1)
     def G(s, ph, y, l=0.): return s.lg(A(ph)/360, np.interp(A(y), s.yy, s.lgv), l)
     # ---- 重み ----
-    def wt(s, p):                        # 胴まわり
+    def under(s, p):                     # 服の点から、その真下の体の面へおりる
+        p = A(p).copy(); e = .0015
+        for _ in range(2): d = s.torso(p); g = np.stack([s.torso(p+v)-s.torso(p-v) for v in np.eye(3)*e], 1); p = p-g/np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)*np.clip(d, -.01, .05)[:, None]
+        return p
+    def wt(s, p):                        # 胴まわり。重ね着がずれて内側が突きでないよう、何枚目の服でも、真下の体の点で重みを決める(肩のさかいは、上着の厚み 1cm を見こんだ値)
+        p = s.under(p)
         h = s.h; W = np.zeros((len(p), NB)); y = p[:, 1]/h; x = np.abs(p[:, 0]); L = p[:, 0] > 0; c1, c2 = ss(.995, 1.115, y), ss(1.125, 1.255, y); rn = np.hypot(p[:, 0], p[:, 2]+.02); c3 = ss(1.385, 1.455, y)*ss(s.nr*2.7, s.nr*1.45, rn); hd = s.J['head'][1]; c4 = ss(hd-.012, hd+.030, p[:, 1])*c3; r = np.ones(len(p))
-        q = mirx(p)-s.S0; t = q @ s.ad; d = np.linalg.norm(q-t[:, None]*s.ad, axis=1); k = s.b**.7; am = ss(-.050, .052, t)*ss(.112*k, .066*k, d)*ss(1.15, 1.27, y); cl = (1-am)*ss(.040*s.b, .125*s.b, x)*ss(1.24, 1.37, y)*.75*(1-c3)
+        q = mirx(p)-s.S0; t = q @ s.ad; d = np.linalg.norm(q-t[:, None]*s.ad, axis=1); k = s.b**.7; am = ss(-.050, .052, t)*ss(.112*k-.010, .066*k-.010, d)*ss(1.15, 1.27, y); cl = (1-am)*ss(.040*s.b, .125*s.b, x)*ss(1.24, 1.37, y)*.75*(1-c3)
         lg = ss(.955, .845, y); 
         for m, sd in ((L, 'L'), (~L, 'R')): W[m, IX['arm'+sd]] = am[m]; W[m, IX['clav'+sd]] = cl[m]
         lr = ss(-.022, .022, p[:, 0]); W[:, IX['legL']] = lg*lr; W[:, IX['legR']] = lg*(1-lr); r = 1-am-cl-lg*(y < .97); W[:, IX['head']] = r*c4; W[:, IX['neck']] = r*(c3-c4); r = r*(1-c3); W[:, IX['chest']] = r*c2; W[:, IX['spine']] = r*c1*(1-c2); W[:, IX['hips']] = r*(1-c1); return top4_(W)
@@ -102,7 +107,7 @@ class Form:
         for k, sd in ((L, 'L'), (1-L, 'R')): W[:, IX['leg'+sd]] = r*(1-kn)*k; W[:, IX['shin'+sd]] = r*kn*(1-ft)*k; W[:, IX['foot'+sd]] = r*kn*(ft-toe)*k; W[:, IX['toe'+sd]] = r*kn*toe*k
         return top4_(W)
     def wk(s, p, k=1.):                   # すそ(揺れる骨)
-        W = np.zeros((len(p), NB)); h = s.h; a = np.arctan2(p[:, 0], p[:, 2]); t = np.clip((.955*h-p[:, 1])/(.52*h), 0, 1)*k; cs, sn = np.cos(a), np.sin(a); w = dict(F=np.maximum(cs, 0)**2, B=np.maximum(-cs, 0)**2, L=np.maximum(sn, 0)**2, R=np.maximum(-sn, 0)**2); up, lo = ss(0, .42, t), np.clip((t-.42)/.45, 0, 1)
+        W = np.zeros((len(p), NB)); h = s.h; a = np.arctan2(p[:, 0], p[:, 2]); t = np.clip((.985*h-p[:, 1])/(.55*h), 0, 1)*k; cs, sn = np.cos(a), np.sin(a); w = dict(F=np.maximum(cs, 0)**2, B=np.maximum(-cs, 0)**2, L=np.maximum(sn, 0)**2, R=np.maximum(-sn, 0)**2); up, lo = ss(0, .42, t), np.clip((t-.42)/.45, 0, 1)
         for q in w: W[:, IX['sk'+q+'1']] = w[q]*up*(1-lo); W[:, IX['sk'+q+'2']] = w[q]*up*lo
         y = p[:, 1]/h; c1, c2 = ss(.995, 1.115, y), ss(1.125, 1.255, y); r = 1-W.sum(1); W[:, IX['chest']] = r*c2; W[:, IX['spine']] = r*c1*(1-c2); W[:, IX['hips']] = r*(1-c1); return top4_(W)
     def wc(s, p, u=None, t=None):             # 外套: u=-1(右)〜1(左) t=0(肩)〜1(すそ)

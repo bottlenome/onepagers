@@ -22,14 +22,14 @@ export function tidy(keep = 12, age = 40000) {
   for (const e of idle) { if (k-- <= 0 || now - e.t < age) break; for (const g of MADE.get(e.g) || []) g?.dispose(); MADE.delete(e.g); e.g.dispose(); e.map.delete(e.key); SHELF.delete(e); }
 }
 // 画面にいる人と魔物の一覧
-export const CROWD = new Set(), LOD = { k: 1 }; const todo = [], AT = [7, 20];
+export const CROWD = new Set(), LOD = { k: 1 }; const todo = [], AT = [7, 20], NEAR = [4.5, 11];          // 切りかえる距離(m)。人は細かく作ってあるので早めに。どちらも、ずれが画面の一画素ほどになる距離
 export class Detail {
   constructor(body) {
-    this.body = body; const M = this.M = (body.meshes || []).filter(m => m.isSkinnedMesh); this.lv = 0; if (!M.length) return; const g = M[0].geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere, r = s.radius; this.G = [g, null, null];
+    this.body = body; this.at = body.rich && !body.fcfg ? NEAR : AT; const M = this.M = (body.meshes || []).filter(m => m.isSkinnedMesh); this.lv = 0; if (!M.length) return; const g = M[0].geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere, r = s.radius; this.G = [g, null, null];
     const b = new THREE.Sphere(s.center.clone(), r * 1.35 + .7); for (const m of M) { m.boundingSphere = b; m.frustumCulled = true; } const w = new THREE.Vector3(); body.group.updateMatrixWorld(true); M[0].getWorldScale(w); this.size = Math.min(6, Math.max(.4, r * w.y)); if (g.userData.far) { todo.push(this); CROWD.add(this); }
   }
   // d: 見かけの距離(望遠なら近く数える)。境目で行ったり来たりしないよう、戻るときは少し手前で
-  set(d) { if (!this.G?.[2]) return; const k = LOD.k * this.size, lv = d > AT[1] * k ? 2 : d > AT[0] * k ? 1 : 0; if (lv === this.lv || (lv < this.lv && d > AT[this.lv - 1] * k * .9)) return; this.lv = lv; for (const m of this.M) m.geometry = this.G[lv]; this.body.group.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const g = o.userData.g0 || o.geometry; if (!g.userData.far) return; o.userData.g0 = g; o.geometry = lv ? coarse(g, lv - 1) : g; }); }
+  set(d) { if (!this.G?.[2]) return; const k = LOD.k * this.size, A = this.at, lv = d > A[1] * k ? 2 : d > A[0] * k ? 1 : 0; if (lv === this.lv || (lv < this.lv && d > A[this.lv - 1] * k * .9)) return; this.lv = lv; for (const m of this.M) m.geometry = this.G[lv]; this.body.group.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const g = o.userData.g0 || o.geometry; if (!g.userData.far) return; o.userData.g0 = g; o.geometry = lv ? coarse(g, lv - 1) : g; }); }
   shadow(on) { const g = this.G[on ? Math.max(1, this.lv) : this.lv]; if (g) this.M[0].geometry = g; }
   dispose() { CROWD.delete(this); const i = todo.indexOf(this); if (i >= 0) todo.splice(i, 1); }
 }

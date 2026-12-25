@@ -28,8 +28,8 @@ src/
 ├── main.js            起動・画質えらび・解像度の自動調整
 ├── core/util.js       小さな計算
 ├── data/              表だけ(職業・武具・魔物・技・人物)
-├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky/rain、arch.js(建物)、materials.js(人と魔物)、lod.js(遠目の形)、warm.js(描く仕掛けを読みこみ中にそろえる。材質の種類を増やしたら、見本を足す)
-├── anim/              骨と動き。person.js(人型の組みたて) acts*.js(動作) gait.js(歩き) beast.js(獣)
+├── gfx/               描画。pipeline.js(影と合成) env.js(空気と光) terrain/grass/flora/water/sky/rain、arch.js(建物)、chara.js(人物)、materials.js(魔物・武器・小物)、lod.js(遠目の形)、warm.js(描く仕掛けを読みこみ中にそろえる。材質の種類を増やしたら、見本を足す)
+├── anim/              骨と動き。person.js(人型の組みたて) face.js(顔と表情) acts*.js(動作) gait.js(歩き) beast.js(獣)
 ├── world/             地形・町・迷宮の読みこみと当たり判定
 ├── game/              あそび。game.js(進行) hero/ally/foe/boss、combat.js(技と弾) rules.js(数の決まり) state.js(記録) spawn.js(魔物の湧き) weather.js(雨と虹) input.js camera.js
 ├── story/             物語。steps.js(段の並び) director.js(進行役) stage.js(舞台の道具) ch*.js(台本) quests.js talk.js memory.js recap.js
@@ -96,12 +96,30 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 | 地形 | `python terrain.py` | `assets/world/terrain.bin` |
 | 町・屋外の建物 | `python towns.py [町…]` | `assets/world/sites/*.bin` `sites.json` |
 | 迷宮・玉座の間 | `python interiors.py [名…]` | `assets/world/sites/<名>.{bin,json,nav}` |
-| 人物と衣装 | `python people.py [名…]` | `assets/models/people/` |
+| 人物(顔・髪・衣装・かぶりもの) | `python people.py [名の一部…]` | `assets/models/people/`(遠目の形と一覧 `people.json` も作る) |
 | 魔物(獣・人型) | `python beasts.py [名…]` / `python folkmon.py [名…]` | `assets/models/beasts/` `people/` |
 | 武器・小道具 | `python weapons.py` / `python props.py` | `assets/models/weapons.bin` `props.bin` |
-| **遠目の形** | `python lods.py` | 上の人・魔物・武器の `.bin` に表を足す |
+| **遠目の形** | `python lods.py [名の一部…]` | 上の人・魔物・武器の `.bin` に表を足す |
 
-**人・魔物・武器を作り直したら、最後に必ず `lods.py` をかける。** 忘れると表が消えて、遠くの人まで細かい形で描く(`test/names.mjs` が知らせる)。
+**人型の魔物と武器を作り直したら、最後に必ず `lods.py` をかける**(`people.py` と `beasts.py` は自分でかける)。忘れると表が消えて、遠くの人まで細かい形で描く(`test/names.mjs` が知らせる)。
+
+### 人物を直すときの約束
+
+部品は 4 種。頭にのせる物(顔・髪とひげ・かぶりもの)は全員で共用し、衣装は体型(A 中肉・B 女性・C 大柄)ごとに一つずつ焼く。1 着 10〜20 秒、39 着で 5 分ほど。
+
+| 直したいもの | 開くファイル | 例 |
+|---|---|---|
+| だれが何を着るか・配色・年ごろ | `src/data/cast.js` | 焼き直しは要らない |
+| 顔の型(目・眉・鼻・あご) | `faces.py`(形の式は `face.py`) | `python people.py face_girl` |
+| 髪型・ひげ | `hairs.py` | `python people.py hair_lila` |
+| かぶりもの・背の飾り | `hats.py` | `python people.py gear_circlet` |
+| 衣装 | `outfits.py`(仕立ての道具は `tailor.py`、体の形は `form.py`) | `python people.py wear_mage` |
+
+- **顔の首と体の首の太さをそろえる。** 顔の型の `neck` は、その顔がのる体型の首と同じにする。太いと、えらの下が箱のように切れて、中が見える(`man` は体型 A 用、`big` は C 用に分けてある)。
+- **胴に着る物の重みは、真下の体の点で決まる**(`form.py` の `wt`)。何枚重ねても同じ点に付いて動くので、内側が突き出ない。自前の重みを付けるときも、この決まりを守る。
+- **見えない面は捨ててある**(`tailor.py` の `cull`)。腕を後ろへ回すと見えてしまう所が出たら、下に着る物の丈か、ここの幅を直す。
+- **すそと脚**: すそは骨で揺れ、最後に画面の側で脚の外へ出す(`src/gfx/chara.js` の `legRide` と `legOut`)。脚の太さは、焼いた形から読み込みの時に測る。
+- **固い物**(肩当て・草摺・小袋)は、一点の重みを全体に使う。肩当てだけは `wsh`。
 
 ### 建物を直すときの約束
 

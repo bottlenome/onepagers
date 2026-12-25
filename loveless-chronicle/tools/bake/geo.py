@@ -85,6 +85,7 @@ class Part:
         L = s.L; k = np.cumsum([0]+[len(p['v']) for p in L]); v = np.concatenate([p['v'] for p in L]); f = np.concatenate([p['f']+k[i] for i, p in enumerate(L)]); n = np.concatenate([p['n'] for p in L]); oc = [(p['v'], p['f']) for p in L if p['occ']]+list(ao or []); ov, of = weld(oc) if oc else (v, f); a = Rays(ov, of).ao(v, n, dist=dist, rays=rays, eps=eps); a = np.clip((a-amin)/(1-amin), 0, 1)
         for i, p in enumerate(L):
             if p['ao'] is not None: a[k[i]:k[i+1]] *= p['ao']
+            if p.get('flo') is not None: a[k[i]:k[i+1]] = p['flo']+(1-p['flo'])*a[k[i]:k[i+1]]          # 暗くなりすぎない下限
         W = [p['W'] for p in L]; g = lambda q: np.concatenate([p[q] for p in L]); return dict(v=v.astype(np.float32), f=f.astype(np.int32), n=n.astype(np.float32), uv=g('uv'), uv2=g('uv2'), tan=g('tan'), out=np.c_[g('o'), g('wid')], c=np.clip(np.c_[g('col'), a], 0, 1), m=np.clip(g('mat'), 0, 255), b=np.concatenate([w[0] for w in W]) if W[0] is not None else None, w=np.concatenate([w[1] for w in W]) if W[0] is not None else None, meta=meta or {})
 
 # ---- 形 ----
