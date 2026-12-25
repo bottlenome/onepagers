@@ -200,12 +200,14 @@ def reduce(v, n, c, m, bi, bw, f, r, err=ERR, more=(), pic=None):
     return run(X, n.astype(float), c.astype(float), (np.zeros((len(v), 2)) if pic is None else pic/r), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
 
 def tufts(v, f, out):
-    """毛皮の毛束(七つの点と、表裏で十二の面)。離れたら四つに一つ、遠くでは二つに一つを省く(下に敷いた毛の面が、かさを守る)"""
+    """毛皮の毛束(十の点と、表裏で二十の面。tailor.py の fur() の形を変えたら、ここの数も合わせる)。離れたら四つに一つ、遠くでは二つに一つを省く(下に敷いた毛の面が、かさを守る)。残す房は、中の段を根もとへ寄せて、長さを変えずに二段にする"""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    _, c = np.unique(np.round(v, 6), axis=0, return_inverse=True); c = c.ravel(); n = c.max()+1; g = c[f]; i, j = np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]]; k, q = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); T = np.flatnonzero((np.bincount(q, minlength=k) == 7) & (np.bincount(q[g[:, 0]], minlength=k) == 12))
+    _, c = np.unique(np.round(v, 6), axis=0, return_inverse=True); c = c.ravel(); n = c.max()+1; g = c[f]; i, j = np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]]; k, q = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); T = np.flatnonzero((np.bincount(q, minlength=k) == 10) & (np.bincount(q[g[:, 0]], minlength=k) == 20))
     if len(T) < 40: return out
     r = np.full(k, -1); r[T] = np.arange(len(T)) % 4; w = r[q[c]]; first = np.full(k, len(v)); np.minimum.at(first, q[c], np.arange(len(v)))
+    o = np.flatnonzero(w >= 0); o = o[np.argsort(q[c][o], kind='stable')]          # 房ごとに、表の十点・裏の十点の順(根もと三・中三・先の手前三・先)
+    if len(o) == 20*len(T): o = o.reshape(-1, 20); out[:, o] = o; out[:, o[:, 3:6]] = o[:, 0:3]; out[:, o[:, 13:16]] = o[:, 10:13]
     for li, m in ((0, w == 1), (1, (w == 1) | (w == 3))): out[li][m] = first[q[c][m]]
     return out
 
