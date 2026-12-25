@@ -59,7 +59,7 @@ src/
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
 | `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える |
-| `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具と技ののび・傷の式を変えたら必ず。`--id=arena` は無職の闘技場(`--m=4` で第五試合から)。`--set=boss_dragon:hp:9800` で、表を書きかえずに値を試せる |
+| `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具と技ののび・傷の式を変えたら必ず。`--id=arena` は無職の闘技場(`--m=4 --to=9` で第四試合から第九試合まで、`--src` で何に倒されたか、`--set=a15:atk:1.1` で第十五試合の相手の攻撃の倍率)。`--set=boss_dragon:hp:9800` で、表を書きかえずに値を試せる |
 | `node test/balance.mjs loop` | 転職した直後から、目当てのレベルまで戻る時間 |
 
 ### 本物の画面で通す(`test/play.mjs`)
@@ -114,6 +114,7 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 
 | 直したいもの | 開くファイル | 例 |
 |---|---|---|
+| 闘技場の十五人(職・名前・強さの倍率・一言) | `src/data/tables.js` の `ARENA`。姿と戦い方は `src/data/arena.js`(並びは同じ)。技の長さが変わったら `reach.mjs --measure` で測り直す |
 | だれが何を着るか・配色・年ごろ | `src/data/cast.js`(名のある人は `CAST`、呼び名だけの町の人は `TOWNSFOLK`。番号は `src/story/talk.js` の `F(…)` の二つ目) | 焼き直しは要らない |
 | 顔の型(目・眉・鼻・あご) | `faces.py`(形の式は `face.py`) | `python people.py face_girl` |
 | 髪型・ひげ | `hairs.py` | `python people.py hair_lila` |

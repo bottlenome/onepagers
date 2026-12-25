@@ -4,7 +4,7 @@ import { COL, F } from '../gfx/fx.js';
 export const ch2 = {
   // 無職のまま、闘技場を無敗で勝ちぬいた時。隠し職業「勇者」の頁がひらく
   async brave(S, T) {
-    const g = S.g, L = g.allies.some(a => a.key === 'lila'); S.party(['porttown', 'arena_c']); S.music('warm'); S.over('hero', 'gaspa'); await S.lines([['gaspa', '…六つだ。', 'serious'], ['gaspa', '職の名もねえやつが、六つ続けて、立ってやがった。', 'neutral'], ['gaspa', '客席を見な。だれも、座っちゃいねえ。', 'smile']]);
+    const g = S.g, L = g.allies.some(a => a.key === 'lila'); S.party(['porttown', 'arena_c']); S.music('warm'); S.over('hero', 'gaspa'); await S.lines([['gaspa', '…十五人だ。', 'serious'], ['gaspa', '職の名もねえやつが、十五人ぬいて、まだ立ってやがる。', 'neutral'], ['gaspa', '客席を見な。だれも、座っちゃいねえ。', 'smile']]);
     if (L) { S.over('hero', 'lila'); await S.lines([['lila', 'みんな、訊いてるよ。あの人は、なんていう職なの、って。', 'joy']]); } S.close('gaspa', { yaw: .35 }); await S.lines([['gaspa', '百年前にも、いたそうだ。職の名じゃ呼べねえやつらが。', 'neutral'], ['gaspa', 'しかたねえから、客のほうで、呼び名をつけた。', 'smile']]);
     await S.fade(1, .4); S.party(['porttown', 'arena_mid']); const o = S.at(['porttown', 'arena_mid']);          // 総立ちの客席(段の高さは闘技場の形に合わせる)
     await Promise.all(Array.from({ length: 14 }, async (_, i) => { const a = -.34 - i * .083 - (i % 3) * .02, j = i * 2 % 3, r = 10.9 + j * 1.1, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, yaw = Math.atan2(o.x - x, o.z - z); await S.bring('st' + i, [x, z], { spec: folk(911 + i * 13), act: i % 4 ? 'cheer' : 'wave', yaw }); const n = S.actor('st' + i); n.place(x, z, yaw, o.y + .95 + j * .5); n.update = dt => { if (!n.body.a) n.body.act(i % 4 ? 'cheer' : 'wave'); n.body.update(dt, { vx: 0, vz: 0 }); }; }));          // 段は歩ける床ではないので、足もとの計算をせずに立たせる

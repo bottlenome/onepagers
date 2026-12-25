@@ -4,13 +4,15 @@ const KEY = 'loveless-chronicle', SET = KEY + '-settings', OLD = 'onepagers-brow
 const mem = {}; let ok = null;
 const store = { get ok() { if (ok === null) { try { localStorage.setItem(KEY + '-t', '1'); localStorage.removeItem(KEY + '-t'); ok = true; } catch { ok = false; } } return ok; }, get(k) { try { return this.ok ? localStorage.getItem(k) : mem[k] ?? null; } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { if (this.ok) localStorage.setItem(k, v); return this.ok; } catch { return false; } }, del(k) { delete mem[k]; try { if (this.ok) localStorage.removeItem(k); } catch { } } };
 export const canSave = () => store.ok;
-export const VERSION = 1;
+export const VERSION = 2;
 export function newState(name, job, look, diff = 'normal') { return { v: VERSION, p: newHero(name, job, look), step: 'c0', ch: 1, flags: {}, party: [], quests: {}, flowers: {}, chests: {}, ores: {}, stones: [], lost: [], seen: {}, hour: 9, day: 1, town: 'town1', pos: null, inner: null, diff, time: 0, blanks: 0, mem: 0, arena: 0, shadow: 0, heath: 0, ended: false, snaps: [], stats: { kill: 0, perfect: 0, down: 0, res: 0, ult: 0, ask: 0, askOk: 0, love: 0 }, bark: {}, ship: '', at: Date.now() }; }
 export function save(S, slot = 0) { S.at = Date.now(); return store.set(`${KEY}-${slot}`, JSON.stringify(S)); }
 export function load(slot = 0) { try { const s = JSON.parse(store.get(`${KEY}-${slot}`)); if (!s || !s.p || !s.p.eq) return null; return migrate(s); } catch { return null; } }
 export const erase = (slot = 0) => store.del(`${KEY}-${slot}`);
 export const slots = () => [0, 1, 2].map(load);
-function migrate(s) { const n = newState(s.p.name, 'warrior', s.p.look); for (const k in n) if (s[k] === undefined) s[k] = n[k]; for (const k in n.stats) s.stats[k] ??= 0; for (const k in n.p) if (s.p[k] === undefined) s.p[k] = n.p[k]; delete s.p.kept; if (s.p.heir.length > HEIR) s.p.heir = s.p.heir.slice(-HEIR); s.v = VERSION; return s; }
+function migrate(s) { const n = newState(s.p.name, 'warrior', s.p.look); for (const k in n) if (s[k] === undefined) s[k] = n[k]; for (const k in n.stats) s.stats[k] ??= 0; for (const k in n.p) if (s.p[k] === undefined) s.p[k] = n.p[k]; delete s.p.kept; if (s.p.heir.length > HEIR) s.p.heir = s.p.heir.slice(-HEIR); if (!(s.v >= 2)) {          // 闘技場が6人から15人になった。前の6人の階層に合わせて、ぬいた数を移す
+    const to = k => k && k * 3 - 2; if (s.arena > 5) { s.arena = 15; s.flags.arena_pz15 = 1; } else s.arena = to(s.arena); s.p.streak = to(s.p.streak);
+  } s.v = VERSION; return s; }
 export const DEF_SET = { quality: 'auto', bgm: .7, se: .8, amb: .6, sens: 1, invert: false, shake: true, num: true, text: 1, auto: true, blood: true, font: 1 };
 export function settings() { try { return { ...DEF_SET, ...JSON.parse(store.get(SET) || '{}') }; } catch { return { ...DEF_SET }; } }
 export const saveSettings = o => store.set(SET, JSON.stringify(o));

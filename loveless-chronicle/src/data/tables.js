@@ -80,8 +80,25 @@ export const SMITH = [
   [{ copper_ore: 2 }, 'copper_sword', .90, 20], [{ copper_ore: 3 }, 'chainmail', .85, 40], [{ iron_ore: 2 }, 'iron_sword', .85, 80], [{ iron_ore: 3 }, 'iron_armor', .80, 150], [{ iron_ore: 2, copper_ore: 1 }, 'steel_sword', .80, 150], [{ mithril_ore: 2 }, 'mithril_sword', .70, 300], [{ mithril_ore: 3 }, 'mithril_armor', .65, 500], [{ dragon_scale: 1, mithril_ore: 2 }, 'legendary_sword', .40, 1000], [{ orichalcum: 2, dragon_scale: 1 }, 'orichalcum_sword', .35, 2000], [{ orichalcum: 3 }, 'orichalcum_armor', .30, 3000], [{ cursed_bone: 3 }, 'cursed_sword', .60, 400], [{ cursed_bone: 4 }, 'cursed_armor', .55, 600], [{ phantom_cloth: 3, dark_crystal: 1 }, 'phantom_blade', .40, 1500], [{ phantom_cloth: 4 }, 'phantom_armor', .35, 2000],
 ].map(([need, out, rate, fee]) => ({ need, out, rate, fee }));
 export const RARE = { chance: .08, weapon: [['power_strike', 3], ['twin_strike', 2], ['fireball', 2], ['thunder', 1]], armor: [['iron_wall', 3], ['divine_shield', 1], ['magic_barrier', 2]] };
-// 第一試合から順に、続けて一度も負けずに勝ちぬく。無職でやりとげると、勇者への道がひらく。無職の挑戦には、相手が本気で来る(bare: 力と守り、bhp: 体力の倍率)
-export const ARENA = { fee: 100, bare: 2.52, bhp: 2.5, foes: [['見習い剣士', 15], ['魔法戦士', 18], ['熟練の騎士', 21], ['闘士', 24], ['剣聖', 27], ['闘技場王', 30]] };
+// 第一試合から順に、続けて一度も負けずに勝ちぬく。無職でやりとげると、勇者への道がひらく。無職の挑戦には、相手が本気で来る。up と hp は、力と体力の倍率(第一試合の値から、第十五試合の値へ、少しずつ上がる)。bare と bhp は、無職が挑んだときの値
+// 十五人は、職ごとに一人ずつ。x は転職場にない職。k は階層の基準に対する倍率 [体力, 攻撃, 防御, 魔攻, 魔防, 速さ]。姿と戦い方は arena.js
+export const ARENA = { fee: 100, up0: 1.2, up1: 1.9, hp0: 1, hp1: 1.15, bare0: 2.6, bare1: 2.8, bhp0: 1.8, bhp1: 2.5, prize: { 5: 'hp_ring', 10: 'dragon_amulet', 15: 'legendary_sword' }, foes: [
+  { job: '戦士', name: 'ブラム', lv: 15, icon: 'sword', k: [1, .9, 1, .6, .8, 1], hint: 'まっすぐな剣。よけて、斬りかえす。', say: 'よろしく頼む! 正面から行く!' },
+  { job: '盗賊', name: 'ニケ', lv: 16, icon: 'dagger', k: [.75, 1, .75, .6, .85, 1.5], hint: '速くて、しつこい。体は、もろい。', say: '財布、いま、どっちのポケット?' },
+  { job: '魔法使い', name: 'ポルカ', lv: 17, icon: 'staff', k: [.7, .6, .65, 1.1, 1.2, .9], hint: '離れて撃ってくる。近づけば、もろい。', say: '近くは、いや。そこで、止まって。' },
+  { job: '僧侶', name: 'オルト', lv: 18, icon: 'staff', k: [.85, .7, .9, .95, 1.2, .8], hint: '傷をなおす。すこしずつ削っても、終わらない。', say: 'どうか、けがの少ない試合に。' },
+  { job: '狩人', name: 'ヤナ', lv: 19, icon: 'bow', x: 1, k: [.8, .85, .75, .6, .9, 1.3], hint: '遠くから射つ。走って、間をつめる。', say: '矢は、三本。…足りるかな。' },
+  { job: '騎士', name: 'ガルド', lv: 20, icon: 'heavy', k: [.8, 1, 1.9, .5, .6, .6], resist: 'p', hint: '鎧が厚い。刃は、ほとんど通らない。', say: '剣か。…剣では、無理だ。' },
+  { job: '格闘家', name: 'ロウ', lv: 21, icon: 'punch', x: 1, k: [1.15, 1, .95, .4, .55, 1.3], hint: '休まず打ってくる。魔法には、うとい。', say: '武器? 忘れてきた。' },
+  { job: '忍者', name: 'シノ', lv: 22, icon: 'dagger', k: [.8, 1.05, .8, .6, .9, 1.6], hint: '消えて、うしろに立つ。', say: 'うしろだ。' },
+  { job: '魔導士', name: 'ヴェラ', lv: 23, icon: 'staff', k: [.75, .5, .65, .95, 1.4, .8], hint: '大きな魔法がつづく。魔防のない者から、倒れる。', say: '燃えるのと、凍るのと、どちらがお好き?' },
+  { job: '賢者', name: 'クレオ', lv: 24, icon: 'staff', k: [.8, .5, .85, 1.05, 1.7, .9], resist: 'm', hint: '魔法が効きにくい。そのうえ、傷をなおす。', say: 'きみの次の手は、三つ。どれも、見た。' },
+  { job: 'ルーンナイト', name: 'テオ', lv: 25, icon: 'sword', k: [.95, 1.05, .85, .8, 1.7, .9], resist: 'm', hint: '魔法をはじく剣。間合いの外からも、斬ってくる。', say: 'この符は、ぜんぶ、自分で書いた。' },
+  { job: '狂戦士', name: 'バルガ', lv: 26, icon: 'heavy', x: 1, k: [1.25, 1.05, .55, .4, .55, 1.1], hint: '傷つくほど、速く、重くなる。守りは捨てている。', say: 'もっと斬れ。目が、さめる。' },
+  { job: '聖騎士', name: 'セレス', lv: 27, icon: 'sword', k: [.95, 1, 1.15, .9, 1.15, .8], hint: '構えているときに斬ると、斬りかえされる。', say: '斬りかかるなら、よく見てから。' },
+  { job: 'アサシン', name: 'レン', lv: 28, icon: 'dagger', x: 1, k: [.6, 1.1, .6, .8, .8, 1.9], hint: '一撃が、とても重い。体は、だれよりもろい。', say: '合図は、もう、鳴ったよ。' },
+  { job: '剣闘士', name: '闘技場王ゴドー', lv: 30, icon: 'sword', x: 1, k: [.98, 1.04, 1, .8, 1, 1], hint: 'ここまでの十四人を、ぜんぶ見てきた。', say: '十四人、見せてもらった。…おれの番だ。' },
+] };
 
 export const AREAS = {
   grassland: { name: '草原', lv: [1, 15] }, mountain: { name: '山道', lv: [11, 20] }, mine: { name: '鉱山', lv: [21, 30], dungeon: 1 }, lost_forest: { name: '迷いの森', lv: [16, 25] }, demon_forest: { name: '魔の森', lv: [26, 30] }, wasteland: { name: '荒野の道', lv: [15, 25] }, old_castle: { name: '古城', lv: [21, 25], dungeon: 1 }, old_castle_hidden: { name: '古城・深層', lv: [25, 35], dungeon: 1 }, last_dungeon: { name: '終頁の塔', lv: [25, 35], dungeon: 1 },

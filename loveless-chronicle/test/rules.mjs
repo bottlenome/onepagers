@@ -1,7 +1,8 @@
 // ルールの単体テスト: node test/rules.mjs
 import assert from 'node:assert/strict';
 import * as R from '../src/game/rules.js';
-import { JOBS, EQUIPS, ITEMS, SHOPS, SYNTH, SMITH, MONSTERS, BOSSES, STATS, INIT, RES_DROP } from '../src/data/tables.js';
+import * as ST from '../src/game/state.js';
+import { ARENA, JOBS, EQUIPS, ITEMS, SHOPS, SYNTH, SMITH, MONSTERS, BOSSES, STATS, INIT, RES_DROP } from '../src/data/tables.js';
 import { SKILLS, SKILL_OF, COMBO, ULT, BOW_ACT, LEAN } from '../src/data/skills.js';
 let n = 0; const t = (name, f) => { f(); n++; };
 t('表の参照がすべて存在する', () => {
@@ -30,8 +31,14 @@ t('無職: 前の職の技を受け継ぎ、次の職には残らない', () => 
   R.changeJob(p, 'mage'); assert.deepEqual(p.heir, []); assert(!R.skills(p).includes('iron_wall')); R.changeJob(p, 'jobless'); assert.deepEqual(p.heir, [], '下級職には、受け継ぐ技がない');
 });
 t('勇者: 無職で闘技場を無敗で勝ちぬくと、なれる', () => {
-  const mk = () => { const p = R.newHero('a', 'warrior'); R.changeJob(p, 'jobless'); p.lv = 30; return p; }; let p = mk(); assert(!R.canChange(p, 'hero')); for (let i = 0; i < 5; i++) assert(!R.arenaEnd(p, i, true)); assert(!R.arenaEnd(p, 5, false)); assert.equal(p.streak, 0); for (let i = 0; i < 6; i++) assert(!R.arenaEnd(p, i, true), '一度負けた無職は、もう数えない'); R.changeJob(p, 'warrior'); assert(!R.arenaEnd(p, 0, false) && !p.fell, '職のある人の負けは、関係ない'); R.changeJob(p, 'jobless'); p.lv = 30; assert(!R.arenaEnd(p, 5, true), '途中からでは数えない'); for (let i = 0; i < 5; i++) R.arenaEnd(p, i, true); assert(R.arenaEnd(p, 5, true)); assert(R.canChange(p, 'hero')); R.changeJob(p, 'hero'); assert.equal(p.lv, 1); p.lv = 30; assert(R.skills(p).includes('last_line'));
-  p = mk(); for (let i = 0; i < 3; i++) R.arenaEnd(p, i, true); R.changeJob(p, 'mage'); assert.equal(p.streak, 0, '転職すると、数えなおし'); p.lv = 30; for (let i = 0; i < 6; i++) assert(!R.arenaEnd(p, i, true), '職のある人は、なれない'); assert(!p.brave);
+  const mk = () => { const p = R.newHero('a', 'warrior'); R.changeJob(p, 'jobless'); p.lv = 30; return p; }; const N = ARENA.foes.length, Z = N - 1; assert.equal(N, 15); let p = mk(); assert(!R.canChange(p, 'hero')); for (let i = 0; i < Z; i++) assert(!R.arenaEnd(p, i, true)); assert(!R.arenaEnd(p, Z, false)); assert.equal(p.streak, 0); for (let i = 0; i < N; i++) assert(!R.arenaEnd(p, i, true), '一度負けた無職は、もう数えない'); R.changeJob(p, 'warrior'); assert(!R.arenaEnd(p, 0, false) && !p.fell, '職のある人の負けは、関係ない'); R.changeJob(p, 'jobless'); p.lv = 30; assert(!R.arenaEnd(p, Z, true), '途中からでは数えない'); for (let i = 0; i < Z; i++) R.arenaEnd(p, i, true); assert(R.arenaEnd(p, Z, true)); assert(R.canChange(p, 'hero')); R.changeJob(p, 'hero'); assert.equal(p.lv, 1); p.lv = 30; assert(R.skills(p).includes('last_line'));
+  p = mk(); for (let i = 0; i < 3; i++) R.arenaEnd(p, i, true); R.changeJob(p, 'mage'); assert.equal(p.streak, 0, '転職すると、数えなおし'); p.lv = 30; for (let i = 0; i < ARENA.foes.length; i++) assert(!R.arenaEnd(p, i, true), '職のある人は、なれない'); assert(!p.brave);
+});
+t('闘技場の表: Lv15 からの15人。階層は上がりつづけ、職は重ならず、賞品は本当にある品', () => {
+  const F = ARENA.foes; assert.equal(F[0].lv, 15); for (let i = 1; i < F.length; i++) assert(F[i].lv > F[i - 1].lv); assert.equal(new Set(F.map(f => f.job)).size, 15); const names = new Set(Object.values(JOBS).map(j => j.name)); for (const f of F) { assert.equal(!names.has(f.job), !!f.x, f.job + ' の印'); assert.equal(f.k.length, 6); assert(f.hint && f.say); } assert.equal(F.filter(f => f.x).length, 5); for (const k in ARENA.prize) assert(EQUIPS[ARENA.prize[k]] && F[k - 1]);
+});
+t('前の記録: 6人の闘技場で勝ちぬいた数は、階層の合う所へ移る', () => {
+  const mk = (arena, streak, v = 1) => { const s = ST.newState('a', 'warrior'); s.v = v; s.arena = arena; s.p.streak = streak; ST.save(s, 2); return ST.load(2); }; for (const [a, b] of [[0, 0], [1, 1], [3, 7], [5, 13], [6, 15]]) assert.equal(mk(a, 0).arena, b, a + '→' + b); assert.equal(mk(4, 2).p.streak, 4); assert(mk(6, 0).flags.arena_pz15); assert.equal(mk(3, 3, 2).arena, 3, '新しい記録は、そのまま'); const s = mk(3, 0); ST.save(s, 2); assert.equal(ST.load(2).arena, 7, '二度は移さない'); ST.erase(2);
 });
 t('魔物の能力', () => { const m = R.monster('kobold', 4, { hp: 1 }); assert.equal(m.hp, 50); assert.equal(m.atk, 14); assert.equal(m.def, 11); assert.equal(m.mdef, 5); });
 t('店・装備・傷み・修理', () => { const p = R.newHero('a', 'warrior'); assert.equal(R.buy(p, 'town1_general', 'copper_sword'), null); assert.equal(p.gold, 50); R.equip(p, p.bag[0]); assert.equal(p.eq.weapon.id, 'copper_sword'); assert.equal(p.bag.length, 1); p.eq.weapon.dur = 1; assert.equal(R.wear(p), 'broken'); assert.equal(p.eq.weapon, null); const e = R.newEquip('iron_sword'); e.dur = 3; p.bag.push(e); p.gold = 100; assert.equal(R.repair(p, e), null); assert.equal(e.max, 33); assert.equal(p.gold, 60); });
