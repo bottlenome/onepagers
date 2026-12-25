@@ -89,7 +89,7 @@ void main(){
 const BODY_V = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec4 aCol,aMat,aOut,aTan; attribute vec2 aUvB; varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform float uOut; uniform vec4 uLeg[3];
+attribute vec4 aCol,aMat,aOut,aTan; attribute vec2 aUvB; varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform float uOut; uniform vec4 uLeg[3],uArm[2];
 ${OUTV}
 #ifdef USE_SKINNING
 // 上げた脚が服を突きぬけないよう、すそと外套の点を脚の外へ出す。押す向きは、仕立てた時にその点が脚のどちら側にあったかで決める。重ね着の順は変えない
@@ -106,6 +106,10 @@ void legRide(inout vec3 p,vec3 o,vec4 A,vec4 B,mat3 M,mat3 H,float w){
 }
 #endif
 void main(){
+  float ly=aTan.z<-.1&&aTan.w>-.25&&aMat.x<.019?(aTan.z<-.65?uPass<.5?aTan.z*5.+3.5:0.:-aTan.z*4.):0.;          // 重ね着の何枚下か。裏地(-.7 から)は中から見るので、逆に少し手前へ
+  #ifdef OUTLINE
+    if(aTan.z<-.65&&aTan.w>-.25&&aMat.x<.019){ gl_Position=vec4(0.,0.,2.,1.); return; }          // 裏地に輪郭線はいらない(表の布の線が見える)
+  #endif
   vec3 objectNormal=normalize(normal.xyz);
   #include <skinbase_vertex>
   mat4 sm=mat4(0.); sm+=skinWeight.x*boneMatX; sm+=skinWeight.y*boneMatY; sm+=skinWeight.z*boneMatZ; sm+=skinWeight.w*boneMatW; sm=bindMatrixInverse*sm*bindMatrix; mat3 nm=mat3(modelMatrix)*mat3(sm);
@@ -117,11 +121,17 @@ void main(){
     mat4 m0=bindMatrixInverse*getBoneMatrix(0.); legRide(p,o,uLeg[0],uLeg[1],mat3(m1),mat3(m0),cw); legRide(p,o,uLeg[0]*mx,uLeg[1]*mx,mat3(m3),mat3(m0),cw);
     vec2 zs=vec2(-.4,-.05), zt=vec2(-.11,.06); legOut(p,sn,o,f,uLeg[1],uLeg[2],m2,zs,cw); legOut(p,sn,o,f,uLeg[1]*mx,uLeg[2]*mx,m4,zs,cw); legOut(p,sn,o,f,uLeg[0],uLeg[1],m1,zt,cw); legOut(p,sn,o,f,uLeg[0]*mx,uLeg[1]*mx,m3,zt,cw); sp+=(p-p0)*f;
   }
+  if(aTan.z>.75&&aTan.w>-.25&&aMat.x<.019){          // 肩掛け: 仕立てた時の上腕からの近さを保つ。腕を回して袖がめりこんだ分だけ、今の腕から見て外へ押す
+    float k=position.x<0.?-1.:1.; vec4 A=uArm[0], B=uArm[1]; A.x*=k; B.x*=k; mat4 M=bindMatrixInverse*getBoneMatrix(k<0.?11.:6.); vec3 ab=B.xyz-A.xyz, d=position-A.xyz; float q=dot(d,ab)/dot(ab,ab), D0=min(length(d-ab*clamp(q,0.,1.)),A.w);
+    vec3 a=(M*vec4(A.xyz,1.)).xyz, e=(M*vec4(B.xyz,1.)).xyz-a, g=sp-a; float t=dot(g,e)/dot(e,e); g-=e*clamp(t,0.,1.); float l=max(length(g),1e-4); sp+=g/l*max(D0-l,0.)*smoothstep(-.35,.05,q)*smoothstep(1.5,1.1,q);
+  }
   vec4 wp=modelMatrix*vec4(sp,1.); vN=normalize(mat3(modelMatrix)*sn); vO=position; vR=objectNormal; vUv=uv*4.; vUvB=aUvB; vC=aCol; vM=aMat; vX=aTan; vT=nm*(aTan.xyz+vec3(1e-5));
   #ifdef OUTLINE
     wp.xyz=lineOut(wp.xyz,normalize(nm*aOut.xyz),aOut.w); wp.xyz+=normalize(wp.xyz-uCam)*.003*smoothstep(.45,.0,aOut.w);
   #endif
-  vW=wp.xyz; if(uPass<.5&&uLeg[0].w>0.) wp.xyz+=normalize(wp.xyz-uCam)*mix(.009,.032,smoothstep(-.30,-.10,position.y-uLeg[0].y))*dot(skinWeight,step(vec4(14.5),skinIndex)*step(skinIndex,vec4(16.5))+step(vec4(18.5),skinIndex)*step(skinIndex,vec4(20.5)));          // 脚は奥行きだけ少し下げ、布をいつも手前にする(脚を上げるとふくらむ、つけ根ほど大きく)
+  if(aTan.z>.2&&aTan.z<.75&&aTan.w>-.25&&aMat.x<.019){ vec3 e=normalize(uCam-wp.xyz); wp.xyz+=e*aTan.z*.010*cw*smoothstep(0.,.25,dot(vN,e)); }          // 揺れる布の縁飾りは、下の布にうもれないよう少し手前へ
+  vW=wp.xyz; if(uLeg[0].w>0.) wp.xyz+=(uPass<.5?normalize(wp.xyz-uCam):uSunDir*-2.)*ly*.010*cw;          // 重ね着の下の布は、1枚ごとに 1cm 奥へ
+  if(uLeg[0].w>0.) wp.xyz+=(uPass<.5?normalize(wp.xyz-uCam):uSunDir*-2.)*mix(.024,.040,smoothstep(-.30,-.10,position.y-uLeg[0].y))*dot(skinWeight,step(vec4(14.5),skinIndex)*step(skinIndex,vec4(16.5))+step(vec4(18.5),skinIndex)*step(skinIndex,vec4(20.5)));          // 脚は奥行きだけ少し下げ、布をいつも手前にする(脚を上げるとふくらむ、つけ根ほど大きく)。影の描画では光の反対側へ下げる(布に、脚の影のしみが出ないように)
   gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 const BODY_F = /* glsl */`
@@ -157,7 +167,7 @@ float weave(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7, m=0.
   return m; }
 vec3 shadeOf(vec3 b, vec3 t){ float l=lum(b); vec3 s=mix(vec3(l),b,1.22); return max(s,0.)*t; }
 void main(){
-  float dz=dissolve(vO); if(uPass>.5) return; int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5), pat=int(vX.w*127.+.5); float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW), nv=sat(dot(n,v));
+  float dz=dissolve(vO); if(uPass>.5) return; int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5), pat=int(vX.w*127.+.5);  float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW), nv=sat(dot(n,v));
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   float sun=outerShadow(vW)*mix(cloudShade(vW),1.,.35); vec3 K=levelAt(vW,sun), Lc=celDir();
   #ifdef OUTLINE
@@ -198,7 +208,7 @@ let blankT = null; const blank = () => { if (!blankT) { blankT = new THREE.DataT
 export class CharaLook {
   constructor(pal = {}, o = {}) {
     const p = { ...DEF, ...pal }, v = x => ({ value: x }); this.o = o;
-    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uHeadC: v(V3()), uHeadI: v(new THREE.Matrix3()), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
+    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uArm: v([V4(), V4()]), uHeadC: v(V3()), uHeadI: v(new THREE.Matrix3()), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
       uFaceT: v(blank()), uHairT: v(blank()), uHairS: v(0), uIris: v([hex('#2f4a7c'), hex('#7fb4e6')]), uLine: v(hex('#2a1a20')), uBrowC: v(hex(p.hair).multiplyScalar(.56)), uGaze: v(V4(0, 0, 1, 0)), uMakeup: v(V4(.4, 0, 0, 0)), uEyeP: v(V4(.0136, .0166, .0222, 0)), uTear: v(0), uLids: v(V4(1, 1, -.0085, 0)), uOver: v(.020) };
   }
   pal(p) { for (const k in p) { const i = SLOT.indexOf(k); if (i > 0) this.u.uPal.value[i].copy(hex(p[k])); } return this; }

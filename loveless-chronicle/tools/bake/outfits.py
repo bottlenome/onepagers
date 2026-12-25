@@ -37,7 +37,7 @@ def mage(f):
     """星をぬいとった紺の長衣。折り紙のような肩掛けと、広いそで"""
     f.skin(neck=(.35, 1), hands=True); pants(f, .40, 'leather', .55); boots(f, .43, cuff=.030, trim='trim', ease=((0, .003), (.3, .004), (.43, .005)))
     I = f.top(1.0, 1.425, [(1., .004), (1.4, .004)], slot='sub', lip='t', under=44); f.both(f.sleeve, .55, .985, ((.55, .001), (.7, .004), (.9, .003), (.985, .003)), slot='sub', nv=8, lip='b', cut=None)
-    K = f.skirt(1.045, hem(.60, .56, .50), (.185, .20, .20), l0=.003, slot='sub', n=9, amp=.014, inner='sub', in_tone=.75, nu=44, nv=9, m=16); K.band('b', .034, pat=8, pslot='main', slot='sub', tone=.98); K.band('b', .006, slot='trim')
+    K = f.skirt(1.045, hem(.60, .59, .58), (.185, .20, .20), l0=.003, slot='sub', n=9, amp=.014, a0=-64, a1=64, inner='sub', in_tone=.75, nu=18, nv=9, m=7); K.band('b', .034, pat=8, pslot='main', slot='sub', tone=.98); K.band('b', .006, slot='trim'); K.band('l', .006, slot='trim'); K.band('r', .006, slot='trim')
     C = f.skirt(1.05, hem(.32, .27, .22), (.235, .255, .275), l0=.006, n=9, amp=.022, a0=[(0, 14), (.4, 24), (1, 40)], a1=[(0, 346), (.4, 336), (1, 320)], in_slot='sub', in_tone=.95, nu=48); C.band('b', .040, pat=8, pslot='trim', slot='main', tone=.80); C.band('b', .007); C.band('l', .010); C.band('r', .010)
     T = f.top(1.04, neckv(1.30, 1.43, 40, 1.2), [(1.0, .010), (1.09, .007), (1.25, .009), (1.42, .009)], a0=[(1.03, 14), (1.2, 11), (1.3, 11)], a1=[(1.03, 346), (1.2, 349), (1.3, 349)], lip='tlr', belt=14); T.band('l', .011); T.band('r', .011)
     S = lambda: f.sleeve(-.075, .90, eas((.10, .011), (.45, .013), (.70, .030), (.90, .052)), hang=.085, nv=15, nu=22, inner='sub', in_tone=.95, lip='b', th=.003).band('b', .028, pat=8, pslot='trim', slot='main', tone=.80).band('b', .006); f.both(S)
@@ -240,7 +240,7 @@ def petals(f, y0, y1, n, dep, r, amp=.020, off=0., slot='main', tone=1., l=.004,
 @wear('lila', pal('#f7f2ea', '#b49ade', '#dcc08a', '#8d78b8', '#e3d3a4', '#e6d2ff'), 'B')
 def lila(f):
     """破れた頁を重ねた白い服。すそは藤色のインクに染まり、背に大きな結び布"""
-    f.skin(neck=(0, 1), arm=(-.05, .62)); f.both(f._legskin, .46, .86); boots(f, .22, slot='main', layer='leather', tone=.97, cuff=0, trim='sub', wrinkle=.4, sslot='leather', ease=((0, .003), (.22, .0045)))
+    f.skin(neck=(0, 1), arm=(-.05, .62)); f.both(f._legskin, .535, .86); boots(f, .22, slot='main', layer='leather', tone=.97, cuff=0, trim='sub', wrinkle=.4, sslot='leather', ease=((0, .003), (.22, .0045)))
     f.both(lambda: f.trouser(.18, .565, ((.18, .001), (.25, .0022), (.565, .0028)), amt=.20, stack=0, nv=9, nu=18, slot='sub', tone=.90, lip='t').band('t', .013, slot='main')); f.both(lambda: f.bow(*[k[0] for k in f.G(A([20.]), A([.560]), .006)], L=.026, w=.022, slot='main', weight=lambda p: f.wl(p), tails=.05, tw=.012))
     dy = ((.74, .62, 1.0), .0, .55); P = f.skirt(1.05, hem(.610, .600, .580), (.185, .195, .200), l0=.003, n=13, amp=.018, slot='sub', tone=.96, inner='sub', in_tone=.8, nu=60, nv=7, m=18); P.ruffle('b', .034, 17, .010, 'main', rows=2, mul=5)
     for i, (y1, r, sd) in enumerate(((.665, .192, 3), (.755, .186, 5), (.865, .174, 9))): f.skirt(1.062, torn(y1, .050, 20, sd), (r-.004, r+.008, r+.014), l0=.003, n=8+i, amp=.017, seed=sd, slot='main', inner='main', in_tone=.88, nu=64, nv=6, m=7, amt=.5, extra=lambda K, sd=sd: script(K, .34, .97, .085, sd), dye=dy, tone=1.-.03*i)
@@ -375,7 +375,7 @@ def villager(f):
 def dress(f):
     """ふくらんだ袖のブラウスに胴衣とエプロン"""
     f.skin(neck=(.0, 1), arm=(.40, 1.0)); f.both(f._legskin, .12, .40); f.both(lambda: f.boot(.13, slot='leather', cuff=0, wrinkle=0, trim=None, tone=.95, ease=((0, .003), (.13, .004)), strap=((.095, .010),)))
-    P = f.skirt(1.05, hem(.215, .205, .195), (.215, .225, .230), l0=.003, n=12, amp=.020, slot='sub', inner='sub', in_tone=.8, nu=50, nv=6, m=18); P.ruffle('b', .030, 17, .008, 'sub', rows=1, mul=5)
+    P = f.skirt(1.05, hem(.215, .205, .195), (.212, .225, .231), l0=.002, n=11, amp=.022, slot='sub', inner='sub', in_tone=.8, nu=60, nv=6, m=18); P.ruffle('b', .030, 17, .008, 'sub', rows=1, mul=5)
     K = f.skirt(1.058, hem(.255, .245, .235), (.222, .236, .242), l0=.004, n=11, amp=.026, slot='main', inner='main', in_tone=.7, nu=60, nv=11, m=26); K.band('b', .030, pat=4, pslot='main', slot='trim'); K.band('b', .006, slot='sub')
     f.top(1.03, lambda a: 1.405-.050*np.exp(-(((A(a)+180) % 360-180)/38)**2), [(1.0, .005), (1.09, .0035), (1.25, .006), (1.40, .005)], slot='sub', lip='t', belt=8, nu=44).ruffle('t', .016, 26, .004, 'sub', rows=1, mul=3)
     f.both(lambda: f.sleeve(-.075, .50, ((-.075, -.010), (-.02, .004), (.08, .020), (.32, .030), (.45, .022), (.50, .007)), nv=13, nu=24, slot='sub', lip='b', puff=1.1).ruffle('b', .022, 11, .005, 'sub', rows=1, mul=3)); f.both(lambda: f.strap(lambda t: f.M(t*360, 0*t+.495, .0085), .012, .003, 0., n=16, closed=True, slot='trim', layer='cloth', weight=lambda p: f.wa(f.armt(p))))
@@ -387,12 +387,12 @@ def dress(f):
 @wear('elder', pal('#6d6a5a', '#c9bb9c', '#8a5a3c', '#5a4636'), 'AB')
 def elder(f):
     """重い長衣に、房のついた肩掛け"""
-    f.skin(neck=(.35, 1)); f.both(f._legskin, .10, .30); f.both(lambda: f.boot(.13, slot='leather', cuff=0, wrinkle=0, trim=None, ease=((0, .003), (.13, .004))))
+    f.skin(neck=(.35, 1)); f.both(f._legskin, .119, .30); f.both(lambda: f.boot(.13, slot='leather', cuff=0, wrinkle=0, trim=None, ease=((0, .003), (.13, .004))))
     K = f.skirt(1.055, hem(.105, .095, .085), (.220, .230, .238), l0=.004, n=10, amp=.024, slot='main', inner='main', in_tone=.6, nu=58, nv=12, m=26); K.band('b', .032, pat=2, pslot='main', slot='trim'); f.top(1.04, 1.43, [(1.0, .010), (1.09, .009), (1.25, .010), (1.42, .008)], slot='main', lip='t', belt=16); f.both(lambda: f.sleeve(-.075, .94, eas((.10, .011), (.45, .014), (.70, .022), (.94, .034)), hang=.045, nv=15, nu=22, slot='main', inner='sub', in_tone=.8, lip='b').band('b', .026, pat=2, pslot='main', slot='trim')); f.both(f.sleeve, .62, .985, ((.62, .001), (.75, .004), (.985, .003)), slot='sub', nv=7, lip='b')
     f.sash(1.055, .050, .003, slot='trim', tone=.9); P = f.panel(1.03, .40, .055, .085, 0, .008, nv=10, nu=4, slot='trim', tone=.9, m=3, wave=.003); P.band('b', .020, pat=2, pslot='trim', slot='sub')
     H = lambda a: (np.interp(np.abs(a), [0, 24, 60, 120, 180], [1.10, 1.17, 1.22, 1.16, 1.02]), 0*a+.34); S = f.poncho(H, .58, gap=.016, ge=.026, nu=56, nv=9, amp=.008, n=11, slot='sub', in_slot='sub', in_tone=.7, m=20, pat=22, pslot='trim', pk=.4); S.band('b', .016, slot='trim'); P_, N_, _ = S.edge('b', A([0., .004])); L = rowlen(P_[:1], 1)[0]; g = np.linspace(0, L[-1], 57)[:-1]
     for x in g: c = A([np.interp(x, L, P_[0][:, j]) for j in range(3)]); e = unit(A([np.interp(x, L, N_[0][:, j]) for j in range(3)])); f.strap(lambda t: (c+A((0, -.036, 0))*t[:, None]+e*.004, np.repeat(e[None], len(t), 0)), .0085, .003, 0., slot='trim', layer='cloth', n=2, tone=.95, weight=f.one(c))
-    p, n = f.U(A([0.]), A([1.335]), .016); f.gem(p[0], n[0], .013, .013, .008, slot='trim', em=0, cut=8); f.collar(.034, .67, .004, .006, dy=-.008, slot='main', inner='main', open=14)
+    S.mark(); p, n = f.U(A([0.]), A([1.335]), .016); f.gem(p[0], n[0], .013, .013, .008, slot='trim', em=0, cut=8); f.collar(.034, .67, .004, .006, dy=-.008, slot='main', inner='main', open=14)
 
 @wear('merchant', pal('#4f6e86', '#d8c49c', '#caa04e', '#5c4028'), 'AB')
 def merchant(f):
@@ -426,7 +426,7 @@ def smith(f):
 @wear('king', pal('#7c3140', '#f3ecdf', '#e2ba62', '#5a4030', '#d9c48a', '#ffd9a0'), 'A')
 def king(f):
     """白い毛皮のふちどりの長衣と外套"""
-    f.skin(neck=(.35, 1)); f.both(f._legskin, .10, .30); f.both(lambda: f.boot(.16, slot='trim', layer='cloth', tone=.8, cuff=0, wrinkle=0, trim=None, ease=((0, .003), (.16, .004)))); I = f.skirt(1.05, hem(.10, .09, .08), (.205, .22, .23), l0=.003, slot='sub', n=9, amp=.020, inner='sub', in_tone=.7, nu=52, nv=11, m=22); I.band('b', .036, pat=5, pslot='main'); f.top(1.0, 1.42, .005, slot='sub', lip='t', under=48, belt=12)
+    f.skin(neck=(.35, 1)); f.both(f._legskin, .147, .30); f.both(lambda: f.boot(.16, slot='trim', layer='cloth', tone=.8, cuff=0, wrinkle=0, trim=None, ease=((0, .003), (.16, .004)))); I = f.skirt(1.05, hem(.10, .09, .08), (.205, .22, .23), l0=.003, slot='sub', n=9, amp=.020, inner='sub', in_tone=.7, nu=52, nv=11, m=22); I.band('b', .036, pat=5, pslot='main'); f.top(1.0, 1.42, .005, slot='sub', lip='t', under=48, belt=12)
     C = f.skirt(1.055, hem(.08, .07, .06), (.250, .270, .290), l0=.006, n=10, amp=.026, a0=[(0, 18), (1, 38)], a1=[(0, 342), (1, 322)], slot='main', inner='sub', in_tone=.8, nu=58, nv=13, m=24, pat=23, pslot='trim', pk=.42); C.band('l', .030, slot='sub', tone=1.0); C.band('r', .030, slot='sub', tone=1.0); C.band('b', .040, slot='sub', tone=1.0)
     T = f.top(1.04, neckv(1.20, 1.43, 46, 1.2), [(1.0, .011), (1.09, .008), (1.25, .010), (1.42, .010)], a0=[(1.03, 18), (1.2, 13), (1.3, 13)], a1=[(1.03, 342), (1.2, 347), (1.3, 347)], lip='tlr', belt=14, pat=23, pslot='trim', pk=.42); T.band('l', .016); T.band('r', .016); f.both(lambda: f.sleeve(-.075, .92, eas((.10, .011), (.45, .014), (.68, .030), (.92, .056)), hang=.09, nv=16, nu=22, slot='main', inner='sub', in_tone=.9, lip='b', pat=23, pslot='trim', pk=.42).band('b', .036, slot='sub')); f.both(f.sleeve, .60, .985, ((.60, .001), (.75, .004), (.985, .003)), slot='trim', tone=.9, nv=7, lip='b')
     f.sash(1.058, .050, .003, slot='trim', tone=.95); p, n = f.U(A([0.]), A([1.058]), .004); f.gem(p[0], n[0], .018, .018, .011, slot='main', em=.05, cut=10); C2 = f.cape(.05, 104, 1.405, .018, w1=.44, n=7, slot='main', in_slot='sub', in_tone=.9, amp=.026, nv=17, back=.22); C2.band('b', .050, slot='sub'); C2.band('l', .036, slot='sub'); C2.band('r', .036, slot='sub')

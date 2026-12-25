@@ -63,7 +63,7 @@ export class Person {
     const bones = makeBones(lib.info.skels[k]); this.group = new THREE.Group(); this.inner = new THREE.Group(); this.group.add(this.inner); this.inner.add(bones[0]); this.inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), I = new THREE.Matrix4();
     this.meshes = [0, 1].map(o => { const m = new THREE.SkinnedMesh(g, this.look.material(!!o)); if (!o) m.layers.enable(1); m.frustumCulled = false; this.inner.add(m); m.bind(sk, I); return m; }); this.outline = this.meshes[1]; this.mats = this.meshes.map(m => m.material);
     if (F) { const hb = bones.find(b => b.name === 'head'), J = lib.info.skels[k].find(b => b[0] === 'head')[2]; this.fm = new FaceMesh(F, this.look, new THREE.Vector3(H[0] - J[0], H[1] - J[1], H[2] - J[2])); for (const m of this.fm.meshes) hb.add(m); }
-    this.rig = new HumanRig(bones, lib.info, k); if (rich) { const J = this.rig.J, G = girth(g, J); ['legL', 'shinL', 'footL'].forEach((n, i) => u.uLeg.value[i].set(J[n].x, J[n].y, J[n].z, G[i])); } const has = new Set(); const si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; for (let i = 0; i < si.length; i++) if (sw[i]) has.add(si[i]); const used = n => { const i = bones.findIndex(b => b.name === n); return has.has(i); };
+    this.rig = new HumanRig(bones, lib.info, k); if (rich) { const J = this.rig.J, G = girth(g, J); ['legL', 'shinL', 'footL'].forEach((n, i) => u.uLeg.value[i].set(J[n].x, J[n].y, J[n].z, G[i])); ['armL', 'foreL'].forEach((n, i) => u.uArm.value[i].set(J[n].x, J[n].y, J[n].z, ARM_R[k] * (i ? .9 : 1))); } const has = new Set(); const si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; for (let i = 0; i < si.length; i++) if (sw[i]) has.add(si[i]); const used = n => { const i = bones.findIndex(b => b.name === n); return has.has(i); };
     this.springs = new Springs(this.rig, CHAINS.filter(c => c.bones.some(used)));
     this.scale = spec.scale || 1; this.group.scale.setScalar(this.scale); { const q = (spec.headScale || 1) * (HEAD_K[k] || 1); if (q !== 1) this.rig.b.head.scale.setScalar(q); }
     this.height = (this.rig.J.head.y + .17) * this.scale; this.radius = .32 * this.scale; this.hgt = this.rig.h * this.scale;
@@ -141,6 +141,6 @@ export class Person {
   set lod(v) { if (this._lod === v) return; this._lod = v; this.outline.visible = v < 1; if (this.fm) this.fm.outline.visible = v < 1; } get lod() { return this._lod || 0; }
   dispose() { if (!this.shelf) return; this.group.removeFromParent(); this.fm?.dispose(); for (const m of this.mats) m.dispose(); this.meshes[0].skeleton.dispose(); giveBack(this.shelf); this.shelf = null; }
 }
-const W9 = new Array(10).fill(0), OPT = {}, HEAD_K = { A: 1.07, B: 1.09, C: 1.05 };       // 頭は少し大きめに見せる
+const W9 = new Array(10).fill(0), OPT = {}, HEAD_K = { A: 1.07, B: 1.09, C: 1.05 }, ARM_R = { A: .082, B: .070, C: .102 };       // 頭は少し大きめに見せる。ARM_R: 肩掛けを押しだす上腕の太さ(袖もふくめて)
 const smooth = x => { x = sat(x); return x * x * x * (x * (x * 6 - 15) + 10); }, ZZ = new THREE.Vector3(0, 0, 1), YY = new THREE.Vector3(0, 1, 0);
 Person.Look_ = Look; Person.prototype.jolt = 0; Person.prototype.joltD = [0, 0];
