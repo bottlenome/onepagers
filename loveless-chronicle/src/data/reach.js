@@ -12,6 +12,7 @@ export const FAR = {
   boss_bandit: { side: [0.89, 0.006], spin: [0.33, 0.058, 0.048, 0.005] },
   boss_beast: { bite: [1.35, 0.005], claw: [1.05, 0.006] },
   boss_dragon: { bite: [3.82, 0.027], claw: [2.63, 0.178] },
+  boss_gate: { gol_hook: [1.26, 0.027] },
   boss_heath: { great1: [1.72, 0.024], great2: [1.72, 0.041], great4: [0.22, 0.109, 0] },
   boss_majin: { great1: [1.89, 0.025], great2: [1.88, 0.041], great4: [0.37, 0.109, 0.012] },
   boss_sion: { dagger1: [0.61, 0.003], dagger2: [0.7, 0.003], dagger3: [0.51, 0.002], dagger5: [0.28, 0, 0.053], dash: [0.75, 0.038], flurry: [0.17, 0, 0.005, 0.001, 0, 0], over: [0.69, 0], rise: [0.33, 0], side: [1.06, 0.007], spin: [0.29, 0.058, 0.048, 0.005], sword1: [1.53, 0.036], sword2: [1.45, 0.018], sword3: [0.42, 0], sword4: [0.94, 0] },

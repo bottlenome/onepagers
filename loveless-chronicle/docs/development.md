@@ -58,7 +58,9 @@ src/
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels jobs deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・隠し章・結末のあと |
-| `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない) |
+| `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える |
+| `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具ののび・傷の式を変えたら必ず |
+| `node test/balance.mjs loop` | 転職した直後から、目当てのレベルまで戻る時間 |
 
 ### 本物の画面で通す(`test/play.mjs`)
 
