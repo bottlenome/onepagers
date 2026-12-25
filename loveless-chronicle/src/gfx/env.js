@@ -5,7 +5,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y =
 const arr4 = n => Array.from({ length: n }, () => V4());
 
 export const U = {
-  uTime: { value: 0 }, uPass: { value: 0 }, uCam: { value: V3() },
+  uTime: { value: 0 }, uPass: { value: 0 }, uCam: { value: V3() }, uLinePx: { value: 0 },
   uSunDir: { value: V3(.5, .7, .5).normalize() }, uSunCol: { value: V3(3, 2.8, 2.4) }, uAmbSky: { value: V3(.5, .6, .8) }, uAmbGnd: { value: V3(.3, .28, .2) },
   uZenith: { value: V3() }, uHorizon: { value: V3() }, uSunGlow: { value: V3() },
   uFog: { value: V4(.002, .012, 10, 1) }, uFogTint: { value: V3(1, 1, 1) },

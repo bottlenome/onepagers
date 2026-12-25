@@ -7,6 +7,7 @@ import { hex } from './materials.js';
 const HEAD_V = COMMON_V.replace('#define PI 3.14159265', '');
 // 光の強さ(場所ごと)と、段のある陰影の共通部分
 const CEL = /* glsl */`
+uniform float uOut; float lineC(){ float d=length(vW-uCam); return min(1.,1.7/lineK(d,uOut*clamp(d*.30,.36,5.))); }          // 輪郭線の濃さ
 uniform vec4 uFlash; uniform float uDiss, uAlpha, uKeep; uniform vec4 uGhost; uniform vec4 uBase;   // uBase: 足もとの位置と背の高さ
 // 自分の体で自分に影を落とさないよう、体を包む筒の外まで光をさかのぼってから影を調べる
 float outerShadow(vec3 p){ vec3 L=uSunDir; float t=min((uBase.y+uBase.w+.12-p.y)/max(L.y,.02),.62/max(length(L.xz),.02)); return shadowAt(vec3(mix(uBase.x,p.x,.35),p.y,mix(uBase.z,p.z,.35))+L*max(t,.1),L); }
@@ -23,7 +24,7 @@ float dissolve(vec3 o){ float dz=1.; if(uDiss>0.){ float q=texture(uNoise,o.xy*1
 `;
 const OUTV = /* glsl */`
   // 輪郭線: 近くでは細く、離れても消えない太さ。離れたら奥へ下げて、薄い布の裏が黒い粒にならないように
-  vec3 lineOut(vec3 p, vec3 n, float w){ float d=length(p-uCam); p+=n*uOut*w*clamp(d*.30,.36,5.); return p+(p-uCam)/d*clamp((d-2.2)*.0062,0.,.045); }
+  vec3 lineOut(vec3 p, vec3 n, float w){ float d=length(p-uCam); float o=uOut*clamp(d*.30,.36,5.); p+=n*o*w*lineK(d,o); return p+(p-uCam)/d*clamp((d-2.2)*.0062,0.,.045); }
 `;
 
 // ---- 顔 ----
@@ -63,7 +64,7 @@ void main(){
   float dz=dissolve(vO); if(uPass>.5) return; int L=int(vL+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW), V=normalize(vVo); float nv=sat(dot(n,v)); vec3 skin=lin(uPal[5]);
   float sun=outerShadow(vW)*mix(cloudShade(vW),1.,.35); vec3 K=levelAt(vW,sun);
   #ifdef OUTLINE
-    vec3 oc=skin*skin*vec3(.42,.20,.20)*K*.55; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
+    vec3 oc=skin*skin*vec3(.42,.20,.20)*K*.55; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(skin*K*.9,oc,lineC()); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
   #endif
   // 頭から見た光の向き。横の角度だけを使い、境目の絵と比べる
   vec3 Ls=uHeadI*uSunDir; Ls=normalize(Ls); float ph=acos(clamp(Ls.z/max(length(Ls.xz),1e-3),-1.,1.))/PI; float sd=vO.x>=0.?1.:-1.; float same=Ls.x*sd>=0.?1.:0.; vec3 c; float gl=0.;
@@ -174,7 +175,7 @@ void main(){
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   float sun=outerShadow(vW)*mix(cloudShade(vW),1.,.35); vec3 K=levelAt(vW,sun), Lc=celDir();
   #ifdef OUTLINE
-    vec3 oc=mix(vec3(lum(base)),base,1.3)*(layer==5||slot==5?vec3(.36,.16,.15):vec3(.20,.17,.22))+vec3(.010,.007,.016); oc*=K*.62+.04; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
+    vec3 oc=mix(vec3(lum(base)),base,1.3)*(layer==5||slot==5?vec3(.36,.16,.15):vec3(.20,.17,.22))+vec3(.010,.007,.016); oc=mix(base*K*.9,oc*(K*.62+.04),lineC()); if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
   #endif
   float ao=vC.a, near=smoothstep(9.,2.5,dist); vec3 c, tint=vec3(.60,.56,.72); float ndl, lit;
   if(layer==15){ // 髪

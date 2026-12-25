@@ -19,14 +19,14 @@ void main(){
   #endif
   vec3 n=normalize(mat3(mm)*objectNormal); vec4 wp=mm*vec4(transformed,1.); vO=position; vR=normalize(normal.xyz); vC=aCol; vM=aMat;
   #ifdef OUTLINE
-    float d=length(wp.xyz-uCam); wp.xyz+=n*uOut*clamp(d*.30,.42,5.); wp.xyz+=(wp.xyz-uCam)/d*clamp((d-2.2)*.0062,0.,.045);   // 離れたら線を奥へ下げる: 薄い布や毛先の裏が、黒い粒になって透けないように
+    float d=length(wp.xyz-uCam); float o=uOut*clamp(d*.30,.42,5.); wp.xyz+=n*o*lineK(d,o); wp.xyz+=(wp.xyz-uCam)/d*clamp((d-2.2)*.0062,0.,.045);   // 離れたら線を奥へ下げる: 薄い布や毛先の裏が、黒い粒になって透けないように
   #endif
   vW=wp.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 
 const FRAG = /* glsl */`
 varying vec3 vW,vN,vO,vR; varying vec4 vC; flat varying vec4 vM;
-uniform float uKeep; uniform vec3 uPal[9]; uniform vec4 uFlash; uniform float uDiss, uToon, uScale, uAlpha; uniform vec4 uGhost; uniform vec3 uUp;
+uniform float uKeep, uOut; uniform vec3 uPal[9]; uniform vec4 uFlash; uniform float uDiss, uToon, uScale, uAlpha; uniform vec4 uGhost; uniform vec3 uUp;
 #ifdef HAIR
 uniform vec3 uHead;
 #endif
@@ -39,7 +39,7 @@ void main(){
   int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5); float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW);
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   #ifdef OUTLINE
-    vec3 oc=base*.14+vec3(.012,.009,.02); oc*=lum(uAmbSky)*1.3+lum(uSunCol)*.18; if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
+    vec3 oc=base*.14+vec3(.012,.009,.02); oc=mix(base*.62,oc,min(1.,1.7/lineK(dist,uOut*clamp(dist*.30,.42,5.))))*(lum(uAmbSky)*1.3+lum(uSunCol)*.18); if(uDiss>0.) oc=mix(vec3(.02,.015,.03),oc,smoothstep(0.,.12,dz)); oc=mix(oc,uGhost.rgb,uGhost.a); gl_FragColor=vec4(uKeep>.5?applyFog(oc,vW):finish(oc,vW,n,v),1.); return;
   #endif
   float ao=vC.a; vec3 nG=n;
   // 髪: つむじから毛先へ流れる房。すじの谷は暗く、房ごとに丸みをつける

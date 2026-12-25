@@ -9,6 +9,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ass
 ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは7mから、二段めは20mから使う
 FINE = (.0034, .0078)                 # 人物: 着ている布どうしのすきまより小さく(大きいと、下の服が突きぬける)
 HAIR = (.0050, .0120)                 # 髪: 下に服がないので、少し粗くてよい
+FACE = (.0008, .0020)                 # 顔: まつ毛の線も唇も 2〜3mm しかない。細いところが残らないと、のっぺらぼうに見える
 
 @njit(cache=True)
 def q_eval(q, p): x = p[0]; y = p[1]; z = p[2]; return max(0., q[0]*x*x + q[4]*y*y + q[7]*z*z + 2*(q[1]*x*y + q[2]*x*z + q[5]*y*z + q[3]*x + q[6]*y + q[8]*z) + q[9])
@@ -42,10 +43,12 @@ def best(w, V, head, nxt, F, alive, mat, N, C):
     return b, bd
 
 @njit(cache=True)
-def cost(U, V, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
-    d2 = 0.
-    for k in range(3): d2 += (P[U, k]-P[V, k])**2
-    e = q_eval(Q[U], P[V])/max(W[U], 1e-12); e2 = (q_eval(Q[U], P[V]) + q_eval(Q[V], P[V]))/max(W[U]+W[V], 1e-12); e = max(e, e2); at = 0.; c = head[U]
+def cost(U, V, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
+    """U を V へ寄せたときの、ずれ。X は姿勢ごとの位置(顔は、目を閉じたとき・口を開いたときなども数え、いちばん悪いものをとる)"""
+    d2 = 0.; e = 0.
+    for k in range(3): d2 += (X[0, U, k]-X[0, V, k])**2
+    for o in range(len(X)): e = max(e, q_eval(Q[o, U], X[o, V])/max(W[o, U], 1e-12), (q_eval(Q[o, U], X[o, V]) + q_eval(Q[o, V], X[o, V]))/max(W[o, U]+W[o, V], 1e-12))
+    at = 0.; c = head[U]
     while c >= 0:
         if alive[c//3]:
             w = F[c//3, c % 3]; x, _ = best(w, V, head, nxt, F, alive, mat, N, C)
@@ -67,18 +70,21 @@ def CL(F, f, k): return F[f, k+3]     # 面の角の、位置の番号
 @njit(cache=True)
 def has3(F, f, o): return F[f, 3] == o or F[f, 4] == o or F[f, 5] == o
 @njit(cache=True)
-def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
-    nv = len(N); np_ = len(P); nf = len(F0); F = np.zeros((nf, 6), np.int64); alive = np.ones(nf, np.bool_); head = np.full(np_, -1, np.int64); nxt = np.full(nf*3, -1, np.int64); Q = np.zeros((np_, 10)); W = np.zeros(np_); par = np.arange(nv); gone = np.zeros(np_, np.bool_); ver = np.zeros(np_, np.int64)
+def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
+    P = X[0]; nk = len(X); nv = len(N); np_ = len(P); nf = len(F0); F = np.zeros((nf, 6), np.int64); alive = np.ones(nf, np.bool_); head = np.full(np_, -1, np.int64); nxt = np.full(nf*3, -1, np.int64); Q = np.zeros((nk, np_, 10)); W = np.zeros((nk, np_)); par = np.arange(nv); gone = np.zeros(np_, np.bool_); ver = np.zeros(np_, np.int64)
     E = {(0, 0): (0, 0, 0)}; del E[(0, 0)]
     for f in range(nf):
         for k in range(3): F[f, k] = F0[f, k]; F[f, k+3] = cls[F0[f, k]]
         a, b, c = F[f, 3], F[f, 4], F[f, 5]
         if a == b or b == c or a == c: alive[f] = False; continue
         for k in range(3): i = f*3+k; nxt[i] = head[F[f, k+3]]; head[F[f, k+3]] = i
-        n = cross(P[b]-P[a], P[c]-P[a]); l = np.sqrt((n*n).sum())
-        if l < 1e-14: continue
-        n = n/l; ar = l/2; d = -(n*P[a]).sum()
-        for k in range(3): q = F[f, k+3]; q_add(Q[q], n, d, ar/3); W[q] += ar/3
+        flat = False
+        for o in range(nk):
+            n = cross(X[o, b]-X[o, a], X[o, c]-X[o, a]); l = np.sqrt((n*n).sum())
+            if l < 1e-14: flat |= o == 0; continue
+            n = n/l; ar = l/2; d = -(n*X[o, a]).sum()
+            for k in range(3): q = F[f, k+3]; q_add(Q[o, q], n, d, ar/3); W[o, q] += ar/3
+        if flat: continue
         for k in range(3):
             i = F[f, k+3]; j = F[f, (k+1) % 3+3]; key = (min(i, j), max(i, j)); o0, o1, o2 = E[key] if key in E else (0, 0, 0)
             if (o0 > 0 and has3(F, o1, F[f, (k+2) % 3+3])) or (o0 > 1 and has3(F, o2, F[f, (k+2) % 3+3])): continue          # 裏おもてが同じ点の板: 裏の面は数えない
@@ -88,17 +94,18 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
         if n_ == 2 and mat[F[f1, 0]] == mat[F[f2, 0]]: continue
         for side in range(1 if n_ == 1 else 2):
             f = f1 if side == 0 else f2
-            t = P[j]-P[i]; L = np.sqrt((t*t).sum())
-            if L < 1e-9: continue
-            fn = cross(P[F[f, 4]]-P[F[f, 3]], P[F[f, 5]]-P[F[f, 3]]); m = cross(t, fn); l = np.sqrt((m*m).sum())
-            if l < 1e-16: continue
-            m = m/l; d = -(m*P[i]).sum(); w = L*L*(3. if n_ == 1 else .8)
-            q_add(Q[i], m, d, w); q_add(Q[j], m, d, w)
+            for o in range(nk):
+                S = X[o]; t = S[j]-S[i]; L = np.sqrt((t*t).sum())
+                if L < 1e-9: continue
+                fn = cross(S[F[f, 4]]-S[F[f, 3]], S[F[f, 5]]-S[F[f, 3]]); m = cross(t, fn); l = np.sqrt((m*m).sum())
+                if l < 1e-16: continue
+                m = m/l; d = -(m*S[i]).sum(); w = L*L*(3. if n_ == 1 else .8)
+                q_add(Q[o, i], m, d, w); q_add(Q[o, j], m, d, w)
     h = [(0., 0, 0, 0, 0)]; h.pop()
     for key in E:
         i, j = key
         for side in range(2):
-            u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+            u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
             if e < 1e8: heapq.heappush(h, (e, u, v, 0, 0))
     out = np.zeros((len(errs), nv), np.int64); left = np.zeros(len(errs), np.int64); mark = np.zeros(np_, np.int64); opp = np.zeros(32, np.int64); stamp = 0
     for li in range(len(errs)):
@@ -138,11 +145,13 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
                 if alive[f]:
                     x, y, z = F[f, 3], F[f, 4], F[f, 5]
                     if x != v and y != v and z != v:
-                        n0 = cross(P[y]-P[x], P[z]-P[x]); X, Y, Z = (v if x == u else x), (v if y == u else y), (v if z == u else z); n1 = cross(P[Y]-P[X], P[Z]-P[X]); l0 = np.sqrt((n0*n0).sum()); l1 = np.sqrt((n1*n1).sum())
-                        if (n0*n1).sum() < .35*l0*l1 or l1 < 1e-12: ok = False
-                        else:
-                            m = max(((P[X]-P[Y])**2).sum(), ((P[Y]-P[Z])**2).sum(), ((P[Z]-P[X])**2).sum())
-                            if l1 < .06*m and l1 < l0*.7: ok = False          # 針のような面を作らない
+                        x1, y1, z1 = (v if x == u else x), (v if y == u else y), (v if z == u else z)
+                        for o in range(nk):
+                            S = X[o]; n0 = cross(S[y]-S[x], S[z]-S[x]); n1 = cross(S[y1]-S[x1], S[z1]-S[x1]); l0 = np.sqrt((n0*n0).sum()); l1 = np.sqrt((n1*n1).sum())
+                            if (n0*n1).sum() < (.35 if o == 0 else 0.)*l0*l1 or (l1 < 1e-12 and o == 0): ok = False
+                            elif o == 0:
+                                m = max(((S[x1]-S[y1])**2).sum(), ((S[y1]-S[z1])**2).sum(), ((S[z1]-S[x1])**2).sum())
+                                if l1 < .06*m and l1 < l0*.7: ok = False          # 針のような面を作らない
                 c = nxt[c]
             if not ok: continue
             # 寄せる
@@ -160,7 +169,7 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
                     else: k = c % 3; F[f, k] = tg[F[f, k]]; F[f, k+3] = v
                 last = c; c = nxt[c]
             for w, t in tg.items(): par[w] = t if t >= 0 else -2
-            nxt[last] = head[v]; head[v] = head[u]; head[u] = -1; gone[u] = True; Q[v] += Q[u]; W[v] += W[u]; ver[v] += 1
+            nxt[last] = head[v]; head[v] = head[u]; head[u] = -1; gone[u] = True; Q[:, v] += Q[:, u]; W[:, v] += W[:, u]; ver[v] += 1
             stamp += 1; c = head[v]
             while c >= 0:
                 f = c//3
@@ -170,7 +179,7 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
                         if q != v and mark[q] != stamp:
                             mark[q] = stamp
                             for side in range(2):
-                                x = q if side == 0 else v; y = v if side == 0 else q; e = cost(x, y, P, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+                                x = q if side == 0 else v; y = v if side == 0 else q; e = cost(x, y, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
                                 if e < 1e8: heapq.heappush(h, (max(e, 0.), x, y, ver[x], ver[y]))
                 c = nxt[c]
         for w in range(nv):
@@ -180,10 +189,13 @@ def run(P, N, C, mat, bi, bw, cls, F0, errs, kn):
         left[li] = alive.sum()
     return out, left
 
-def reduce(v, n, c, m, bi, bw, f, r, err=ERR):
-    _, cls = np.unique(np.round(v, 6), axis=0, return_inverse=True); cls = cls.ravel(); P = np.zeros((cls.max()+1, 3)); P[cls] = v; _, mat = np.unique(m[:, [0, 3]], axis=0, return_inverse=True)
+def reduce(v, n, c, m, bi, bw, f, r, err=ERR, more=()):
+    """more: 動いたあとの位置(顔の表情)。元の位置が同じでも、別々に動く点は分けて数える"""
+    _, cls = np.unique(np.round(np.concatenate([v, *more], 1), 6), axis=0, return_inverse=True); cls = cls.ravel(); X = np.zeros((1+len(more), cls.max()+1, 3))
+    for k, p in enumerate((v, *more)): X[k, cls] = p/r
+    _, mat = np.unique(m[:, [0, 3]], axis=0, return_inverse=True)
     if bi is None: bi = np.zeros((len(v), 4), np.int64); bw = np.tile(np.array([1., 0, 0, 0]), (len(v), 1))
-    return run(P/r, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
+    return run(X, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
 
 def tufts(v, f, out):
     """毛皮の毛束(七つの点と、表裏で十二の面)。離れたら四つに一つ、遠くでは二つに一つを省く(下に敷いた毛の面が、かさを守る)"""
@@ -225,8 +237,13 @@ def add(path, size):
 
 def add_face(path):
     """顔: 並びがちがう(表情の素と、目鼻の絵を持つ)。いまの中身のうしろに、寄せ先の表だけを足す"""
-    h, d = load(path); a = h['at']; end = a.get('l1', len(d)); body = bytearray(d[:end]); n = h['v']; g = lambda k, t, w: np.frombuffer(d, t, n*w, a[k]).reshape(-1, w); f = np.frombuffer(d, '<u2', h['i'], a['idx']).reshape(-1, 3); tag = np.zeros((n, 4), np.int64); tag[:, 0] = g('lay', np.uint8, 1)[:, 0]
-    (m1, m2), left = reduce(g('pos', '<f4', 3).astype(float), g('nrm', 'i1', 4)[:, :3]/127, g('col', 'u1', 4)/255, tag, None, None, f, 1., FINE); i = np.arange(n)
+    h, d = load(path); a = h['at']; end = a.get('l1', len(d)); body = bytearray(d[:end]); n = h['v']; g = lambda k, t, w: np.frombuffer(d, t, n*w, a[k]).reshape(-1, w); f = np.frombuffer(d, '<u2', h['i'], a['idx']).reshape(-1, 3); tag = np.zeros((n, 4), np.int64); tag[:, 0] = g('lay', np.uint8, 1)[:, 0]; v = g('pos', '<f4', 3).astype(float); M = {k: (ix, m, o, s) for k, m, ix, o, s in h['mor']}
+    def pose(**w):                        # 表情をつけたときの位置
+        p = v.copy()
+        for k, x in w.items():
+            for q in ([k] if k in M else [k+'L', k+'R']): ix, m, o, s = M[q]; p[np.frombuffer(d, '<u2', m, ix)] += np.frombuffer(d, '<i2', m*3, o).reshape(-1, 3)*(s/32767*x)
+        return p
+    (m1, m2), left = reduce(v, g('nrm', 'i1', 4)[:, :3]/127, g('col', 'u1', 4)/255, tag, None, None, f, 1., FACE, [pose(blink=1.), pose(happy=1., cl=.5, ck=.4), pose(oU=1.1, oL=.95, jaw=.75), pose(blink=.5, ba=.5, bh=.6)]); i = np.arange(n)
     def put(x): off = len(body); body.extend(x.astype(np.uint16).tobytes()); body.extend(b'\0'*(-len(body) % 4)); return off
     a['l1'] = put(i-m1); a['l2'] = put(np.where(m1 == i, i-m2, 0)); t = json.dumps(h, separators=(',', ':')).encode(); t += b' '*(-len(t) % 4); old = os.path.getsize(path)
     with open(path, 'wb') as fp: fp.write(gzip.compress(len(t).to_bytes(4, 'little')+t+bytes(body), 9, mtime=0))

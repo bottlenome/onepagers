@@ -10,7 +10,8 @@ export async function loadFace(url) {
   const tex = new THREE.DataTexture(new Uint8Array(buf, o + h.tex[2], h.tex[0] * h.tex[1] * 4), h.tex[0], h.tex[1]); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
   const mor = {}, names = []; for (const [k, m, ix, d, s] of h.mor) { names.push(k); mor[k] = { ix: new Uint16Array(buf, o + ix, m), d: new Int16Array(buf, o + d, m * 3), s: s / 32767 }; }
   let far = null; if (a.l1 !== undefined) { const L = new Uint16Array(buf, o + a.l1, n), B = new Uint16Array(buf, o + a.l2, n), C = new Uint16Array(n), D = new Uint16Array(n); for (let i = 0; i < n; i++) C[i] = i - L[i]; for (let i = 0; i < n; i++) if (C[i] === i) D[i] = i - B[i]; for (let i = 0; i < n; i++) if (C[i] !== i) D[i] = D[C[i]]; far = [C, D]; }
-  return { pos, at, index, tex, mor, names, eye: h.eye, far, idx: [null, null] };
+  const ball = { L: [], R: [] }; for (let i = 0; i < n; i++) if (at.aLay.array[i] === 1) ball[pos[i * 3] > 0 ? 'L' : 'R'].push(i * 3 + 2);          // 目の玉の頂点(奥行きの番地)
+  return { pos, at, index, tex, mor, names, eye: h.eye, ball, far, idx: [null, null] };
 }
 
 const R9 = new THREE.Matrix3(), M4 = new THREE.Matrix4();
@@ -22,7 +23,8 @@ export class FaceMesh {
   // w: { 素の名前: 重み }。変わったときだけ頂点を書きなおす
   set(w) {
     let ch = false; const W = this.w; for (const k of this.F.names) { const v = w[k] || 0; if (Math.abs(v - (W[k] || 0)) > .004 || (v === 0 && W[k])) { W[k] = v; ch = true; } } if (!ch) return;
-    const P = this.p.array, B = this.F.pos; P.set(B); for (const k of this.F.names) { const v = W[k]; if (!v) continue; const m = this.F.mor[k], s = m.s * v, d = m.d, ix = m.ix; for (let i = 0, j = 0; i < ix.length; i++) { const q = ix[i] * 3; P[q] += d[j++] * s; P[q + 1] += d[j++] * s; P[q + 2] += d[j++] * s; } } this.p.needsUpdate = true;
+    const P = this.p.array, B = this.F.pos; P.set(B); for (const k of this.F.names) { const v = W[k]; if (!v) continue; const m = this.F.mor[k], s = m.s * v, d = m.d, ix = m.ix; for (let i = 0, j = 0; i < ix.length; i++) { const q = ix[i] * 3; P[q] += d[j++] * s; P[q + 1] += d[j++] * s; P[q + 2] += d[j++] * s; } } 
+    for (const k of ['L', 'R']) { const c = clamp(((W['blink' + k] || 0) + (W['happy' + k] || 0) - .6) / .35, 0, 1) * .006; if (c > 0) for (const i of this.F.ball[k]) P[i] -= c; } this.p.needsUpdate = true;          // 閉じた目の玉は奥へ引く(面の少ない遠目の形では、まぶたを突きぬけて瞳がのぞく)
   }
   // 頭の向きを材質へ(陰影・ひとみの奥行き用)
   aim() { R9.setFromMatrix4(M4.copy(this.meshes[0].matrixWorld)); const e = R9.elements; for (let c = 0; c < 3; c++) { const l = Math.hypot(e[c * 3], e[c * 3 + 1], e[c * 3 + 2]) || 1; e[c * 3] /= l; e[c * 3 + 1] /= l; e[c * 3 + 2] /= l; } this.u.uHeadI.value.copy(R9).transpose(); }

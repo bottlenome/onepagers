@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { U } from './env.js';
 
 export const QUALITY = {
-  low: { lod: .5, scale: .75, cap: 1, msaa: 0, shadow: 1024, near: 16, far: 58, farEvery: 6, nearEvery: 2, grass: [[330, 5.5, 15, .030, .50, .012]], tree: [20, 60, 300], detail: .8, bloom: 4, rays: 0, soft: 0, fxaa: 1, parts: 500 },
-  medium: { lod: 1, scale: 1, cap: 1.25, msaa: 4, shadow: 1536, near: 17, far: 74, farEvery: 3, grass: [[620, 5.5, 22, .024, .52, .014], [300, 11, 46, .055, .56, .010]], tree: [30, 96, 460], detail: 1, bloom: 5, rays: 1, soft: 0, fxaa: 0, parts: 1000 },
-  high: { lod: 1.7, scale: 1, cap: 1.75, msaa: 4, shadow: 2048, near: 18, far: 92, farEvery: 2, grass: [[900, 5.5, 25, .021, .54, .015], [560, 11, 66, .046, .58, .012]], tree: [44, 135, 640], detail: 1.35, bloom: 6, rays: 1, soft: 1, fxaa: 0, parts: 1600 },
+  low: { lod: .5, scale: .75, cap: 1, px: 48, msaa: 0, shadow: 1024, near: 16, far: 58, farEvery: 6, nearEvery: 2, grass: [[330, 5.5, 15, .030, .50, .012]], tree: [20, 60, 300], detail: .8, bloom: 4, rays: 0, soft: 0, fxaa: 1, parts: 500 },
+  medium: { lod: 1, scale: 1, cap: 1.25, px: 80, msaa: 4, shadow: 1536, near: 17, far: 74, farEvery: 3, grass: [[620, 5.5, 22, .024, .52, .014], [300, 11, 46, .055, .56, .010]], tree: [30, 96, 460], detail: 1, bloom: 5, rays: 1, soft: 0, fxaa: 0, parts: 1000 },
+  high: { lod: 1.7, scale: 1, cap: 1.75, px: 130, msaa: 4, shadow: 2048, near: 18, far: 92, farEvery: 2, grass: [[900, 5.5, 25, .021, .54, .015], [560, 11, 66, .046, .58, .012]], tree: [44, 135, 640], detail: 1.35, bloom: 6, rays: 1, soft: 1, fxaa: 0, parts: 1600 },
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
@@ -53,8 +53,9 @@ export class Pipeline {
         if(paper>0.){ float n=texture(uNoise,uv*vec2(1.7,1.)).g; vec3 pc=vec3(.955,.925,.862)*(.965+.05*n); float k=smoothstep(1.-paper-.22,1.-paper+.02,texture(uNoise,uv*.85+.2).r*.9+.05); c=mix(c,pc,paper>=1.?1.:k); }
         c=mix(c,fade.rgb,fade.a); gl_FragColor=vec4(c,1.); }`, { tex: u(null), blm: u(null), ray: u(null), uNoise: U.uNoise, px: u(new THREE.Vector2()), fade: u(this.p.fade), tint: u(this.p.tint), rayc: u(new THREE.Vector3()), exposure: u(1), sat: u(1), vig: u(.2), bloom: u(.1), grain: u(.05), time: u(0), hurt: u(0), slow: u(0), paper: u(0), fxaa: u(this.q.fxaa) });
   }
+  // 小さい画面(スマートフォン)では、q.px 万画素までは細かく描く。縮めた幅のままだと、人の顔が数十画素しかなく、つぶれて見える。画面の持つ細かさは超えない
   resize(w = innerWidth, h = innerHeight, dpr = devicePixelRatio) {
-    this.w = w; this.h = h; this.dpr0 = dpr; this.dpr = Math.min(dpr, this.q.cap); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.alloc();
+    const q = this.q, k = Math.max(Math.min(dpr, q.cap) * q.scale, Math.min(dpr, Math.sqrt(q.px * 1e4 / Math.max(1, w * h)))); this.w = w; this.h = h; this.dpr0 = dpr; this.dpr = k / q.scale; this.r.setPixelRatio(Math.min(dpr, this.dpr)); this.r.setSize(w, h, false); this.alloc();
   }
   setScale(s) { s = Math.round(s * 20) / 20; if (s === this.scale) return; this.scale = s; this.alloc(); }
   alloc() {
@@ -80,6 +81,7 @@ export class Pipeline {
   }
   render(scene, cam, focus, dt = .016) {
     const r = this.r, p = this.p; r.info.reset(); scene.updateMatrixWorld(); if (U.uShadowP.value.y > 0) this.shadows(scene, focus);
+    U.uLinePx.value = (this.q.msaa ? .6 : 1.15) * 2 * Math.tan((cam.fov || 50) * Math.PI / 360) / this.main.height;
     r.setRenderTarget(this.main); r.clear(true, true, false); r.render(scene, cam); let src = this.main; this.fresh = false; this.frame++;
     if (p.dof.x > .01) { const m = this.mDof.uniforms; m.tex.value = src.texture; m.dep.value = this.main.depthTexture; m.px.value.set(1 / src.height * (src.height / src.width), 1 / src.height).multiplyScalar(src.height / 620); m.foc.value.set(p.dof.x, p.dof.y, 1); m.nf.value.set(cam.near, cam.far); this.pass(this.mDof, this.dofT); src = this.dofT; }
     const n = this.bl.length; for (let i = 0; i < n; i++) { const s = i ? this.bl[i - 1] : src, m = this.mDown.uniforms; m.tex.value = s.texture; m.px.value.set(1 / s.width, 1 / s.height); m.first.value = i ? 0 : 1; this.pass(this.mDown, this.bl[i]); }
