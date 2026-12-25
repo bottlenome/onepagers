@@ -55,6 +55,7 @@ src/
 | `node test/species.mjs` | 魔物の体・部品・動きがそろい、組みたてて動かしても壊れないか |
 | `node test/reach.mjs` | 武器・爪・牙が、当たりの瞬間に本当に相手の体へ届いているか(下の「近接わざの長さ」) |
 | `node test/wild.mjs [--only=sheep,hen…\|cat\|scene]` | 野の生きものの居場所・過ごし方・逃げ方、町の猫をなでるまで、物語の場面で画の手前をふさがないこと |
+| `node test/hunt.mjs [--only=story,board,load]` | 「たおせ」と言われた相手が、目印の所にかならず出るか。物語の三体、依頼板のどの依頼でも、形の読みこみが失敗しても、止まっても |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |

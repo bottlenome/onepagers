@@ -23,7 +23,7 @@ import { Boss } from '../game/boss.js';
 import * as R from '../game/rules.js';
 import * as ST from '../game/state.js';
 import { COL, F } from '../gfx/fx.js';
-import { lib, partsOf } from '../anim/person.js';
+import { lib, partsOf } from '../anim/person.js'; import { beasts } from '../anim/beast.js';
 import { TAU, clamp, sat, lerp, damp, wrapPi, hyp, rand, pick, hash2 } from '../core/util.js';
 
 const MUSIC = { festival: 'port', laurel: 'boss', finale: 'warm' };
@@ -37,7 +37,7 @@ const near2 = (a, x, z) => hyp(a.x - x, a.z - z);
 export class Director {
   constructor(g, ui) { g.director = this; this.weather = new Weather(g); this.g = g; this.ui = ui; this.S = new Stage(g, ui); this.sp = g.spawner = new Spawner(g); this.wild = new Critters(g, this); this.T = helpers(this); this.npc = new Map(); this.things = []; this.props = []; this.site = null; this.t1 = 0; this.t2 = 0; this.barkT = 8; this.busy = false; this.hist = {}; this.saveT = 0; this.zones = []; this.chests = [];
     g.say = (a, t) => ui.shout?.(a, t); g.numAt = (x, y, z, t, c) => ui.numAt?.(x, y, z, t, c); g.summon = (k, n, lv, by) => this.summon(k, n, lv, by); g.addBlank = b => { b.id = 'z' + g.uid++; b.t0 = g.time; this.zones.push(b); this.applyBlanks(); };
-    g.on('kill', f => this.onKill(f)); g.on('blaze', b => { this.tip('blaze'); if (b.sp.blazeSay) g.say(b, b.sp.blazeSay); }); g.on('gameover', () => this.onDown()); g.on('bark', (a, k) => this.bark(a.key, k)); g.on('victory', b => { this.st.stats.win = (this.st.stats.win || 0) + 1; if (Math.random() < .5) this.barkAny('win'); }); g.on('battle', () => { if (Math.random() < .45) this.barkAny('start'); }); g.on('levelup', e => { if (e.learned.length) this.ui.toast(e.learned.map(id => R.SKILLS[id].name).join('、') + 'を覚えた', { icon: 'skill', rare: 1 }); }); }
+    g.on('kill', f => this.onKill(f)); g.on('unread', () => this.ui.toast('魔物の形を読みこめない。つながりを確かめて、少し待って')); g.on('blaze', b => { this.tip('blaze'); if (b.sp.blazeSay) g.say(b, b.sp.blazeSay); }); g.on('gameover', () => this.onDown()); g.on('bark', (a, k) => this.bark(a.key, k)); g.on('victory', b => { this.st.stats.win = (this.st.stats.win || 0) + 1; if (Math.random() < .5) this.barkAny('win'); }); g.on('battle', () => { if (Math.random() < .45) this.barkAny('start'); }); g.on('levelup', e => { if (e.learned.length) this.ui.toast(e.learned.map(id => R.SKILLS[id].name).join('、') + 'を覚えた', { icon: 'skill', rare: 1 }); }); }
   get st() { return this.g.state; } get step() { return STEPS[INDEX[this.st.step]]; } get idx() { return INDEX[this.st.step]; }
   at(id) { return this.idx >= INDEX[id]; } past(id) { return this.idx > INDEX[id]; } get done() { return !!this.st.ended && this.st.step === 'end'; }
   real(t) { return new Promise(r => { (this.g.realT = this.g.realT || []).push([t, r]); }); }
@@ -103,8 +103,15 @@ export class Director {
   // 石のある所へ着く: 石を背に、町のほうを向く(spot の stone は「石の前に立って、石を見る」所)
   arrive(id) { const q = this.S.at([id, 'stone', 0, -.9]); return q && { ...q, yaw: q.yaw + Math.PI }; }
   // ---- 道筋 ----
-  objective() { const s = this.step; this.ui.objective?.(s.obj ? { ch: s.ch, chapter: CHAPTERS[s.ch], text: s.obj, lv: s.lv, count: s.kill ? [this.st.flags.hunt || 0, s.kill] : null } : null); this.mark = null; if (s.tip) this.tip(s.tip); }
-  target() { const s = this.step, W = this.g.world; if (!s.at) return null; if (typeof s.at[0] === 'number') return W.inner ? this.exitMark() : { x: s.at[0], z: s.at[1], y: W.floor(s.at[0], s.at[1]) }; const site = s.at[0], inn = INNER[site]; if (inn) { if (W.innerId === site) return W.spot(...s.at); if (W.inner) return this.exitMark(); const g = s.gate || [inn.gate, { mine: 'door', oldcastle: 'door', tower: 'door', throne: 'keep_door' }[site]]; return W.spot(...g); } if (W.inner) return this.exitMark(); return W.spot(...s.at); }
+  objective() { const s = this.step; this.ui.objective?.(s.obj ? { ch: s.ch, chapter: CHAPTERS[s.ch], text: s.obj, lv: s.lv, count: s.kill ? [this.st.flags.hunt || 0, s.kill] : null } : null); this.mark = null; if (s.tip) this.tip(s.tip); const k = s.foe || STEPS[this.idx + 1]?.foe; if (k) beasts.need(SPECIES[k].make); }
+  // たおせと言われた相手の居場所。物語の段と、引き受けている依頼
+  hunts() {
+    const L = [], st = this.st, s = this.step, b = st.board?.on, T = TOWNS[st.town]?.c || TOWNS.town1.c; if (s.kill) L.push({ key: s.id, x: s.at[0], z: s.at[1], kind: s.foe, lv: 1, n: s.kill - (st.flags.hunt || 0) }); if (b && MONSTERS[b.kind]) { if (b.at === undefined) b.at = this.sp.den(b.kind, ...T) || 0; if (b.at) L.push({ key: 'board' + b.kind + b.at, x: b.at[0], z: b.at[1], kind: b.kind, lv: b.lv, n: b.n - b.have }); } return L;
+  }
+  // 的のうち、いちばん近い一体。まだ出ていなければ、出る場所
+  prey(q) { const h = this.g.hero, W = this.g.world, L = (this.sp.C.get(q.key)?.foes || []).filter(f => !f.gone && !f.dead); if (!L.length) return { x: q.x, z: q.z, y: W.floor(q.x, q.z) }; const f = L.reduce((a, b) => h.dist(b) < h.dist(a) ? b : a); return { x: f.pos.x, z: f.pos.z, y: f.pos.y }; }
+  boardMark() { const q = this.hunts().find(q => q.key.startsWith('board')); return q && this.prey(q); }
+  target() { const s = this.step, W = this.g.world; if (!s.at) return null; if (s.kill && !W.inner) return this.prey(this.hunts()[0]); if (typeof s.at[0] === 'number') return W.inner ? this.exitMark() : { x: s.at[0], z: s.at[1], y: W.floor(s.at[0], s.at[1]) }; const site = s.at[0], inn = INNER[site]; if (inn) { if (W.innerId === site) return W.spot(...s.at); if (W.inner) return this.exitMark(); const g = s.gate || [inn.gate, { mine: 'door', oldcastle: 'door', tower: 'door', throne: 'keep_door' }[site]]; return W.spot(...g); } if (W.inner) return this.exitMark(); return W.spot(...s.at); }
   exitMark() { const I = this.g.world.inner, q = I.spot('exit') || I.spot('entry'); return q; }
   run(fn, o) { return this.S.run(z => fn(z, this.T), o); }
   async play(s) {
@@ -116,7 +123,8 @@ export class Director {
   // 操作が戻るとき、次の行き先を画の奥に入れる(目印が背後にあると、はじめの一歩が逆になる)
   aim() { const g = this.g, h = g.hero, t = h && !g.battle.on && this.target(); if (!t) return; const x = t.x - h.pos.x, z = t.z - h.pos.z; if (Math.hypot(x, z) < 6) return; h.glance = Math.atan2(x, z); g.cam.turn(h.glance); }
   saveAt(s) { const a = this.S.at(s.fight.at), st = this.st; this.save(); }
-  async next() { const i = this.idx + 1, st = this.st, a = this.step; if (i >= STEPS.length) return; st.step = STEPS[i].id; const s = this.step; if (s.id === 'c1_wake') { this.g.emit('create'); return; } st.ch = s.ch; st.flags.hunt = 0; await this.party(s.party); this.applyBlanks(); this.objective(); this.g.musicLock = null; this.music(); this.save(); if (!this.moving && this.loc) { this.loc = null; this.locate(true); if (!this.site || !this.npc.size) await this.populate(); } this.g.emit('step', s); if (s.obj) this.g.audio?.jingle?.('j_quest'); if (s.auto) return this.play(s); }
+  // 主人公を作る頁や決戦で止めた魔物の出現は、段が進んだら、かならず戻す
+  async next() { const i = this.idx + 1, st = this.st, a = this.step; if (i >= STEPS.length) return; this.sp.on = true; st.step = STEPS[i].id; const s = this.step; if (s.id === 'c1_wake') { this.g.emit('create'); return; } st.ch = s.ch; st.flags.hunt = 0; await this.party(s.party); this.applyBlanks(); this.objective(); this.g.musicLock = null; this.music(); this.save(); if (!this.moving && this.loc) { this.loc = null; this.locate(true); if (!this.site || !this.npc.size) await this.populate(); } this.g.emit('step', s); if (s.obj) this.g.audio?.jingle?.('j_quest'); if (s.auto) return this.play(s); }
   // ---- 決戦 ----
   async fight(s, again) {
     const g = this.g, T = this.T, f = s.fight, h = g.hero; if (f.party) await this.party(f.party); this.sp.clear(); this.sp.on = false; if (again || !T.cur || T.cur.gone) { g.clearFoes(); T.cur = null; if (f.mob) await T.mob(f.mob[0], ['ambush3', 'ambush4', 'ambush5'].map(a => ['camp', a]), f.mob[2]); T.cur = await T.boss(f.id, f.at, f.opt); if (again) { this.revive(); this.S.party(this.backOff(T.cur)); g.cam.snap(h.to(T.cur)); await this.uiFade(0, .5); } }
@@ -154,7 +162,7 @@ export class Director {
   // ---- 倒した数 ----
   onKill(f) { const st = this.st, s = this.step; st.stats.kill++; if (s.kill && !this.S.on) { st.flags.hunt = (st.flags.hunt || 0) + 1; this.objective(); if (st.flags.hunt >= s.kill) this.g.later(1.8, () => { if (this.step === s) this.next(); }); } const b = st.board?.on; if (b && b.kind === f.kind && b.have < b.n) { b.have++; this.ui.toast(`依頼 ${b.name} ${b.have}/${b.n}`, { icon: 'quest' }); if (b.have >= b.n) { this.g.sfx('quest'); this.boardDone(); } } }
   boardOffers(town) { const st = this.st, [a, lo, hi, a2] = BOARD[town] || BOARD.town1; st.board = st.board || { off: {}, on: null }; const lv = clamp(Math.max(st.p.lv, Math.min(st.p.maxLv, 30)), lo, hi); let L = st.board.off[town]; if (!L || L.day !== st.day || !L.list.length) { const P = Object.values(MONSTERS).filter(m => (m.area === a || m.area === a2) && m.lo <= hi && m.hi >= lo && SPECIES[m.id]), o = []; while (o.length < 3 && P.length) { const m = P.splice(Math.floor(Math.random() * P.length), 1)[0], n = 3 + Math.floor(Math.random() * 3), l = clamp(lv, m.lo, m.hi); o.push({ kind: m.id, name: m.name, area: m.area, n, have: 0, lv: l, gold: Math.round(n * l * 9 + 40), exp: Math.round(n * (12 + l * 1.6)) }); } L = st.board.off[town] = { day: st.day, list: o }; } return L.list; }
-  boardTake(town, i) { const st = this.st, L = st.board.off[town].list; st.board.on = { ...L[i], have: 0 }; L.splice(i, 1); this.g.sfx('quest'); this.ui.toast(`依頼を受けた: ${st.board.on.name}`, { icon: 'quest' }); this.save(); }
+  boardTake(town, i) { const st = this.st, L = st.board.off[town].list; st.board.on = { ...L[i], have: 0 }; L.splice(i, 1); this.g.sfx('quest'); this.ui.toast(`依頼を受けた: ${st.board.on.name}${this.hunts().some(q => q.key.startsWith('board')) ? '。地図にしるしをつけた' : ''}`, { icon: 'quest' }); this.save(); }
   boardDone() { const b = this.st.board.on; this.st.board.on = null; this.g.later(1.4, () => { this.T.gold(b.gold); this.g.gainExp(b.exp); this.ui.toast(`依頼達成: ${b.name}`, { icon: 'quest', rare: 1 }); this.st.stats.board = (this.st.stats.board || 0) + 1; }); }
   // ---- 毎フレーム ----
   update(dt) {

@@ -7,7 +7,7 @@ export const STEPS = [
   { id: 'c1_wake', ch: 1, party: A, auto: 1, scene: ch1.wake, start: ['lilac', 'statue_c'] },
   { id: 'c1_inn', ch: 1, party: A, obj: '宿屋のマルタに会う', talk: 'marta', at: ['town1', 'inn'], scene: ch1.inn, tip: 'move' },
   { id: 'c1_guild', ch: 1, party: A, obj: '冒険者ギルドで登録する', talk: 'karla', at: ['town1', 'guild'], scene: ch1.guild },
-  { id: 'c1_hunt', ch: 1, party: A, obj: '町の外の魔物を三体たおす', kill: 3, at: [-402, 372], tip: 'fight' },
+  { id: 'c1_hunt', ch: 1, party: A, obj: '町の外の魔物を三体たおす', kill: 3, foe: 'slime', at: [-402, 372], tip: 'fight' },
   { id: 'c1_report', ch: 1, party: A, obj: 'カルラに報告する', talk: 'karla', at: ['town1', 'guild'], scene: ch1.report },
   { id: 'c1_yona', ch: 1, party: A, obj: '転職場のヨナを訪ねる', talk: 'yona', at: ['town1', 'job'], scene: ch1.yona },
   { id: 'c1_field', ch: 1, party: A, obj: '東の畑へ急ぐ', near: 11, at: ['farm', 'npc1'], scene: ch1.field, fight: { id: 'boss_beast', at: ['farm', 'blank_c'], cheat: { dmg: 3.4, def: .22 }, auto: 1, tip: 'auto', music: 'battle' }, after: ch1.fieldAfter },

@@ -36,7 +36,12 @@ window.__bot = (() => {
     for (let i = 0; i < 80 && (D.S.on || D.busy || ui.wants()); i++) { boxed(id); await press('Enter', 3); await tick(6); } h.place(...back);
   };
   let pathed = ''; const fight = async id => { const h = g.hero, lv = D.step.lv || 30; if (id !== 'c0' && (h.p.lv < lv || pathed !== id)) { pathed = id; level(lv); } g.cheat = { dmg: id === 'c0' ? 3 : 5, def: .15 }; const k = ['KeyJ', 'KeyJ', 'KeyJ', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyH', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'][Math.random() * 14 | 0]; if (!h.auto_ && !g.noAuto && Math.random() < .1) await press('KeyT'); await press(k, 3); await tick(9); };
-  const hunt = async (s, id) => { for (let i = 0; i <= s.kill && D.st.step === id; i++) { const f = await D.sp.make('slime', 1); g.addFoe(f, g.hero.pos.x + 2, g.hero.pos.z + 2); await tick(3); await press('KeyL'); g.cheat = { dmg: 5, def: .2 }; for (let k = 0; k < 60 && !f.dead; k++) await press('KeyJ', 4); await tick(20); } g.cheat = null; await tick(80); };
+  // たおせ、の段: 目印へ行き、そこに本当に出てきた相手とだけ戦う(こちらで魔物を出してしまうと、出ない不具合に気づけない)
+  const hunt = async (s, id) => {
+    const h = g.hero, L = () => g.foes.filter(f => !f.dead && !f.gone); if (Math.hypot(h.pos.x - s.at[0], h.pos.z - s.at[1]) > 40) h.place(s.at[0] - 12, s.at[1] - 6, 1); await until(() => { const T = D.target(); return L().some(f => Math.hypot(f.pos.x - T.x, f.pos.z - T.z) < 1.5); }, 160);
+    const T = D.target(), f = L().sort((a, b) => Math.hypot(a.pos.x - T.x, a.pos.z - T.z) - Math.hypot(b.pos.x - T.x, b.pos.z - T.z))[0], d = f ? h.dist(f) : 99; if (d > 40) { if (!bad.has('的' + id)) { bad.add('的' + id); odd(id, `目印に来ても、魔物がいない(いちばん近くて ${Math.round(d)}m)`); } await tick(60); return; }
+    h.place(f.pos.x + 1.8, f.pos.z, -Math.PI / 2); await tick(3); await press('KeyL'); g.cheat = { dmg: 5, def: .2 }; for (let k = 0; k < 60 && !f.dead; k++) await press('KeyJ', 4); await tick(20); g.cheat = null; if (D.st.flags.hunt >= s.kill) await tick(80);
+  };
   const until = async (f, n = 600) => { for (let i = 0; i < n && !f(); i++) { await tick(3); await real(5); } return f(); };
   // 主人公を作る頁: 名を書いて、決める
   const create = async () => { made = true; await tick(30); const i = document.querySelector('.create input, .cre input, input'); if (i) { i.value = 'ミナト'; for (const t of ['input', 'change']) i.dispatchEvent(new Event(t, { bubbles: true })); } await tick(6); [...document.querySelectorAll('button, .btn')].find(e => /これで書く/.test(e.innerText))?.click(); await tick(10); };
@@ -51,7 +56,7 @@ window.__bot = (() => {
       if (ui.wants()) { keys++; await press('Enter', 3); if (!D.S.on && !D.busy && keys % 40 === 39) await press('Escape', 3); continue; }
       if (D.duel) { await fight(id); continue; } if (D.busy || D.S.on || D.moving) { await tick(9); boxed(id); if (D.S.on) await press('Enter', 1); continue; }
       if (!seen.has(id)) { if (await quiet(id)) { seen.add(id); if (seen.size % 3 === 1) await tour(); await chat(id); } continue; }
-      if (s.lv) level(s.lv); g.clearFoes(); if (g.battle.on) g.endBattle(true); if (s.kill) { await hunt(s, id); continue; }
+      if (s.kill) { await hunt(s, id); continue; } if (s.lv) level(s.lv); g.clearFoes(); if (g.battle.on) g.endBattle(true);
       const inn = s.enter || (typeof s.at?.[0] === 'string' && INNER.includes(s.at[0]) ? s.at[0] : null); if (inn && g.world.innerId !== inn) { D.enter(inn); await until(() => !D.moving && g.world.innerId === inn || D.S.on || D.busy); continue; } if (!inn && g.world.inner) { D.leave(g.world.innerId); await until(() => !D.moving && !g.world.inner); continue; }
       const p = D.S.at(s.at); if (!p) { odd(id, '目的地がない'); return { stuck: id }; }
       if (s.talk) { g.hero.place(p.x + .8, p.z + .8, 0, p.y); D.locate(); await until(() => D.npc.get(s.talk), 200); const n = D.npc.get(s.talk); if (!n) { odd(id, '話し相手がいない ' + s.talk); return { stuck: id }; } face(n); await until(() => D.focus?.npc === n, 40); if (D.focus?.npc === n) await press('KeyE', 3); else { odd(id, '目の前なのに話しかけられない ' + s.talk); D.talk(n); } }

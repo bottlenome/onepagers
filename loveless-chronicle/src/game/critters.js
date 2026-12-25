@@ -106,7 +106,7 @@ export class Critters {
     for (const H of this.H) { if (H.x === undefined && !(H.cat && !W.inner && D.site === H.site && this.locate(H))) continue; const d = hyp(h.pos.x - H.x, h.pos.z - H.z); if (H.on) { if (W.inner || d > N * 1.3 + 12 || (H.y !== undefined && W.blankAt(H.x, H.y, H.z) > .5)) this.clear(H); } else if (!off && d < N && this.locate(H) && !(W.blankAt(H.x, H.y, H.z) > .1)) this.make(H); }
   }
   async make(H) {
-    const g = this.g, W = g.world, o = H.o || {}, q = {}; H.on = q; H.L = []; await beasts.need([LIFE[H.kind].fly || H.kind]); if (H.on !== q) return; const n = this.near < 60 ? Math.ceil(H.n * .6) : H.n;
+    const g = this.g, W = g.world, o = H.o || {}, q = {}; H.on = q; H.L = []; await beasts.need([LIFE[H.kind].fly || H.kind]); if (H.on !== q) return; if (!beasts.has(LIFE[H.kind].fly || H.kind)) { setTimeout(() => { if (H.on === q) this.clear(H); }, 8e3); return; } const n = this.near < 60 ? Math.ceil(H.n * .6) : H.n;
     if (o.air) { for (let i = 0; i < n; i++) { const r = o.air[1] * rand(.6, 1.2), a = rand(0, TAU), y = Math.max(H.y, 0) + o.air[0] + rand(-3, 4), w = new Wing(g, H.x + Math.sin(a) * r, y, H.z + Math.cos(a) * r, { x: H.x + rand(-6, 6), y, z: H.z + rand(-6, 6), r, dir: i % 3 ? 1 : -1 }); H.L.push(w); this.L.push(w); } return; }
     for (let i = 0; i < n; i++) { const a = new Critter(g, H.kind, H, { s: o.s?.[i], tame: o.tame, cat: H.cat, pal: o.pal }); if (H.cat) a.met = this.D.st.cats?.[H.cat] ? 1 : 0; const p = i || !H.cat ? a.spot() : null; a.place(p?.x ?? H.x, p?.z ?? H.z, rand(0, TAU), p?.y ?? H.y); a.T = 0; g.actors.add(a.body.group); H.L.push(a); this.L.push(a); } this.fresh = 1;
   }

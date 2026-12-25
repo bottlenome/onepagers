@@ -15,6 +15,7 @@ export const spawn = async make => { await beasts.need(make); return make.person
 export const beasts = {
   base: 'assets/models/', info: null, bin: new Map(), wait: new Map(), geo: new Map(),
   async init(base) { if (base) this.base = base; this.info = await fetch(this.base + 'beasts/beasts.json').then(r => r.json()).catch(() => ({})); },
+  has(k) { return this.bin.has(BODY[k]?.bin || k); },
   // 体の名前、または { beast, opts } / { person } の列
   need(list) { return Promise.all([].concat(list).map(q => { const o = typeof q === 'string' ? { beast: q } : q, cf = BODY[o.beast]; if (o.person) return lib.need(partsOf(o.person)); if (cf?.person) return lib.need(partsOf(cf.person(o))); const b = cf?.bin || o.beast; return this.bin.has(b) ? 0 : this.wait.get(b) || this.wait.set(b, loadBin(this.base + 'beasts/' + b + '.bin').then(h => { this.bin.set(b, h); this.wait.delete(b); }).catch(e => { this.wait.delete(b); console.warn('魔物の形がない:', b, e); })).get(b); })); },
 };
