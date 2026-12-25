@@ -45,7 +45,7 @@ void main(){
 }`;
 const FACE_F = /* glsl */`
 varying vec3 vW,vN,vO; varying vec2 vUv; varying vec4 vC; flat varying float vL; varying vec3 vVo;
-uniform sampler2D uFaceT, uHairT; uniform vec3 uPal[9], uIris[2], uLine, uBrowC; uniform mat3 uHeadI; uniform vec4 uGaze, uMakeup, uEyeP; uniform float uTear, uHairS; uniform vec4 uLids;
+uniform sampler2D uFaceT, uHairT; uniform vec3 uPal[9], uIris[2], uLine, uBrowC; uniform mat3 uHeadI; uniform vec4 uGaze, uMakeup, uEyeP; uniform float uTear, uHairS, uStone; uniform vec4 uLids;
 // uGaze: 視線xy, ひとみの大きさ, 光のない目 / uMakeup: ほほ, しわ, 傷, 口紅 / uEyeP: ひとみの半径xy, 目の横幅, 上のまつ毛の厚み
 ${CEL}
 vec3 skinShade(vec3 s){ return s*mix(vec3(.80,.54,.54),vec3(.92,.715,.725),smoothstep(.10,.75,lum(s))); }
@@ -89,6 +89,7 @@ void main(){
   } else if(L==1){ float up=(vC.r*.04-.02)*uLids.x+uLids.z*(1.-uLids.x)-vUv.y; c=iris(vUv,sd,up,V,gl); if(uTear>.01){ float lo=vUv.y-(vC.g*.04-.02); float po=smoothstep(.0055,.0012,lo); c=mix(c,vec3(.95,.97,1.),po*.55*uTear); gl=max(gl,po*.25*uTear); } c*=mix(.86,1.,smoothstep(.2,.8,geo)); }
   else if(L==2){ float a=vUv.x*10.; c=mix(uLine*uLine,mix(uLine,uPal[4]*uPal[4],.55)*vec3(1.05,.75,.75),smoothstep(.72,1.12,a)*.75); }
   else if(L==3) c=uBrowC*uBrowC; else if(L==4) c=vUv.x>.05?uLine*uLine*1.3:skin*vec3(.92,.62,.60); else if(L==5) c=mix(vec3(.30,.055,.06),vec3(.46,.12,.12),smoothstep(.02,.09,vUv.x)); else if(L==6) c=vec3(.88,.86,.86); else c=vec3(.72,.24,.24);
+  if(uStone>.5) c=skin*(lum(c)/max(lum(skin),.001));          // 石像: 血の色を消し、彫った石の一色にする
   c*=K; c+=pointLights(vW,n,.35)*(L==0||L==9?skin:c/max(K,vec3(.05)))*.8; if(uFill.w>.001) c+=c/max(K,vec3(.08))*uFillC*uFill.w*(uAmbSky*.55+uAmbGnd*.4+.03)*smoothstep(-.35,.85,dot(normalize(vec3(n.x,n.y*.4,n.z)),uFill.xyz)); c=mix(c,vec3(1.25)*(K*.5+.35),gl); gl_FragColor=vec4(endColor(c,n,v,vW,dz,nv),1.);
 }`;
 
@@ -142,7 +143,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 const BODY_F = /* glsl */`
-varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform sampler2D uFoldT; uniform vec4 uFoldP; uniform vec3 uPal[9]; uniform float uToon, uScale; uniform vec4 uHeadC; uniform mat3 uHeadI; uniform vec4 uHairX; uniform vec3 uHairTip;
+varying vec3 vW,vN,vO,vR,vT; varying vec2 vUv,vUvB; varying vec4 vC; flat varying vec4 vM,vX; uniform sampler2D uFoldT; uniform vec4 uFoldP; uniform vec3 uPal[9]; uniform float uToon, uScale; uniform vec4 uHeadC; uniform mat3 uHeadI; uniform vec4 uHairX; uniform vec3 uHairTip; uniform float uStone;
 ${CEL}
 vec3 bumpN(vec3 p, vec3 n, float h, float k){ vec3 dx=dFdx(p),dy=dFdy(p); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*n-g*k); }
 // しわの絵(高さ)から、面の向きをかたむける。cav: 谷の深さ。uFoldP: 絵の幅, 高さ, 高さの幅(m), 強さ
@@ -179,7 +180,7 @@ float weave(int id, vec2 q){ float px=max(fwidth(q.x)+fwidth(q.y),1e-5)*.7, m=0.
   return m; }
 vec3 shadeOf(vec3 b, vec3 t){ float l=lum(b); vec3 s=mix(vec3(l),b,1.22); return max(s,0.)*t; }
 void main(){
-  float dz=dissolve(vO); if(uPass>.5) return; int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5), pat=int(vX.w*127.+.5);  float em=vM.y, gloss=vM.z; vec3 n=normalize(vN); if(!gl_FrontFacing&&layer!=15) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW), nv=min(abs(dot(n,v)),1.);          // 髪の房は、遠目の形では表と裏が重なった板になる。裏が勝っても暗くならないよう、向きは返さない
+  float dz=dissolve(vO); if(uPass>.5) return; int layer=int(vM.x*255.+.5), slot=int(vM.w*255.+.5), pat=int(vX.w*127.+.5);  float em=vM.y, gloss=vM.z; if(uStone>.5&&layer==3){ layer=10; gloss=0.; } vec3 n=normalize(vN); if(!gl_FrontFacing&&layer!=15) n=-n; vec3 v=normalize(uCam-vW); float dist=length(uCam-vW), nv=min(abs(dot(n,v)),1.);          // 髪の房は、遠目の形では表と裏が重なった板になる。裏が勝っても暗くならないよう、向きは返さない
   vec3 base=lin(vC.rgb); if(slot>0&&slot<9) base=lin(uPal[slot])*(vC.rgb*2.)*(vC.rgb*2.*.5+.5);
   float sun=outerShadow(vW)*mix(cloudShade(vW),1.,.35); vec3 K=levelAt(vW,sun), Lc=celDir();
   #ifdef OUTLINE
@@ -193,7 +194,7 @@ void main(){
     ndl=dot(n,Lc); float s=ndl*.5+.5+(ao-.92)*.95+(ln-.5)*.20*fine; lit=smoothstep(.47,.52,s); float deep=smoothstep(.16,.30,s); tint=vec3(.56,.50,.66); vec3 sh=shadeOf(base,tint); c=mix(mix(sh*.66,sh,deep),base,lit);
     // 天使の輪: 房の向きに直交する帯。房ごとにずらし、ぎざぎざにする
     vec3 hh=normalize(v+normalize(Lc+vec3(0.,.55,0.))*.72); float jag=(ln-.5)*.34*fine+(id-.5)*.16; float th=dot(T,hh)+jag+uHairX.y; float w=.10+.10*uHairX.z; float ring=smoothstep(w,w*.55,abs(th-.02))*smoothstep(.10,.22,t)*smoothstep(.98,.72,t)*smoothstep(-.10,.25,dot(n,hh)-.45); ring*=smoothstep(.62,.86,ao+.08)*smoothstep(.25,.4,gloss);
-    vec3 hc=mix(base*2.1+vec3(.045,.05,.07),vec3(.96,.97,1.),.22+.32*lum(base)); c=mix(c,hc,ring*mix(.30,.78,lit)*uHairX.w); float r2=smoothstep(.05,.02,abs(th+.16))*smoothstep(.1,.25,t)*smoothstep(.9,.6,t)*fine; c+=base*r2*.35*lit;
+    vec3 hc=mix(base*2.1+vec3(.045,.05,.07),vec3(.96,.97,1.),.22+.32*lum(base)); c=mix(c,hc,ring*mix(.30,.78,lit)*uHairX.w); float r2=smoothstep(.05,.02,abs(th+.16))*smoothstep(.1,.25,t)*smoothstep(.9,.6,t)*fine; c+=base*r2*.35*lit*uHairX.w;
     float rim=smoothstep(.62,.80,1.-nv)*smoothstep(-.25,.35,dot(n,Lc)); c+=(base*.9+.05)*rim*.55*ao; c*=K;
   } else {
     float k=near, cav; vec2 q=vUv; vec3 ng=n; n=mix(n,foldN(vW,n,cav),smoothstep(22.,7.,dist)); float fl=dot(n,Lc)-dot(ng,Lc), fu=n.y-ng.y; cav*=near; base*=1.-clamp(cav*650.,-.10,.42);
@@ -208,7 +209,7 @@ void main(){
     else if(layer==3){ // 金属: くっきりした映りこみ
       vec3 r=reflect(-v,n); float e=r.y*.5+.5; vec3 rr=normalize(uHeadI*r); float b1=smoothstep(.50,.56,e)*.55+smoothstep(.70,.74,e)*.45, b2=smoothstep(.16,.10,abs(e-.36))*.35; vec3 dk=shadeOf(base,vec3(.34,.33,.44)); vec3 md=base*.74; vec3 hi=mix(base*1.35+.10,vec3(1.),.30); c=mix(dk,md,smoothstep(.22,.30,s)); c=mix(c,hi,b1*mix(.40,.95,lit)*mix(.55,1.,ao)); c+=base*b2*.55; float sp=smoothstep(.955,.972,dot(n,normalize(v+Lc))); c=mix(c,vec3(1.25),sp*.85*gloss); }
     else { vec3 sh=shadeOf(base,mix(tint,vec3(.70,.60,.64),.35)); c=mix(sh*mix(.70,1.,deep),base*mix(.94,1.04,smoothstep(.55,.95,s)),lit); c*=1.+clamp(fu,-.6,.6)*.26; c=mix(c,base*vec3(1.02,.80,.80),lit*(1.-lit)*4.*.22); if(gloss>.25){ float sp=smoothstep(.90,.97,dot(n,normalize(v+Lc))); c+=(base*.8+.10)*sp*gloss*.55*lit; } }
-    float rim=smoothstep(.58,.82,1.-nv)*smoothstep(-.25,.40,dot(n,Lc)); c+=(base*.75+.045)*rim*.50*mix(.4,1.,ao)*(slot==5?.6:1.); c*=K; c+=base*em*3.2;
+    float rim=smoothstep(.58,.82,1.-nv)*smoothstep(-.25,.40,dot(n,Lc)); c+=(base*.75+.045)*rim*.50*mix(.4,1.,ao)*(slot==5?.6:1.); if(uStone>.5&&slot==5) c=base*(lum(c)/max(lum(base),.001)); c*=K; c+=base*em*3.2;
   }
   c+=base*pointLights(vW,n,.35)*mix(.6,1.,ao)*.8; if(uFill.w>.001) c+=base*uFillC*uFill.w*(uAmbSky*.55+uAmbGnd*.4+.03)*smoothstep(-.35,.85,dot(n,uFill.xyz))*mix(.6,1.,ao);
   gl_FragColor=vec4(endColor(c,n,v,vW,dz,nv),1.);
@@ -222,7 +223,7 @@ let blankT = null; const blank = () => { if (!blankT) { blankT = new THREE.DataT
 export class CharaLook {
   constructor(pal = {}, o = {}) {
     const p = { ...DEF, ...pal }, v = x => ({ value: x }); this.o = o;
-    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uArm: v([V4(), V4()]), uHeadC: v(V4()), uHeadI: v(new THREE.Matrix3()), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
+    this.u = { uPal: v(SLOT.map(k => k ? hex(p[k]) : V3(1, 1, 1))), uFlash: v(V4()), uDiss: v(0), uKeep: v(0), uAlpha: v(1), uGhost: v(V4()), uBase: v(V4(0, 0, 0, 1.7)), uToon: v(1), uScale: v(1), uFoldT: v(blank()), uFoldP: v(V4(1, 1, 0, 1)), uOut: v(o.outline ?? .0021), uLeg: v([V4(), V4(), V4()]), uArm: v([V4(), V4()]), uHeadC: v(V4()), uHeadI: v(new THREE.Matrix3()), uStone: v(0), uHairX: v(V4(0, 0, .3, 1)), uHairTip: v(hex(p.hair)),
       uFaceT: v(blank()), uHairT: v(blank()), uHairS: v(0), uIris: v([hex('#2f4a7c'), hex('#7fb4e6')]), uLine: v(hex('#2a1a20')), uBrowC: v(hex(p.hair).multiplyScalar(.56)), uGaze: v(V4(0, 0, 1, 0)), uMakeup: v(V4(.4, 0, 0, 0)), uEyeP: v(V4(.0136, .0166, .0222, 0)), uTear: v(0), uLids: v(V4(1, 1, -.0085, 0)), uOver: v(.020) };
   }
   pal(p) { for (const k in p) { const i = SLOT.indexOf(k); if (i > 0) this.u.uPal.value[i].copy(hex(p[k])); } return this; }

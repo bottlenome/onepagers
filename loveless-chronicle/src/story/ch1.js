@@ -2,7 +2,7 @@
 import { COL, F } from '../gfx/fx.js';
 import { heroSpec } from '../data/cast.js';
 const STONE = '#b9b5ac';
-export const statueSpec = p => { const s = heroSpec(p, { noWeapon: 1 }); return { ...s, gear: [], pal: { main: STONE, sub: '#a5a199', trim: '#c4c0b7', leather: '#a09c94', metal: '#c0bcb4', hair: '#b1ada5', skin: '#bdb9b0', glow: '#c4c0b7' }, iris: ['#8f8b84', '#b9b5ac'], lash: '#8a867f', shield: null }; };
+export const statueSpec = p => { const s = heroSpec(p, { noWeapon: 1 }); return { ...s, gear: [], pal: { main: STONE, sub: '#a5a199', trim: '#c4c0b7', leather: '#a09c94', metal: '#c0bcb4', hair: '#b1ada5', skin: '#bdb9b0', glow: '#c4c0b7' }, iris: ['#8f8b84', '#b9b5ac'], lash: '#8a867f', blush: 0, stone: 1, shield: null }; };
 
 export const ch1 = {
   // 丘の朝。石像が目をさます
