@@ -31,8 +31,8 @@ export class FaceMesh {
 }
 // 表情の値(目の開き・笑い目・眉[高さ 角度 そり]・口[幅 口角 開き])を、素の重みへ
 export function weights(c, o = {}) {
-  const w = {}, sm = clamp(c[1], 0, 1), op = clamp(c[0], 0, 1), wd = c[5] / .0150, talk = clamp(c[7], 0, 1.2);
+  const w = {}, sm = clamp(c[1], 0, 1), op = clamp(c[0], 0, 1), wd = c[5] / .0150, talk = clamp(c[7], 0, 1.2), bad = clamp(-c[6], 0, 1.2) * talk;      // bad: 口角の下がった口を開くとき。上くちびるを持ち上げ、角ばらせる(そのまま開くと、笑った口になる)
   for (const s of ['L', 'R']) { const q = 1 - op * (o['lid' + s] ?? 1), hap = Math.max(sm, o['wink' + s] || 0); w['blink' + s] = q * (1 - hap); w['happy' + s] = q * hap; }
   w.wide = Math.max(0, c[0] - 1) / .35; w.lr = sm * op * 1.1 + (o.lr || 0); w.tilt = o.tilt || 0; w.bh = c[2] / .004 + (o.bh || 0); w.ba = c[3] * 1.5 + .09 + (o.ba || 0); w.bc = (c[4] - 1) * .7; w.bi = Math.max(0, c[3]) * 1.6;
-  w.oU = talk * 1.1; w.oL = talk * (.95 - .2 * Math.max(0, 1 - wd)); w.jaw = talk * .75; w.wsN = Math.max(0, 1 - wd) * 1.9; w.wsW = Math.max(0, wd - 1) * 2.6; w.cl = c[6] * .85; w.pk = Math.max(0, .8 - wd) * 1.8; w.ck = Math.max(0, c[6]) * .5 * (sm * .7 + .3); return w;
+  w.oU = talk * 1.1 + bad * 1.5; w.oL = talk * (.95 - .2 * Math.max(0, 1 - wd)) - bad * .1; w.jaw = talk * .75 + bad * .5; w.wsN = Math.max(0, 1 - wd) * 1.9 + bad * .35; w.wsW = Math.max(0, wd - 1) * 2.6; w.cl = c[6] * .85 - bad * 1.1; w.pk = Math.max(0, .8 - wd) * 1.8; w.ck = Math.max(0, c[6]) * .5 * (sm * .7 + .3); return w;
 }

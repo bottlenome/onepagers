@@ -96,8 +96,8 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 | 地形 | `python terrain.py` | `assets/world/terrain.bin` |
 | 町・屋外の建物 | `python towns.py [町…]` | `assets/world/sites/*.bin` `sites.json` |
 | 迷宮・玉座の間 | `python interiors.py [名…]` | `assets/world/sites/<名>.{bin,json,nav}` |
-| 人物(顔・髪・衣装・かぶりもの) | `python people.py [名の一部…]` | `assets/models/people/`(遠目の形と一覧 `people.json` も作る) |
-| 魔物(獣・人型) | `python beasts.py [名…]` / `python folkmon.py [名…]` | `assets/models/beasts/` `people/` |
+| 人物(顔・髪・衣装・かぶりもの。人型の魔物の服も) | `python people.py [名の一部…]` | `assets/models/people/`(遠目の形と一覧 `people.json` も作る) |
+| 魔物(獣 / 骸骨・翼・鎧など、人型の体と飾り) | `python beasts.py [名…]` / `python folkmon.py [名…]` | `assets/models/beasts/` `people/` |
 | 武器・小道具 | `python weapons.py` / `python props.py` | `assets/models/weapons.bin` `props.bin` |
 | **遠目の形** | `python lods.py [名の一部…]` | 上の人・魔物・武器の `.bin` に表を足す |
 
@@ -105,7 +105,7 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 
 ### 人物を直すときの約束
 
-部品は 4 種。頭にのせる物(顔・髪とひげ・かぶりもの)は全員で共用し、衣装は体型(A 中肉・B 女性・C 大柄)ごとに一つずつ焼く。1 着 10〜20 秒、39 着で 5 分ほど。
+部品は 4 種。頭にのせる物(顔・髪とひげ・かぶりもの)は全員で共用し、衣装は体型(A 中肉・B 女性・C 大柄)ごとに一つずつ焼く。1 着 10〜30 秒、47 着で 7 分ほど。
 
 | 直したいもの | 開くファイル | 例 |
 |---|---|---|
@@ -114,6 +114,7 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 | 髪型・ひげ | `hairs.py` | `python people.py hair_lila` |
 | かぶりもの・背の飾り | `hats.py` | `python people.py gear_circlet` |
 | 衣装 | `outfits.py`(仕立ての道具は `tailor.py`、体の形は `form.py`) | `python people.py wear_mage` |
+| 人型の魔物の服とかぶりもの(盗賊・山賊頭・吸血鬼とその主・森の弓手・星図の魔術師・堕天使・妖精) | `foes.py`(翼や光の輪など、体から離れた物は `folkmon.py`) | `python people.py wear_vampire` |
 
 - **顔の首と体の首の太さをそろえる。** 顔の型の `neck` は、その顔がのる体型の首と同じにする。太いと、えらの下が箱のように切れて、中が見える(`man` は体型 A 用、`big` は C 用に分けてある)。
 - **胴に着る物の重みは、真下の体の点で決まる**(`form.py` の `wt`)。何枚重ねても同じ点に付いて動くので、内側が突き出ない。自前の重みを付けるときも、この決まりを守る。
@@ -124,6 +125,8 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 - **奥行きの段**: それでも数ミリは前後するので、上に重なる布の枚数を焼くときに数え(`sink`)、描くときに 1枚につき 1cm、見る向きに奥へ下げる。画面の上の位置は動かない。脚はさらに奥へ下げる。
 - **肩掛け**(`poncho`)は、仕立てたときの上腕からの近さを保つように、描くときに腕の外へ押す。
 - **固い物**(肩当て・草摺・小袋)は、一点の重みを全体に使う。肩当てだけは `wsh`。
+- **高い襟と長い髪**: 襟(`collar`)に `tuck` を書くと、組み立てるときに(`src/gfx/models.js` の `tuckIn`)、うしろの髪を襟の内側へ入れる(`1`。`2` なら前の房も)か、襟の外へ流す(`-1`)。書かないと、髪が襟を突きぬける。
+- **遠目の形**: 人の顔をもつ体は、近く 7万面・4〜5m より先 2.3万面・11m より先 1.2万面を上限にしている(`test/species.mjs`)。毛皮(`fur`)の毛束は、離れると間引かれる。
 
 ### 建物を直すときの約束
 
