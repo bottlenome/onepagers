@@ -2,6 +2,7 @@
    しわは面ではなく絵(アトラス)に描き、画面で面の向きをかたむけて見せる。面の数を抑えたまま、近くでも遠くでも布らしく見える"""
 import io, os
 from scipy.ndimage import map_coordinates, maximum_filter
+from scipy.spatial import cKDTree
 from form import *
 from form import top4_
 TAU = 2*np.pi; PX = .0026
@@ -336,7 +337,11 @@ class Fit(Form):
         for it in range(4):
             a_, v_, r_ = s._rad(G); nd = s.HW(a_, np.clip(v_, 0, 1.47), True)+gap*np.clip(tt*8, .3, 1); lo = G[..., 1] <= VS*h; sd = np.abs(G[..., 0]); ok = sd < nd*.985; zt = np.where(lo, -np.sqrt(np.maximum(nd**2-G[..., 0]**2, 0))-.008, G[..., 2]-np.maximum(nd-r_, 0)*1.15); back_ = np.abs(a_) > 58; z = np.where(ok & back_ & (tt > .01), np.minimum(G[..., 2], zt), G[..., 2]); G[..., 2] = z
         G[..., 2] = np.where(np.abs(uu) < .97, np.minimum.accumulate(np.where(tt < .02, 0, G[..., 2]), 0)*np.where(tt < .02, 0, 1)+np.where(tt < .02, G[..., 2], 0), G[..., 2]); G[..., 2] = np.where(tt > .05, gf(gf(G[..., 2], .8, axis=0, mode='nearest'), .7, axis=1, mode='nearest')-.004, G[..., 2]); G = G[::-1]; tt2, uu2 = tt[::-1], uu[::-1]
-        def wcape(p, T=tt2, Uu=uu2): t_ = T.ravel() if len(p) == T.size else np.clip((v*h-p[:, 1])/(v*h-y1*h), 0, 1); u_ = Uu.ravel() if len(p) == T.size else np.clip(p[:, 0]/(.24*b), -1, 1); b0, w0 = s.wc(p, u_, t_*(1.40-y1)/(1.40-.42)); m = ss(.0, .12, t_); b1, w1_ = s.wt(p); Z = np.zeros((len(p), NB)); [np.add.at(Z, (np.arange(len(p)), b_[:, i].astype(int)), w_[:, i]/255*q) for b_, w_, q in ((b0, w0, m), (b1, w1_, 1-m)) for i in range(4)]; return top4_(Z)
+        near = []
+        def wcape(p, T=tt2, Uu=uu2):          # へりや縁どりの点は、いちばん近い布の点の重みを使う(別の式で近似すると、揺れた時に布から離れて、すき間から向こうが見える)
+            if len(p) == T.size: t_, u_ = T.ravel(), Uu.ravel()
+            else: near or near.append(cKDTree(G.reshape(-1, 3))); d_, i_ = near[0].query(p, k=4); q_ = 1/(d_**4+1e-12); q_ /= q_.sum(1, keepdims=True); t_, u_ = (T.ravel()[i_]*q_).sum(1), (Uu.ravel()[i_]*q_).sum(1)
+            b0, w0 = s.wc(p, u_, t_*(1.40-y1)/(1.40-.42)); m = ss(.0, .12, t_); b1, w1_ = s.wt(p); Z = np.zeros((len(p), NB)); [np.add.at(Z, (np.arange(len(p)), b_[:, i].astype(int)), w_[:, i]/255*q) for b_, w_, q in ((b0, w0, m), (b1, w1_, 1-m)) for i in range(4)]; return top4_(Z)
         fn = (lambda K: K.drape(m, amt, w=.016)) if ink is True else ink; return s.sheet(G, False, wcape, slot=slot, inner=in_slot, in_tone=kw.pop('in_tone', .9), lip='btlr', th=th, out=(0, 1.0*h, .3), ink=fn or None, co=(uu2*100, tt2), wrap=0, px=.0036, **{'tag': 'cape', **kw})
     # 肩をおおう短い外套。hem(a) → (前後のすその高さ v, 腕にそった長さ t)。体と腕の外側に押し出して、かぶせる
     def poncho(s, hem, q0=.58, l0=.004, gap=.012, ge=.020, nu=48, nv=9, amp=.007, n=13, seed=5, flare=.012, a0=None, a1=None, slot='main', in_slot='sub', amt=.8, m=22, ink=True, lift=.0, **kw):

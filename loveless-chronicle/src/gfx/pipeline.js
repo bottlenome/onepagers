@@ -81,7 +81,7 @@ export class Pipeline {
   }
   render(scene, cam, focus, dt = .016) {
     const r = this.r, p = this.p; r.info.reset(); scene.updateMatrixWorld(); if (U.uShadowP.value.y > 0) this.shadows(scene, focus);
-    U.uLinePx.value = (this.q.msaa ? .6 : 1.15) * 2 * Math.tan((cam.fov || 50) * Math.PI / 360) / this.main.height;
+    U.uLinePx.value = (this.q.msaa ? .6 : 1.15) * 2 * Math.tan((cam.fov || 50) * Math.PI / 360) / this.main.height; U.uLineHard.value = this.q.msaa ? 0 : 1;
     r.setRenderTarget(this.main); r.clear(true, true, false); r.render(scene, cam); let src = this.main; this.fresh = false; this.frame++;
     if (p.dof.x > .01) { const m = this.mDof.uniforms; m.tex.value = src.texture; m.dep.value = this.main.depthTexture; m.px.value.set(1 / src.height * (src.height / src.width), 1 / src.height).multiplyScalar(src.height / 620); m.foc.value.set(p.dof.x, p.dof.y, 1); m.nf.value.set(cam.near, cam.far); this.pass(this.mDof, this.dofT); src = this.dofT; }
     const n = this.bl.length; for (let i = 0; i < n; i++) { const s = i ? this.bl[i - 1] : src, m = this.mDown.uniforms; m.tex.value = s.texture; m.px.value.set(1 / s.width, 1 / s.height); m.first.value = i ? 0 : 1; this.pass(this.mDown, this.bl[i]); }

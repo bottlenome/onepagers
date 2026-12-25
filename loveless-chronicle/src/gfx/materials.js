@@ -50,7 +50,8 @@ void main(){
     base=mix(base*base*.80+base*.10,base,(1.-(1.-ga)*.50*ka)*(1.-(1.-gb)*.30*kb))*(.92+.16*id*ka); nG=n; }
   #endif
   if(layer>0&&layer<16){ float sc=(layer==1?2.6:layer==3?1.4:layer==11?1.6:layer==10?1.8:layer==15?2.2:1.8)*uScale; vec4 s=surfTri(vO,vR,float(layer),sc); float k=smoothstep(26.,5.,dist)*(layer==15?.0:1.); base*=mix(1.,s.b*2.12,(layer==10||layer==8||layer==5||layer==6||layer==4?1.:.8)*max(k,.35)); if(layer==1){ float fo=texture(uNoise,vec2(vO.x*1.1+vO.z*.8,vO.y*.62+vO.x*.25),3.2).r*.65+texture(uNoise,vec2(vO.x*2.6-vO.z*1.7,vO.y*1.5),3.2).g*.35; n=bumpN(vW,n,fo,.040*smoothstep(16.,3.,dist)); base*=.93+.14*fo; } nG=n; if(layer!=3) n=bumpN(vW,n,s.b,(layer==1?.0035:layer==10?.05:.016)*k); }
-  vec3 nl2=normalize(mix(nG,n,layer==10||layer==8||layer==5||layer==6||layer==4?.6:.15)); float ndl=dot(nl2,uSunDir); float sh=shadowAt(vW,normalize(vN))*mix(cloudShade(vW),1.,.35); float lam=sat(ndl);
+  float bmp=layer==10||layer==8||layer==5||layer==6||layer==4?.6:.15; bmp*=mix(layer==4?.10:.40,1.,smoothstep(.10,.42,abs(dot(nG,uSunDir)-.10))); vec3 nl2=normalize(mix(nG,n,bmp)); float ndl=dot(nl2,uSunDir);          // 光と影のさかいでは凹凸を弱める(木目が、焦げたような黒いざらつきになる)
+  float sh=shadowAt(vW,normalize(vN))*mix(cloudShade(vW),1.,.35); float lam=sat(ndl);
   float soft=slot==5?.10:.055; float st=smoothstep(.045,.045+soft*1.6,ndl-(1.-ao)*.18)*.76+smoothstep(.40,.66,ndl)*.24; float lit=mix(lam,st,uToon)*sh;
   vec3 amb=mix(uAmbGnd,uAmbSky,n.y*.42+.58)*mix(.55,1.,ao)*1.03; if(slot==5) amb=mix(amb,vec3(lum(amb)),.5)*vec3(1.42,1.32,1.28); vec3 L=uSunCol*lit+amb+pointLights(vW,n,.35)*mix(.6,1.,ao);
   if(uFill.w>.001) L+=(uAmbSky*.75+uAmbGnd*.55+vec3(.05))*uFillC*smoothstep(-.35,.85,dot(n,uFill.xyz))*uFill.w*mix(.6,1.,ao);

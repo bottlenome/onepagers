@@ -173,7 +173,8 @@ def horns(f):
 @gear()
 def bandit(f):
     """ひたいの鉢巻きと、目もとの黒い布"""
-    y = lambda a: .046+.026*np.cos(D2(a)); f.ring(y, 1.26, .026, .0045, slot='main', layer='cloth', n=45, pat=2, pslot='trim'); c = f.Y(A([180.]), A([.020]), 1.28)[0][0]; f.bow(c, (0, .1, -1), L=.028, w=.028, slot='main', knot=1.3, weight=f.wt); [f.blade(c+A((sd*.004, -.002, -.006)), (sd*.35, -1, -.2), (0, .1, -1), L, .036, 'slab', slot='main', bend=.35, nu=3, nv=7, twist=sd*.5, ink=None) for sd, L in ((1, .15), (-1, .12))]
+    y = lambda a: .046+.026*np.cos(D2(a)); k = lambda a: 1.165-.105*ss(-.35, .45, np.cos(D2(a))); f.strap(lambda t: f.Y(-180+360*t, y(-180+360*t), k(-180+360*t)), .026, .0045, .0005, slot='main', n=45, closed=True, weight=f.wt, layer='cloth', pat=2, pslot='trim'); c = f.Y(A([180.]), A([.020]), 1.18)[0][0];          # はげ頭のザンバだけが巻くので、ひたいは地肌に、うしろは残った髪に沿わせる
+    f.bow(c, (0, .1, -1), L=.028, w=.028, slot='main', knot=1.3, weight=f.wt); [f.blade(c+A((sd*.004, -.002, -.006)), (sd*.35, -1, -.2), (0, .1, -1), L, .036, 'slab', slot='main', bend=.35, nu=3, nv=7, twist=sd*.5, ink=None) for sd, L in ((1, .15), (-1, .12))]
 
 def bake(name):
     fn, cut, hide, veil = GEAR[name]; f = Hat(); fn(f); hv, hf = HR.headmesh(); meta = dict(local=1); cut and meta.update(cut=[float(x) for x in cut]); hide and meta.update(hide=list(hide)); veil and meta.update(veil=1); f.meta = meta; f.occ = [(hv, hf)]; m = f.P.pack(meta=meta, ao=f.occ, dist=.06, rays=40); m['fold'] = None; return m

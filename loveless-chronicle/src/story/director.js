@@ -116,7 +116,7 @@ export class Director {
   async next() { const i = this.idx + 1, st = this.st, a = this.step; if (i >= STEPS.length) return; st.step = STEPS[i].id; const s = this.step; if (s.id === 'c1_wake') { this.g.emit('create'); return; } st.ch = s.ch; st.flags.hunt = 0; await this.party(s.party); this.applyBlanks(); this.objective(); this.g.musicLock = null; this.music(); this.save(); if (!this.moving && this.loc) { this.loc = null; this.locate(true); if (!this.site || !this.npc.size) await this.populate(); } this.g.emit('step', s); if (s.obj) this.g.audio?.jingle?.('j_quest'); if (s.auto) return this.play(s); }
   // ---- 決戦 ----
   async fight(s, again) {
-    const g = this.g, T = this.T, f = s.fight, h = g.hero; if (f.party) await this.party(f.party); this.sp.clear(); this.sp.on = false; if (again || !T.cur || T.cur.gone) { g.clearFoes(); T.cur = null; if (f.mob) await T.mob(f.mob[0], ['ambush1', 'ambush2', 'ambush3'].map(a => ['camp', a]), f.mob[2]); T.cur = await T.boss(f.id, f.at, f.opt); if (again) { this.revive(); this.S.party(this.backOff(T.cur)); g.cam.snap(h.to(T.cur)); await this.uiFade(0, .5); } }
+    const g = this.g, T = this.T, f = s.fight, h = g.hero; if (f.party) await this.party(f.party); this.sp.clear(); this.sp.on = false; if (again || !T.cur || T.cur.gone) { g.clearFoes(); T.cur = null; if (f.mob) await T.mob(f.mob[0], ['ambush3', 'ambush4', 'ambush5'].map(a => ['camp', a]), f.mob[2]); T.cur = await T.boss(f.id, f.at, f.opt); if (again) { this.revive(); this.S.party(this.backOff(T.cur)); g.cam.snap(h.to(T.cur)); await this.uiFade(0, .5); } }
     const B = [].concat(T.fo?.all || T.cur), o = { ...f, ...(T.fo || {}) }; T.fo = null; return this.duelRun(B, o, s);
   }
   uiFade(on, t) { this.ui.fade(on, t); return this.real(t); }

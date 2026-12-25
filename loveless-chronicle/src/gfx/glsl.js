@@ -14,6 +14,7 @@ precision highp float; precision highp int; precision highp sampler2DShadow; pre
 uniform float uTime, uPass;          // uPass=1 は影の描画
 uniform vec3 uCam;
 uniform float uLinePx;               // 輪郭線のいちばん細い幅(見こむ角度)。これより細いと、線が切れて点々になる
+uniform float uLineHard;             // 1: 画素のふちをならさない画質。細く仕立てた線(毛先やすそ)も、いちばん細い幅より細くしない
 float lineK(float d, float w){ return max(1.,uLinePx*d/max(w,1e-6)); }          // その幅まで太らせる倍率。太らせた線は、地の色へ寄せて薄くする
 uniform vec3 uSunDir, uSunCol, uAmbSky, uAmbGnd;
 uniform vec3 uZenith, uHorizon, uSunGlow;

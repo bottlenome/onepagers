@@ -8,7 +8,7 @@ from numba import njit
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models')
 ERR = (.0056, .0155)                  # 半径1mの物での、ずれの上限(m)。一段めは7mから、二段めは20mから使う
 FINE = (.0034, .0078)                 # 人物: 着ている布どうしのすきまより小さく(大きいと、下の服が突きぬける)
-HAIR = (.0050, .0120)                 # 髪: 下に服がないので、少し粗くてよい
+HAIR = (.0032, .0078)                 # 髪: 房の厚みは 6〜10mm。それより粗いと、房が消えて頭の地や裏がわがのぞく
 FACE = (.0008, .0020)                 # 顔: まつ毛の線も唇も 2〜3mm しかない。細いところが残らないと、のっぺらぼうに見える
 
 @njit(cache=True)
@@ -29,8 +29,8 @@ def dskin(bi, bw, u, v):
     return s
 
 @njit(cache=True)
-def best(w, V, head, nxt, F, alive, mat, N, C):
-    """角の頂点 w の、寄せ先の位置 V での相手。同じ材質のうち、向きと色のいちばん近いもの"""
+def best(w, V, head, nxt, F, alive, mat, N, C, T):
+    """角の頂点 w の、寄せ先の位置 V での相手。同じ材質のうち、向きと色と、絵の上の場所がいちばん近いもの"""
     b = -1; bd = 1e9; c = head[V]
     while c >= 0:
         if alive[c//3]:
@@ -38,12 +38,13 @@ def best(w, V, head, nxt, F, alive, mat, N, C):
             if mat[x] == mat[w]:
                 d = 0.
                 for k in range(3): d += (N[x, k]-N[w, k])**2 + (C[x, k]-C[w, k])**2
+                d += 40.*((T[x, 0]-T[w, 0])**2 + (T[x, 1]-T[w, 1])**2)
                 if d < bd: bd = d; b = x
         c = nxt[c]
     return b, bd
 
 @njit(cache=True)
-def cost(U, V, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
+def cost(U, V, X, Q, W, head, nxt, F, alive, mat, N, C, T, bi, bw, r, kn):
     """U を V へ寄せたときの、ずれ。X は姿勢ごとの位置(顔は、目を閉じたとき・口を開いたときなども数え、いちばん悪いものをとる)"""
     d2 = 0.; e = 0.
     for k in range(3): d2 += (X[0, U, k]-X[0, V, k])**2
@@ -51,11 +52,12 @@ def cost(U, V, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, r, kn):
     at = 0.; c = head[U]
     while c >= 0:
         if alive[c//3]:
-            w = F[c//3, c % 3]; x, _ = best(w, V, head, nxt, F, alive, mat, N, C)
+            w = F[c//3, c % 3]; x, _ = best(w, V, head, nxt, F, alive, mat, N, C, T)
             if x < 0:                                   # V の側に同じ材質が無い: U と V の両方を含む面だけなら、消えるのでかまわない
                 f = c//3; has = False
                 for k in range(3): has |= CL(F, f, k) == V
                 if not has: return 1e9
+            elif (T[x, 0]-T[w, 0])**2 + (T[x, 1]-T[w, 1])**2 > 9.*d2 + 1e-4: return 1e9      # しわの絵の切れ目をまたぐ。寄せると、絵の端から端までが一枚の面に縮んで、縞になる
             else:
                 a = 0.
                 for k in range(3): a += kn*(N[x, k]-N[w, k])**2
@@ -70,7 +72,7 @@ def CL(F, f, k): return F[f, k+3]     # 面の角の、位置の番号
 @njit(cache=True)
 def has3(F, f, o): return F[f, 3] == o or F[f, 4] == o or F[f, 5] == o
 @njit(cache=True)
-def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
+def run(X, N, C, T, mat, bi, bw, cls, F0, errs, kn):
     P = X[0]; nk = len(X); nv = len(N); np_ = len(P); nf = len(F0); F = np.zeros((nf, 6), np.int64); alive = np.ones(nf, np.bool_); head = np.full(np_, -1, np.int64); nxt = np.full(nf*3, -1, np.int64); Q = np.zeros((nk, np_, 10)); W = np.zeros((nk, np_)); par = np.arange(nv); gone = np.zeros(np_, np.bool_); ver = np.zeros(np_, np.int64)
     E = {(0, 0): (0, 0, 0)}; del E[(0, 0)]
     for f in range(nf):
@@ -105,7 +107,7 @@ def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
     for key in E:
         i, j = key
         for side in range(2):
-            u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+            u = i if side == 0 else j; v = j if side == 0 else i; e = cost(u, v, X, Q, W, head, nxt, F, alive, mat, N, C, T, bi, bw, 1., kn)
             if e < 1e8: heapq.heappush(h, (e, u, v, 0, 0))
     out = np.zeros((len(errs), nv), np.int64); left = np.zeros(len(errs), np.int64); mark = np.zeros(np_, np.int64); opp = np.zeros(32, np.int64); stamp = 0
     for li in range(len(errs)):
@@ -159,7 +161,7 @@ def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
             while c >= 0:
                 if alive[c//3]:
                     w = F[c//3, c % 3]
-                    if w not in tg: tg[w] = best(w, v, head, nxt, F, alive, mat, N, C)[0]
+                    if w not in tg: tg[w] = best(w, v, head, nxt, F, alive, mat, N, C, T)[0]
                 c = nxt[c]
             c = head[u]
             while c >= 0:
@@ -179,7 +181,7 @@ def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
                         if q != v and mark[q] != stamp:
                             mark[q] = stamp
                             for side in range(2):
-                                x = q if side == 0 else v; y = v if side == 0 else q; e = cost(x, y, X, Q, W, head, nxt, F, alive, mat, N, C, bi, bw, 1., kn)
+                                x = q if side == 0 else v; y = v if side == 0 else q; e = cost(x, y, X, Q, W, head, nxt, F, alive, mat, N, C, T, bi, bw, 1., kn)
                                 if e < 1e8: heapq.heappush(h, (max(e, 0.), x, y, ver[x], ver[y]))
                 c = nxt[c]
         for w in range(nv):
@@ -189,13 +191,13 @@ def run(X, N, C, mat, bi, bw, cls, F0, errs, kn):
         left[li] = alive.sum()
     return out, left
 
-def reduce(v, n, c, m, bi, bw, f, r, err=ERR, more=()):
+def reduce(v, n, c, m, bi, bw, f, r, err=ERR, more=(), pic=None):
     """more: 動いたあとの位置(顔の表情)。元の位置が同じでも、別々に動く点は分けて数える"""
     _, cls = np.unique(np.round(np.concatenate([v, *more], 1), 6), axis=0, return_inverse=True); cls = cls.ravel(); X = np.zeros((1+len(more), cls.max()+1, 3))
     for k, p in enumerate((v, *more)): X[k, cls] = p/r
-    _, mat = np.unique(m[:, [0, 3]], axis=0, return_inverse=True)
+    _, mat = np.unique(m[:, [0, 1, 3]], axis=0, return_inverse=True)
     if bi is None: bi = np.zeros((len(v), 4), np.int64); bw = np.tile(np.array([1., 0, 0, 0]), (len(v), 1))
-    return run(X, n.astype(float), c.astype(float), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
+    return run(X, n.astype(float), c.astype(float), (np.zeros((len(v), 2)) if pic is None else pic/r), mat.ravel().astype(np.int64), bi.astype(np.int64), bw.astype(float), cls.astype(np.int64), f.astype(np.int64), np.array(err), .055)
 
 def tufts(v, f, out):
     """毛皮の毛束(七つの点と、表裏で十二の面)。離れたら四つに一つ、遠くでは二つに一つを省く(下に敷いた毛の面が、かさを守る)"""
@@ -207,12 +209,22 @@ def tufts(v, f, out):
     for li, m in ((0, w == 1), (1, (w == 1) | (w == 3))): out[li][m] = first[q[c][m]]
     return out
 
-def charts(f, n, uvb):
-    """しわの絵の、どの一枚を貼っているか。別の絵どうしは寄せない(絵のつなぎ目で、柄がのびる)。絵を持たない部品は 0"""
-    if uvb is None: return np.zeros(n, np.int64)
+def charts(f, v, uvb):
+    """しわの絵の、どの一枚を貼っているか(別の絵どうしは寄せない。絵のつなぎ目で、柄がのびる)と、絵の上の場所(面の上の長さに直したもの)。絵を持たない部品は 0"""
+    n = len(v)
+    if uvb is None: return np.zeros(n, np.int64), None
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    i, j = np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]]; k, c = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); lo, hi = np.full((k, 2), 1 << 20), np.full((k, 2), -1); np.minimum.at(lo, c, uvb); np.maximum.at(hi, c, uvb); return np.where((hi-lo).max(1)[c] > 40, c+1, 0)
+    i, j = np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]]; k, c = connected_components(coo_matrix((np.ones(len(i), np.int8), (i, j)), (n, n)), False); lo, hi = np.full((k, 2), 1 << 20), np.full((k, 2), -1); np.minimum.at(lo, c, uvb); np.maximum.at(hi, c, uvb); on = (hi-lo).max(1)[c] > 40
+    a = np.linalg.norm(v[i]-v[j], axis=1); b = np.linalg.norm((uvb[i]-uvb[j]).astype(float), axis=1); ok = a > 1e-5; s = np.zeros(k)
+    for q in np.unique(c[on]): w = ok & (c[i] == q); s[q] = np.median(b[w]/a[w]) if w.any() else 0.
+    return np.where(on, c+1, 0), np.where((on & (s[c] > 0))[:, None], (uvb-lo[c])/np.maximum(s[c], 1e-9)[:, None], 0.)
+
+def heal(v, f, n):
+    """面の向きの長さがゼロの点を、面からなおす(ゼロのままだと計算がこわれ、GPU によって黒い点になる)"""
+    n = n.copy(); z = ~n[:, :3].any(1)
+    if z.any(): q = np.cross(v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]]); s = np.zeros((len(v), 3)); [np.add.at(s, f[:, k], q) for k in range(3)]; l = np.linalg.norm(s, axis=1); s[l < 1e-14] = (0, 1, 0); n[z, :3] = np.round(s[z]/np.maximum(np.linalg.norm(s[z], axis=1), 1e-14)[:, None]*127)
+    return dict(nrm=n)
 
 def load(path):
     b = open(path, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b; hl = int.from_bytes(b[:4], 'little'); return json.loads(b[4:4+hl]), b[4+hl:]
@@ -225,8 +237,10 @@ def add(path, size):
     for k, m in head['meshes'].items():
         m['attr'] = {q: o for q, o in m['attr'].items() if q not in ('l1', 'l2')}; lo, hi = np.array(m['min']), np.array(m['max']); q = get(m, 'pos', '<i2'); v = q[:, :3]*((hi-lo)/65534) + (hi+lo)/2; n = get(m, 'nrm', 'i1')[:, :3]/127; c = get(m, 'col', 'u1')/255; mt = get(m, 'mat', 'u1'); f = np.frombuffer(d, '<u4' if m['i32'] else '<u2', m['i'], m['idx']).reshape(-1, 3)
         bi = get(m, 'ski', 'u1') if 'ski' in m['attr'] else None; bw = get(m, 'skw', 'u1')/255 if bi is not None else None
-        tag = np.zeros((len(v), 4), np.int64); tag[:, 0] = mt[:, 0].astype(np.int64)*256+mt[:, 3]; tag[:, 3] = charts(f, len(v), np.frombuffer(d, '<u2', m['v']*2, m['attr']['uvb']).reshape(-1, 2).astype(np.int64) if 'uvb' in m['attr'] else None); (m1, m2), left = reduce(v, n, c, tag, bi, bw, f, r, (HAIR if k.startswith(('hair_', 'beard_')) else FINE) if 'uv' in m['attr'] else ERR); m1, m2 = tufts(v, f, np.stack([m1, m2])); left = [int(((x[f[:, 0]] != x[f[:, 1]]) & (x[f[:, 1]] != x[f[:, 2]]) & (x[f[:, 0]] != x[f[:, 2]])).sum()) for x in (m1, m2)]; t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
-        for a in m['attr']: at[a] = put(get(m, a, '<i2' if a == 'pos' else 'u1'))
+        tag = np.zeros((len(v), 4), np.int64); tag[:, 0] = mt[:, 0].astype(np.int64)*256+mt[:, 3]; tn = get(m, 'tan', 'i1') if 'tan' in m['attr'] else None; tag[:, 1] = 0 if tn is None else ((tn[:, 2] < -82) & (tn[:, 3] > -32) & (mt[:, 0] < 5)) | ~get(m, 'out', 'i1')[:, :3].any(1)          # 輪郭線を描かない所(裏地と毛皮)の印。その点は画面の外へ逃がすので、線を描く点と一枚の面になると、黒いとげが出る
+        tag[:, 3], pic = charts(f, v, np.frombuffer(d, '<u2', m['v']*2, m['attr']['uvb']).reshape(-1, 2).astype(np.int64) if 'uvb' in m['attr'] else None); (m1, m2), left = reduce(v, n, c, tag, bi, bw, f, r, (HAIR if k.startswith(('hair_', 'beard_')) else FINE) if 'uv' in m['attr'] else ERR, (), pic); m1, m2 = tufts(v, f, np.stack([m1, m2])); left = [int(((x[f[:, 0]] != x[f[:, 1]]) & (x[f[:, 1]] != x[f[:, 2]]) & (x[f[:, 0]] != x[f[:, 2]])).sum()) for x in (m1, m2)]; t = np.uint32 if m['i32'] else np.uint16; i = np.arange(len(v)); at = {}
+        fix = heal(v, f, get(m, 'nrm', 'i1'))
+        for a in m['attr']: at[a] = put(fix.get(a) if fix.get(a) is not None else get(m, a, '<i2' if a == 'pos' else 'u1'))
         at['l1'] = put((i - m1).astype(np.int64).astype(t)); at['l2'] = put(np.where(m1 == i, i - m2, 0).astype(np.int64).astype(t)); m['attr'] = at; m['idx'] = put(f.astype(t)); e = m.get('meta') or {}
         if 'fold' in e: w_, h_, o_, l_, k_ = e['fold']; e['fold'] = [w_, h_, put(np.frombuffer(d, np.uint8, l_, o_)), l_, k_]          # しわの絵と、髪の影の表
         if isinstance(e.get('tex'), list): w_, h_, o_ = e['tex'][:3]; e['tex'] = [w_, h_, put(np.frombuffer(d, np.uint8, w_*h_, o_))]
