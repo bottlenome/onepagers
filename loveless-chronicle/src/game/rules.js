@@ -41,6 +41,9 @@ export function monster(id, lv, o = {}) {
 }
 // 敵から受ける傷は割合の式。引き算だと、鎧の厚い職は1、薄い職は半分も減ってしまう
 export const foeDamage = (atk, def, rnd = Math.random) => Math.max(1, Math.round(atk * .52 * Math.pow(atk / (atk + def * .9), .8) + .5 + rnd() * 2));
+// ボス戦の傷(与えるのも受けるのも)。攻めと守りの比がはっきり効く。引き算だと、倍率の高い技が守りを突き抜けて、どんな育て方でも通ってしまう
+export const bossBlow = (atk, def, rnd = Math.random) => atk * 2.2 * Math.pow(atk / (atk + def), 4) * (.95 + rnd() * .1);   // 受けるほうは、もう一段きびしい
+export const bossHit = (atk, def, rnd = Math.random) => { const r = atk / (atk + def); return atk * 1.15 * r * r * (.95 + rnd() * .1); };
 export const damage = (atk, def, rnd = Math.random) => Math.max(1, Math.floor(atk - def * .5 + rnd() * 5 - 2));
 export const goldOf = (lv, rnd = Math.random) => lv * 3 + Math.floor(rnd() * (lv * 2 + 1));
 
