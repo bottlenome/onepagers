@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台詞の直し</title>
+<meta name="claude:search" content="ゲーム LOVELESS CHRONICLE の台本を、場面ごとに読んで直す頁。行を押すとその場で書きかえ、任せる印を付けると言い直しを頼める。書き癖で探す、人物の話し方や全体の方針を書く、直した行を見返す、もできる。白い紙に黒の明朝、直しは朱色。台本の赤入れ、校正、スクリプト編集、dialogue script editor。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17141f);--ink:light-dark(#1d1a26,#ece8f2);--mut:light-dark(#655f70,#a8a1b5);--rule:light-dark(#e2dde9,#352f43);--band:light-dark(#3b2f5c,#0e0b15);--lil:light-dark(#6d51a0,#c3abec);--pale:light-dark(#f3eff9,#241e33);--red:light-dark(#c2301c,#ff8f78);--redp:light-dark(#fdeeea,#3a201d);--min:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--got:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--got);overflow-x:clip}
+button,textarea,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 14px}
+button:hover{border-color:var(--lil)}
+:focus-visible{outline:3px solid var(--lil);outline-offset:2px}
+[hidden]{display:none!important}
+.top{background:var(--band);color:#fff;padding:18px max(16px,calc(50vw - 604px)) 0}
+.top h1{margin:0;font:700 26px/1.2 var(--min)}
+.top>div{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
+#state{font-size:14px;color:#d9cff0}#state.bad{position:fixed;z-index:9;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--red);color:light-dark(#fff,#1d0d0a);padding:10px 16px;border-radius:6px;font-weight:700}
+.nav{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;padding:8px max(16px,calc(50vw - 604px)) 0;display:flex;gap:4px;overflow-x:auto}
+.nav a{flex:none;color:#d9cff0;text-decoration:none;padding:10px 14px 12px;border-radius:6px 6px 0 0;font-size:15px}
+.nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
+.wrap{max-width:1240px;margin:auto;padding:0 16px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+#list{display:none}
+#pick{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;padding:16px 0 0}
+#pick button{padding:0}
+select{width:100%;min-height:44px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);padding:0 10px;font-size:16px}
+h2{font:700 32px/1.2 var(--min);margin:28px 0 4px;text-wrap:balance}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.memo{display:grid;gap:8px;background:var(--pale);padding:14px 16px;border-radius:6px;margin:0 0 20px}
+.memo label{font-size:14px;font-weight:700}
+textarea,input[type=text],input[type=search]{width:100%;font-size:16px;line-height:1.6;padding:9px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)}
+textarea{resize:none;field-sizing:content;min-height:46px;overflow:hidden}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}.tog input{width:20px;height:20px;accent-color:var(--red)}
+.when{font-size:14px;color:var(--mut);margin:18px 0 2px;padding-left:calc(6.2em + 14px)}
+.ln{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:0 14px;align-items:start;border-top:1px solid var(--rule);padding:7px 0}
+.who{font-size:14px;line-height:1.35;font-weight:700;padding-top:9px;overflow-wrap:anywhere}.who small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.lila .who{color:var(--lil)}.bartolo .who{color:light-dark(#a5512f,#eba07d)}.nerine .who{color:light-dark(#2f7055,#8fcfae)}.sion .who,.sion_young .who,.boss_sion .who{color:light-dark(#35507a,#a3bfe8)}
+.tx{display:block;width:100%;text-align:left;border:0;padding:6px 8px;margin-left:-8px;border-radius:4px;font:500 18px/1.75 var(--min);min-height:44px;text-wrap:pretty;overflow-wrap:anywhere}
+.tx:hover{background:var(--pale)}
+.tell .tx,.card .tx{color:var(--mut)}.ui .tx{font:500 16px/1.7 var(--got)}
+.pick .tx::before{content:"▷ ";color:var(--mut)}
+del{display:block;color:var(--mut);font-size:15px;text-decoration-color:var(--red);text-decoration-thickness:1.5px}
+ins{text-decoration:none;color:var(--red);display:block}ins.new::before{content:"+ "}
+i.v{font-style:normal;background:var(--pale);color:var(--lil);border-radius:3px;padding:0 4px;font-family:var(--got);font-size:.82em}
+i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
+.ask{min-width:76px;font-size:14px;padding:0 10px;color:var(--mut)}
+.ask[aria-pressed=true]{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1d0d0a);font-weight:700}
+.why{font-size:14px;color:var(--red);padding:0 0 4px}
+.plan{border:1px dashed var(--lil);border-radius:4px;padding:10px 12px;margin:6px 0;font:500 18px/1.7 var(--min)}.plan p{margin:0 0 8px}.plan small{display:block;font:400 14px/1.5 var(--got);color:var(--mut)}
+.plan button{font:500 14px var(--got)}
+.ed{display:grid;gap:10px;padding:6px 0 14px}
+.ed .main{font:500 19px/1.7 var(--min);border:2px solid var(--red)}
+.ed .old{font:500 15px/1.6 var(--min);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:14px;min-height:40px;border-radius:20px}
+.chips button[aria-pressed=true]{background:var(--redp);border-color:var(--red);color:var(--red);font-weight:700}
+.find .chips button[aria-pressed=true]{background:var(--lil);border-color:var(--lil);color:light-dark(#fff,#1a1326)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.foot .cnt{font-size:14px;color:var(--mut);margin-right:auto}.cnt.over{color:var(--red);font-weight:700}
+.addrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 44px;gap:6px}.addrow button{padding:0}
+.go{background:var(--lil);border-color:var(--lil);color:light-dark(#fff,#1a1326);font-weight:700}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;border-top:1px solid var(--rule);padding-top:20px}
+.find{display:grid;gap:12px;margin:18px 0 20px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bar{height:8px;background:var(--pale);border-radius:4px;overflow:hidden}.bar b{display:block;height:100%;background:var(--lil)}
+.scn{display:block;font-size:14px;margin:22px 0 0;padding:0;border:0;min-height:32px;color:var(--lil);text-decoration:underline;text-underline-offset:3px;text-align:left}
+.person{border-top:1px solid var(--rule);padding:18px 0;display:grid;gap:8px}.person h3{margin:0;font:700 20px/1.3 var(--min)}.person p{margin:0;font-size:14px;color:var(--mut)}.person q{display:block;quotes:none;font:500 16px/1.7 var(--min);color:var(--ink)}
+.note{background:var(--redp);border-radius:6px;padding:12px 16px;margin:16px 0 0;font-size:15px}
+@media(min-width:900px){
+.wrap{grid-template-columns:270px minmax(0,1fr)}
+#pick{display:none}
+#list{display:block;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:22px 10px 40px 0;border-right:1px solid var(--rule)}
+#list h3{font-size:14px;margin:18px 0 4px;color:var(--mut)}#list h3:first-child{margin-top:0}
+#list a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.45}
+#list a:hover{background:var(--pale)}#list a[aria-current]{background:var(--lil);color:light-dark(#fff,#1a1326);font-weight:700}
+#list span{flex:none;font-size:13px;color:var(--red)}#list a[aria-current] span{color:inherit}#list .ok{color:var(--lil)}
+}
+@media(max-width:560px){.nav{gap:0;padding-inline:8px}.nav a{padding:10px 9px 12px;font-size:14px}.ln{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.who{grid-column:1/-1;padding-top:4px}.who small{display:inline;margin-left:8px}.when{padding-left:0}h2{font-size:27px}.addrow{grid-template-columns:minmax(0,1fr) 44px}.addrow select{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.tx,button{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>台詞の直し</h1><span id="state" role="status">台本を読みこんでいます</span></div></header>
+<nav class="nav" aria-label="見かた"><a href="#scenes" data-v="scenes">場面で読む</a><a href="#habits" data-v="habits">書き癖で探す</a><a href="#voices" data-v="voices">話し方と方針</a><a href="#changes" data-v="changes">直した行</a></nav>
+<div class="wrap"><aside id="list" aria-label="場面の一覧"></aside><main id="main"><p class="sub" style="margin-top:28px">少しだけお待ちください。</p></main></div>
+<script>
+{
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const main = $('#main'), list = $('#list'), stateEl = $('#state'), hot = window.claude?.hot;
+const MARK = ['AIっぽい', 'この人は言わない', 'わかりにくい', '長い'];
+const parts = t => t.split(/(?<=[。!?])/).filter(Boolean), CUT = /[はがをにでもとのてへ]、/;
+const HABIT = {
+  comma: ['読点で切りすぎ', t => parts(t).some(s => { const n = (s.match(/、/g) || []).length, len = s.replace(/[「」。!?…、]/g, '').length; return n && len / (n + 1) <= 5.5 && CUT.test(s); }), /、/g, '「また、強くなった!」のように、読点で細かく切れている行'],
+  dots: ['「…」が入る', t => /…/.test(t), /…+/g, '間をぜんぶ「…」で表している行'],
+  short: ['短い文の連打', t => { const a = parts(t).map(s => s.length); return a.some((x, i) => x <= 9 && a[i + 1] <= 9); }, null, '「うん。なんでかな。」のように、九字以下の文が続く行'],
+  vague: ['ぼかした言い方', t => /なんで|わから|わかん|知らな|誰か|だれか|何か|なにか|気がする|みたい/.test(t), /なんで|わから|わかん|知らな|誰か|だれか|何か|なにか|気がする|みたい/g, '「誰か」「わからない」「みたい」で、はっきり言わない行'],
+};
+let D = null, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, view = 'scenes', cur = null, shown = 60, find = { habit: 'comma', q: '', who: '' }, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
+const KEY = 'lc-script-1', store = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, stash = () => store({ dirty, cur, find: { ...find, q: '' } });
+
+// ---- 保存 ----
+const get = (c, id) => { const k = c + '/' + id; return k in dirty ? dirty[k] : server[c].get(id) || null; };
+const edit = id => { const e = get('lines', id); return e && !e.done ? e : null; }, memo = id => get('memos', id);
+const blank = (c, d) => c === 'lines' ? !(d.now != null || d.cut || d.ask || d.note || d.marks?.length || d.add?.length) : !(d.text || d.all || d.ok);
+function put(c, id, patch) {
+  const base = c === 'lines' ? edit(id) || { was: L.get(id).t } : memo(id) || {}; const d = { ...base, ...patch, at: new Date().toISOString() }; for (const k in d) if (d[k] == null || d[k] === false || d[k] === '' || (Array.isArray(d[k]) && !d[k].length)) delete d[k];
+  dirty[c + '/' + id] = blank(c, d) ? null : d; stash(); const k = c + '/' + id; clearTimeout(timers[k]); timers[k] = setTimeout(() => push(k), 600); status(); counts();
+}
+async function push(k, again) {
+  if (!db || !live || busy.has(k) || !(k in dirty)) return; busy.add(k); const v = dirty[k]; status();
+  try { const ref = db.doc(k); if (v) await ref.set(v); else await ref.delete(); if (dirty[k] === v) { const i = k.indexOf('/'), m = server[k.slice(0, i)], id = k.slice(i + 1); v ? m.set(id, v) : m.delete(id); delete dirty[k]; } fail = false; stash(); }
+  catch (e) { if (!again && e?.code === 'unavailable') { busy.delete(k); await new Promise(r => setTimeout(r, 800 + Math.random() * 900)); return push(k, 1); } fail = e?.code || 'error'; }
+  busy.delete(k); status(); if (k in dirty && dirty[k] !== v) push(k);
+}
+const flush = () => { for (const k in dirty) push(k); };
+function status() {
+  const n = Object.keys(dirty).length; let t; stateEl.classList.toggle('bad', !!fail || db === false);
+  if (db === false) t = '保存先につながりません。直しはこの端末に残ります'; else if (fail) t = `まだ ${n} 件を保存できていません。自動でもう一度ためします`; else if (!live) t = slow ? '保存先の返事を待っています。直しはこの端末に残しています' : '前回の直しを読みこんでいます'; else if (n) t = '保存しています'; else t = [...server.lines.values()].some(e => !e.done) ? '保存ずみ' : '直しは自動で保存されます';
+  stateEl.textContent = t;
+}
+setInterval(() => { if (fail) flush(); }, 15000); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => document.hidden && flush());
+
+// ---- 数 ----
+const edits = () => [...L.keys()].filter(id => edit(id));
+function counts() { const by = {}; for (const id of edits()) { const s = L.get(id).s; by[s] = (by[s] || 0) + 1; } for (const a of $$('a[data-s]', list)) { const s = a.dataset.s, m = memo('scene.' + s), b = $('span', a); b.textContent = by[s] || (m?.ok ? 'よし' : m?.all ? '任せる' : ''); b.className = !by[s] && m?.ok ? 'ok' : ''; } const n = edits().length; $('.nav [data-v=changes]').textContent = n ? `直した行 ${n}` : '直した行'; }
+
+// ---- 一行 ----
+const rich = (t, h) => { let s = esc(t).replace(/(?<![ }\d])\/(?![ {\d])/g, '<br>'); if (h) s = s.replace(h, m => `<i class="h">${m}</i>`); return s.replace(/\{([^{}]+)\}/g, '<i class="v">$1</i>'); };
+function lineHtml(l, h) {
+  const e = edit(l.id), p = get('drafts', l.id), on = open === l.id;
+  return `<div class="ln ${esc(l.k)} ${esc(l.w)}" data-id="${esc(l.id)}"><div class="who">${esc(l.k === 'tell' ? '(語り)' : l.k === 'card' ? '(章の題)' : l.n)}${l.f ? `<small>${esc(l.f)}</small>` : ''}</div><div>${on ? edHtml(l, e) : `<button class="tx" data-do="open" aria-label="直す: ${esc(e?.now ?? l.t)}">${e?.cut ? `<del>${rich(l.t)}</del><ins>(消す)</ins>` : e?.now != null ? `<del>${rich(l.t)}</del><ins>${rich(e.now)}</ins>` : rich(l.t, h)}${(e?.add || []).map(a => `<ins class="new">${esc(a.name ? a.name + '「' : '')}${rich(a.text)}${a.name ? '」' : ''}</ins>`).join('')}</button>${e?.marks?.length || e?.note ? `<div class="why">${esc([...(e.marks || []), e.note].filter(Boolean).join(' ・ '))}</div>` : ''}`}${p && !p.done && (p.text || p.why) ? `<div class="plan">${p.text ? `<p>${rich(p.text)}</p>` : ''}${p.why ? `<small>${esc(p.why)}</small>` : ''}${p.text ? `<div class="chips"><button data-do="take">この案にする</button><button data-do="drop">案を消す</button></div>` : ''}</div>` : ''}</div><button class="ask" data-do="ask" aria-pressed="${!!e?.ask}" title="Claude に言い直しを任せる">任せる</button></div>`;
+}
+const whos = l => { const m = new Map(); if (l.w && l.n) m.set(l.w, l.n); for (const x of D.lines) if (x.s === l.s && x.k === 'say' && x.w) m.set(x.w, x.n); for (const [a, b] of [['lila', 'リラ'], ['bartolo', 'バルトロ'], ['nerine', 'ネリネ']]) m.set(a, b); return m; };
+function edHtml(l, e) {
+  const t = e?.now ?? l.t, W = whos(l);
+  return `<div class="ed"><textarea class="main" id="ed-text" aria-label="直した文" rows="1">${esc(t)}</textarea><div class="old">元の文: ${rich(l.t)}</div><div class="chips" role="group" aria-label="気になる所">${MARK.map(m => `<button data-do="mark" data-m="${esc(m)}" aria-pressed="${!!e?.marks?.includes(m)}">${esc(m)}</button>`).join('')}</div><input type="text" id="ed-note" aria-label="ひとこと" placeholder="ひとこと(例: もっとぶっきらぼうに)" value="${esc(e?.note)}">${(e?.add || []).map((a, i) => `<div class="addrow" data-i="${i}"><select aria-label="話す人" id="add-who-${i}">${[...W].map(([k, n]) => `<option value="${esc(k)}"${a.who === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value=""${a.who ? '' : ' selected'}>(語り)</option></select><textarea id="add-text-${i}" aria-label="足す文" rows="1" placeholder="足す文">${esc(a.text)}</textarea><button data-do="unadd" aria-label="足した文を消す">×</button></div>`).join('')}<div class="foot"><span class="cnt" id="ed-cnt"></span><button data-do="add">後ろに足す</button><button data-do="cut" aria-pressed="${!!e?.cut}">${e?.cut ? '消すのをやめる' : 'この行を消す'}</button><button data-do="undo">元に戻す</button><button class="go" data-do="close">閉じる</button></div></div>`;
+}
+function count() { const l = L.get(open), t = $('#ed-text')?.value, c = $('#ed-cnt'); if (!c || t == null) return; const n = [...t.replace(/\{[^{}]+\}/g, '名前名前')].length, W = []; if (n > 48 && (l.k === 'say' || l.k === 'tell')) W.push('長くて窓に入りきらないかも'); if (!l.free && /[愛恋]/.test(t)) W.push('この字は終章まで出さない約束'); for (const m of l.t.matchAll(/\{[^{}]+\}/g)) if (!t.includes(m[0])) W.push(`${m[0]} が消えています`); c.textContent = `${n}字` + (W.length ? '。' + W.join('。') : ''); c.classList.toggle('over', W.length > 0); }
+const grow = t => { if (!CSS.supports('field-sizing', 'content')) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; } };
+function redraw(id) { const el = $(`.ln[data-id="${CSS.escape(id)}"]`); if (!el) return; const h = view === 'habits' && !find.q ? HABIT[find.habit]?.[2] : null; el.outerHTML = lineHtml(L.get(id), h); $$(`.ln[data-id="${CSS.escape(id)}"] textarea`).forEach(grow); if (open === id) count(); }
+const tidy = id => { const e = edit(id); if (e?.add?.some(a => !a.text.trim())) put('lines', id, { add: e.add.filter(a => a.text.trim()) }); };
+function openLine(id, focus = 1) { const p = open; if (p) tidy(p); open = id; if (p && p !== id) redraw(p); if (!id) return; redraw(id); if (focus) { const t = $('#ed-text'); t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); t?.closest('.ln').scrollIntoView({ block: 'nearest' }); } }
+
+// ---- 頁 ----
+const sc = id => D.scenes.find(s => s.id === id), slug = id => 's-' + id.replace(/\./g, '-'), bySlug = h => D.scenes.find(s => slug(s.id) === h);
+function drawScenes() {
+  const s = sc(cur), A = D.lines.filter(l => l.s === cur), m = memo('scene.' + cur), i = D.scenes.indexOf(s); let when = '';
+  main.innerHTML = `<div id="pick"><button data-do="prev" aria-label="前の場面">‹</button><select id="scene-sel" aria-label="場面">${D.groups.map(g => `<optgroup label="${esc(g.title)}">${D.scenes.filter(x => x.group === g.id).map(x => `<option value="${esc(x.id)}"${x.id === cur ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</optgroup>`).join('')}</select><button data-do="next" aria-label="次の場面">›</button></div>
+<h2>${esc(s.title)}</h2><p class="sub">${esc(D.groups.find(g => g.id === s.group).title)} ・ ${A.length}行。文を押すと書きかえられます。「任せる」を押した行は Claude が言い直します。</p>
+<div class="memo"><label for="m-scene">この場面への注文</label><textarea id="m-scene" data-memo="scene.${esc(cur)}" rows="1" placeholder="例: 会話を半分に。リラはもっと子どもっぽく">${esc(m?.text)}</textarea><label class="tog"><input type="checkbox" id="m-all" data-all="scene.${esc(cur)}"${m?.all ? ' checked' : ''}>この場面の言い直しをまるごと任せる</label></div>
+${A.map(l => { const w = (l.c || '') !== when ? (when = l.c || '') : null; return (w ? `<p class="when">${esc(w)}</p>` : '') + lineHtml(l); }).join('')}
+<div class="end"><button class="go" data-do="fine">${m?.ok ? '「よし」を取り消す' : 'この場面はよし。次へ'}</button>${i < D.scenes.length - 1 ? `<button data-do="next">次の場面 ${esc(D.scenes[i + 1].title)}</button>` : ''}</div>`;
+}
+const hits = () => D.lines.filter(l => (!find.who || l.w === find.who) && (find.q ? (l.t + (edit(l.id)?.now || '')).includes(find.q) : find.habit === 'plan' ? get('drafts', l.id) && !get('drafts', l.id).done : ['say', 'tell'].includes(l.k) && HABIT[find.habit][1](l.t)));
+function rows(A, h) { let last = ''; return A.map(l => (l.s !== last ? `<button class="scn" data-go="${esc(last = l.s)}">${esc(sc(l.s).title)}</button>` : '') + lineHtml(l, h)).join(''); }
+function drawHabits() {
+  const S = D.lines.filter(l => ['say', 'tell'].includes(l.k) && (!find.who || l.w === find.who)), P = D.lines.filter(l => get('drafts', l.id) && !get('drafts', l.id).done).length, A = hits(), m = memo('habit.' + find.habit), H = HABIT[find.habit], C = new Map(); for (const l of D.lines) if (l.w && l.w !== 'hero') C.set(l.w, [l.n, (C.get(l.w)?.[1] || 0) + 1]);
+  main.innerHTML = `<h2>書き癖で探す</h2><p class="sub">台詞と語り ${S.length}行を、字の並びだけで機械的に選んだものです。わざとそうしている行も混じります。</p>
+<div class="find"><div class="chips" role="group" aria-label="書き癖">${Object.entries(HABIT).map(([k, h]) => `<button data-do="habit" data-k="${k}" aria-pressed="${!find.q && find.habit === k}">${esc(h[0])} ${S.filter(l => h[1](l.t)).length}</button>`).join('')}${P ? `<button data-do="habit" data-k="plan" aria-pressed="${!find.q && find.habit === 'plan'}">Claude の案 ${P}</button>` : ''}</div>
+<div class="two"><input type="search" id="f-q" placeholder="言葉で探す" aria-label="言葉で探す" value="${esc(find.q)}"><select id="f-who" aria-label="話す人"><option value="">ぜんいん</option>${[...C].sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, c]]) => `<option value="${esc(k)}"${find.who === k ? ' selected' : ''}>${esc(n)} ${c}</option>`).join('')}</select></div>
+${!find.q && H ? `<div class="memo"><div>${esc(H[3])}。${S.length ? Math.round(A.length / S.length * 100) : 0}%</div><div class="bar"><b style="width:${S.length ? A.length / S.length * 100 : 0}%"></b></div><label class="tog"><input type="checkbox" id="m-habit" data-all="habit.${esc(find.habit)}"${m?.all ? ' checked' : ''}>台本ぜんぶでこの癖を減らしてほしい</label></div>` : ''}</div>
+<div id="hits">${rows(A.slice(0, shown), !find.q && H ? H[2] : null) || '<p>あてはまる行はありません。</p>'}</div>${A.length > shown ? `<div class="end"><button data-do="more">もっと見る(残り ${A.length - shown}行)</button></div>` : ''}`;
+}
+function drawVoices() {
+  const C = new Map(); for (const l of D.lines) if (l.k === 'say' && l.w && l.w !== 'hero') { if (!C.has(l.w)) C.set(l.w, { n: l.n, L: [] }); C.get(l.w).L.push(l); }
+  const P = [...C].filter(([, c]) => c.L.length >= 6).sort((a, b) => b[1].L.length - a[1].L.length), pc = (A, k) => Math.round(A.filter(l => HABIT[k][1](l.t)).length / A.length * 100);
+  main.innerHTML = `<h2>話し方と方針</h2><p class="sub">任せた行は、ここに書いた話し方に合わせて言い直します。</p><div class="memo"><label for="m-everything">台本ぜんたいの方針</label><textarea id="m-everything" data-memo="everything" rows="3" placeholder="例: 詩っぽい言い回しをやめて、ふつうにしゃべらせる。「…」は本当に黙る所だけ">${esc(memo('everything')?.text)}</textarea></div>
+${P.map(([k, c]) => { const q = c.L.filter(l => l.t.length > 12), s = [q[Math.floor(q.length * .2)], q[Math.floor(q.length * .6)]].filter(Boolean); return `<section class="person ${esc(k)}"><h3 class="who" style="font-size:20px;padding:0">${esc(c.n)}</h3><p>${c.L.length}行 ・ 読点で切りすぎ ${pc(c.L, 'comma')}% ・ 「…」 ${pc(c.L, 'dots')}%</p>${s.map(l => `<q>${rich(l.t)}</q>`).join('')}<textarea id="m-who-${esc(k)}" data-memo="who.${esc(k)}" rows="1" aria-label="${esc(c.n)}の話し方" placeholder="この人の話し方、口ぐせ、言わないこと">${esc(memo('who.' + k)?.text)}</textarea></section>`; }).join('')}`;
+}
+function drawChanges() {
+  const A = edits().map(id => L.get(id)), own = A.filter(l => { const e = edit(l.id); return e.now != null || e.cut || e.add; }).length, M = [...new Set([...server.memos.keys(), ...Object.keys(dirty).filter(k => k.startsWith('memos/')).map(k => k.slice(6))])].filter(k => memo(k)?.text || memo(k)?.all), past = [...server.lines.values()].filter(e => e.done).length;
+  const name = k => k === 'everything' ? '台本ぜんたい' : k.startsWith('who.') ? (D.lines.find(l => l.w === k.slice(4))?.n || k) + 'の話し方' : k.startsWith('scene.') ? sc(k.slice(6))?.title || k : HABIT[k.slice(6)]?.[0] || k;
+  main.innerHTML = `<h2>直した行</h2><p class="sub">${A.length ? `書きかえた行 ${own} ・ 任せた行 ${A.filter(l => edit(l.id).ask).length}` : 'まだ直した行はありません。'}${past ? ` ・ ゲームに反映ずみ ${past}` : ''}</p>${A.length || M.length ? `<div class="note">まだゲームには入っていません。Claude に「台詞を反映して」と伝えてください。書きかえた行はそのまま入り、任せた行は Claude が言い直します。</div>` : `<p>「場面で読む」で文を押すと書きかえられます。</p>`}
+${M.length ? `<h2 style="font-size:22px">注文</h2>${M.map(k => `<div class="person"><p>${esc(name(k))}${memo(k).all ? '(まるごと任せる)' : ''}</p>${memo(k).text ? `<q>${esc(memo(k).text)}</q>` : ''}</div>`).join('')}` : ''}${rows(A)}${A.length || M.length ? '<div class="end"><button data-do="copy">直しをぜんぶ写す</button></div>' : ''}`;
+}
+function draw(keep) {
+  if (!D) return; const y = scrollY; for (const a of $$('.nav a')) if (a.dataset.v === view) { a.setAttribute('aria-current', 'page'); const N = a.parentNode; if (a.offsetLeft < N.scrollLeft || a.offsetLeft + a.offsetWidth > N.scrollLeft + N.clientWidth) N.scrollLeft = a.offsetLeft - 16; } else a.removeAttribute('aria-current'); for (const a of $$('a[data-s]', list)) if (view === 'scenes' && a.dataset.s === cur) { a.setAttribute('aria-current', 'true'); if (!keep) a.scrollIntoView({ block: 'nearest' }); } else a.removeAttribute('aria-current');
+  ({ scenes: drawScenes, habits: drawHabits, voices: drawVoices, changes: drawChanges })[view](); $$('textarea', main).forEach(grow); if (open) count(); counts(); if (keep) scrollTo(0, y); stash();
+}
+function route() { const h = location.hash.slice(1), s = bySlug(h); open = null; if (s) { view = 'scenes'; cur = s.id; } else view = ['habits', 'voices', 'changes'].includes(h) ? h : 'scenes'; shown = 60; draw(); scrollTo(0, 0); }
+const goScene = id => { if (location.hash === '#' + slug(id)) route(); else location.hash = slug(id); };
+
+// ---- 手の動き ----
+document.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-go]'); if (g) return goScene(g.dataset.go); const b = ev.target.closest('[data-do]'); if (!b || !D) return; const row = b.closest('.ln'), id = row?.dataset.id, e = id && edit(id), i = D.scenes.findIndex(s => s.id === cur);
+  switch (b.dataset.do) {
+    case 'open': openLine(id); break;
+    case 'close': { openLine(null); redraw(id); $(`.ln[data-id="${CSS.escape(id)}"] .tx`)?.focus({ preventScroll: true }); break; }
+    case 'ask': put('lines', id, { ask: !e?.ask }); if (open === id) b.setAttribute('aria-pressed', !!edit(id)?.ask); else redraw(id); break;
+    case 'mark': { const m = b.dataset.m, M = new Set(e?.marks); M.has(m) ? M.delete(m) : M.add(m); const own = e?.now != null || e?.cut; put('lines', id, { marks: [...M], ask: M.size && !own ? true : e?.ask }); b.setAttribute('aria-pressed', M.has(m)); $('.ask', row).setAttribute('aria-pressed', !!edit(id)?.ask); break; }
+    case 'cut': put('lines', id, { cut: !e?.cut, now: null }); redraw(id); break;
+    case 'undo': dirty['lines/' + id] = null; put('lines', id, { was: L.get(id).t, now: null, cut: null, ask: null, note: null, marks: null, add: null }); redraw(id); break;
+    case 'add': { const l = L.get(id); put('lines', id, { add: [...(e?.add || []), { who: l.k === 'say' ? l.w : '', name: l.k === 'say' ? l.n : '', text: ' ' }] }); redraw(id); const t = $(`#add-text-${edit(id).add.length - 1}`); if (t) { t.value = ''; t.focus(); } break; }
+    case 'unadd': { const k = +b.closest('.addrow').dataset.i; put('lines', id, { add: e.add.filter((_, j) => j !== k) }); redraw(id); break; }
+    case 'take': put('lines', id, { now: get('drafts', id).text, ask: null, cut: null }); put2(id); redraw(id); break;
+    case 'drop': put2(id); redraw(id); break;
+    case 'prev': if (i > 0) goScene(D.scenes[i - 1].id); break;
+    case 'next': if (i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); break;
+    case 'fine': { const was = memo('scene.' + cur)?.ok; put('memos', 'scene.' + cur, { ok: !was }); if (!was && i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); else draw(1); break; }
+    case 'habit': find.habit = b.dataset.k; find.q = ''; shown = 60; open = null; draw(1); break;
+    case 'more': shown += 60; draw(1); break;
+    case 'copy': { const O = { lines: Object.fromEntries(edits().map(id => [id, edit(id)])), memos: {} }; for (const k of new Set([...server.memos.keys(), ...Object.keys(dirty).filter(k => k.startsWith('memos/')).map(k => k.slice(6))])) if (memo(k)) O.memos[k] = memo(k); navigator.clipboard.writeText(JSON.stringify(O)).then(() => { b.textContent = '写しました'; }, () => { b.textContent = '写せませんでした'; }); break; }
+  }
+});
+const put2 = id => { const k = 'drafts/' + id; dirty[k] = { ...get('drafts', id), done: true }; stash(); push(k); };
+document.addEventListener('input', ev => {
+  const t = ev.target; if (t.tagName === 'TEXTAREA') grow(t); if (t.dataset.memo) return put('memos', t.dataset.memo, { text: t.value });
+  if (t.id === 'f-q') { find.q = t.value.trim(); shown = 60; clearTimeout(timers.q); timers.q = setTimeout(() => { const p = t.selectionStart, v = t.value; draw(1); const n = $('#f-q'); n.value = v; n.focus(); n.setSelectionRange(p, p); }, 350); return; }
+  if (!open) return; const l = L.get(open), e = edit(open);
+  if (t.id === 'ed-text') { const v = t.value.replace(/\n/g, ''); put('lines', open, { now: v.trim() && v !== l.t ? v : null, cut: null }); count(); }
+  else if (t.id === 'ed-note') put('lines', open, { note: t.value });
+  else if (t.id.startsWith('add-text-')) { const i = +t.id.slice(9); put('lines', open, { add: e.add.map((a, j) => j === i ? { ...a, text: t.value || ' ' } : a) }); }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target; if (t.id === 'scene-sel') goScene(t.value); else if (t.dataset.all) { put('memos', t.dataset.all, { all: t.checked }); } else if (t.id === 'f-who') { find.who = t.value; shown = 60; draw(1); }
+  else if (t.id.startsWith('add-who-')) { const i = +t.id.slice(8), e = edit(open); put('lines', open, { add: e.add.map((a, j) => j === i ? { ...a, who: t.value, name: t.value ? t.selectedOptions[0].textContent : '' } : a) }); }
+});
+document.addEventListener('keydown', ev => { if (!open || ev.isComposing) return; const go = d => { const R = $$('.ln', main).map(x => x.dataset.id), i = R.indexOf(open) + d; if (R[i]) openLine(R[i]); }; if (ev.key === 'Escape') { const id = open; openLine(null); redraw(id); $(`.ln[data-id="${CSS.escape(id)}"] .tx`)?.focus({ preventScroll: true }); } else if (ev.key === 'Enter' && ev.target.id === 'ed-text') { ev.preventDefault(); go(ev.shiftKey ? -1 : 1); } });
+addEventListener('hashchange', route);
+
+// ---- はじめ ----
+function listen(c) {
+  let first = true; db.collection(c).onSnapshot(q => { const m = new Map(q.docs.map(d => [d.id, d.data()])), old = server[c]; server[c] = m; if (!q.metadata.fromCache && first) { first = false; got[c] = 1; for (const k in dirty) { const id = k.slice(c.length + 1), v = m.get(id); if (k.startsWith(c + '/') && dirty[k] && v && !v.done) dirty[k] = { ...v, ...dirty[k] }; } if (got.lines && got.memos && got.drafts) { live = true; clearTimeout(late); flush(); } } status();
+    if (!D) return; const typing = document.activeElement?.matches?.('textarea,input[type=text],input[type=search]'); if (!typing && c !== 'lines') draw(1); else if (c !== 'memos') { for (const id of new Set([...old.keys(), ...m.keys()])) if (!same(old.get(id), m.get(id)) && id !== open && L.has(id)) redraw(id); } counts(); }, e => { fail = e?.code || 'error'; status(); });
+}
+const got = {}, same = (a, b) => JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
+async function start(d = {}) {
+  let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { } dirty = d.dirty || s?.dirty || {}; cur = d.cur || s?.cur || null; Object.assign(find, s?.find, d.find);
+  try { D = await (await fetch('script.json')).json(); } catch { main.innerHTML = '<p class="note">台本を読みこめませんでした。頁を開きなおしてください。</p>'; stateEl.textContent = ''; return; }
+  L = new Map(D.lines.map(l => [l.id, l])); if (!sc(cur)) cur = 'ch1.wake'; if (!HABIT[find.habit]) find.habit = 'comma';
+  list.innerHTML = D.groups.map(g => `<h3>${esc(g.title)}</h3>` + D.scenes.filter(x => x.group === g.id).map(x => `<a href="#${esc(slug(x.id))}" data-s="${esc(x.id)}">${esc(x.title)}<span></span></a>`).join('')).join('');
+  status(); route(); if (d.open && L.has(d.open)) { openLine(d.open, 0); scrollTo(0, d.y || 0); }
+  late = setTimeout(() => { slow = true; status(); }, 10000);
+  db = (await window.claude?.use?.('db').catch(() => null)) || false; if (!db) { clearTimeout(late); db = false; status(); return; } for (const c of ['lines', 'memos', 'drafts']) listen(c);
+}
+hot?.snapshot?.(() => ({ dirty, cur, find, open, y: scrollY })); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
