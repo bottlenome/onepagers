@@ -56,6 +56,8 @@ src/
 | `node test/reach.mjs` | 武器・爪・牙が、当たりの瞬間に本当に相手の体へ届いているか(下の「近接わざの長さ」) |
 | `node test/wild.mjs [--only=sheep,hen…\|cat\|scene]` | 野の生きものの居場所・過ごし方・逃げ方、町の猫をなでるまで、物語の場面で画の手前をふさがないこと |
 | `node test/hunt.mjs [--only=story,board,load]` | 「たおせ」と言われた相手が、目印の所にかならず出るか。物語の三体、依頼板のどの依頼でも、形の読みこみが失敗しても、止まっても |
+| `node test/script.mjs` | 台詞の抜き出しと書き戻しが、行き帰りで一字も変わらないか |
+| `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、`src/` の文に戻るところまで。保存できない時・スマートフォンの幅も |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
@@ -92,6 +94,24 @@ node test/reach.mjs --measure                       # 2〜3 分。分けて走�
 node test/reach.mjs --measure --part=1/3 --json=a   # 1/3・2/3・3/3 を並べて走らせ、
 node test/reach.mjs --merge=a,b,c                   # まとめる
 ```
+
+## 台詞を直す
+
+台本は `src/story/ch*.js` などに散らばっているので、読んで直すための頁を別に用意している(`tools/script/page/`、作者だけが見られる頁)。
+頁で直しても、ゲームは変わらない。下の手順で `src/` へ書き戻して、はじめて入る。
+
+```sh
+node tools/script/script.mjs extract <出す所>/script.json   # 画面に出る文をぜんぶ抜き出す(129 場面・1,652 文)
+node tools/script/script.mjs apply 直し.json --dry          # 書き戻しの下見。--dry を外すと src/ を書きかえる
+```
+
+`直し.json` は `[{ id, was, now?, cut?, add?: [{ who, text }] }]`。`was` がいまの文と違うとき、差しこみ(`{主人公}` など)の名前が知らないものになるときは、書かずに止まる。自動では消せない行・足せない行は「手で」と知らせる。
+
+1. 頁の保存先から `lines`(行ごとの直し)と `memos`(方針・話し方・場面への注文)を読む。`done` の付いた行は、もう入れたもの
+2. 書きかえた行(`now` `cut` `add`)はそのまま入れる。任された行(`ask`、`memos` の `all`)は、注文と、その人がすでに直した行をお手本に言い直す
+3. `memory.js` の問いは物語の台詞を引いている。元の台詞を変えたら、答えも合わせる
+4. 新しい漢字があれば書体を作り直し(下の「書体」)、`npm test`、`npm run build`
+5. 頁に新しい `script.json` を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
 
 ## 素材を作り直す
 

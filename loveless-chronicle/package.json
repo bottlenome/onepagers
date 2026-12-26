@@ -6,10 +6,12 @@
   "description": "LOVELESS CHRONICLE - browser 3D action RPG",
   "scripts": {
     "build": "node tools/build.mjs",
+    "script": "node tools/script/script.mjs",
     "dev": "node tools/build.mjs --serve",
-    "test": "node test/names.mjs && node test/rules.mjs && node test/words.mjs && node test/species.mjs && node test/sites.mjs && node test/hits.mjs && node test/side.mjs && node test/story.mjs"
+    "test": "node test/names.mjs && node test/rules.mjs && node test/words.mjs && node test/script.mjs && node test/species.mjs && node test/sites.mjs && node test/hits.mjs && node test/side.mjs && node test/story.mjs"
   },
   "devDependencies": {
+    "acorn": "^8.14.0",
     "esbuild": "0.28.2",
     "three": "0.170.0"
   }
