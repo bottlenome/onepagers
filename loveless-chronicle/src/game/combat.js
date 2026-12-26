@@ -11,7 +11,8 @@ function tally(g, a, d, n, raw, magic, h) { const t = g.battle.tally ||= { phys:
 export const DIFF = { story: { name: 'ものがたり', dmg: .5, hp: .75, bdmg: .77, bhp: .84, tell: 1.35, tokens: 1 }, normal: { name: '標準', dmg: 1, hp: 1, bdmg: 1, bhp: 1, tell: 1, tokens: 2 }, hard: { name: '修羅', dmg: 1.8, hp: 1.35, bdmg: 1.35, bhp: 1.2, tell: .85, tokens: 3 } };
 // h: { pow, type, elem, brk, crit, heavy, kb, dx, dz, at, src, blank }
 export function strike(g, a, d, h) {
-  if (d.dead || d.gone || d.untouch || (d.down && d.team === 'hero')) return 0; const magic = h.type === 'magical', dir = h.dx !== undefined ? h : a ? { dx: Math.sin(a.to(d)), dz: Math.cos(a.to(d)) } : { dx: 0, dz: 1 };
+  if (d.dead || d.gone || d.untouch || (d.down && d.team === 'hero')) return 0; if (a?.boss && a.dead && d.team === 'hero') return 0;   // たおしたボスが先に放った技では、もう傷つかない(勝ったあとにメテオで倒れるのを防ぐ)
+  const magic = h.type === 'magical', dir = h.dx !== undefined ? h : a ? { dx: Math.sin(a.to(d)), dz: Math.cos(a.to(d)) } : { dx: 0, dz: 1 };
   if (!h.sure && ((d.team === 'hero' && d.evade?.(a, h)) || d.inv > 0)) return 0;
   if (d.has('invincible') && !h.blank) { delete d.fx.invincible; g.fxs.shell(d.pos.x, d.pos.y + 1, d.pos.z, 1.3, { col: COL.light, life: .5, a: 2 }); g.num(d, '無効', 'guard'); g.sfx('barrier', d.pos); return 0; }
   if (d.has('evade') && !h.blank && !h.sure) { if (--d.fx.evade.n <= 0) delete d.fx.evade; g.num(d, 'かわした', 'guard'); d.inv = .25; g.sfx('dodge', d.pos); d.sidestep?.(); return 0; } if (d.has('smoke') && !h.blank && !h.sure && Math.random() < .85) { g.num(d, 'かわした', 'guard'); g.sfx('dodge', d.pos); return 0; }
