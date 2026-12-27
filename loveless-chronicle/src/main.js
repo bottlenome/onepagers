@@ -8,6 +8,9 @@ import { lib } from './anim/person.js';
 import * as ST from './game/state.js';
 import * as R from './game/rules.js';
 import { warm } from './gfx/warm.js';
+import { decode, encode } from './data/guests.js';
+// 栞のリンク(#s=…)でひらいたとき。住所の欄からすぐ消し、中身を確かめてから棚に置く
+let gift = null; { const s = /^#s=(.+)$/.exec(location.hash)?.[1]; if (s) { history.replaceState(null, '', location.pathname + location.search); const q = decode(s); gift = q.bad ? { bad: q.bad } : { name: q.name, had: !ST.putShelf(encode(q)) }; } }
 const BASE = new URL('../assets/', import.meta.url).href, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), DEBUG = Q.has('debug');
 const boot = $('#boot'), say = t => { const e = boot.querySelector('.bt'); if (e) e.textContent = t; };
 const steps = ['紙をひろげる', '墨をする', '人を描く', '丘を描く', '町を描く', '森を描く', '頁をひらく']; let stepN = 0; const step = () => { stepN++; say(steps[Math.min(steps.length - 1, stepN)]); boot.querySelectorAll('.pe').forEach((p, i) => { p.classList.toggle('on', stepN / steps.length * 4 > i + .4); }); const b = boot.querySelector('.bb_ i'); if (b) b.style.width = Math.round(stepN / steps.length * 100) + '%'; return new Promise(r => setTimeout(r, 0)); };
@@ -34,6 +37,6 @@ async function main() {
   if (DEBUG) window.__LC = { g, ui, D, ST, R, EXTRA, audio, frame, set live(v) { if (v && !live) { live = true; last = performance.now(); requestAnimationFrame(frame); } else live = v; }, get live() { return live; }, step(n = 1, dt = 1 / 30, draw) { for (let i = 0; i < n; i++) { guard(() => g.tick(dt)); guard(() => ui.frame(dt)); } if (draw) { guard(() => g.draw(dt)); if (ui.snapNext) guard(snap); } } };
   await Promise.race([Promise.all([kit, warm(g.eng, 1)]), new Promise(r => setTimeout(r, 20000))]);   // 描く仕掛けがそろうのを待つ
   await step(); ui.fade(1, 0, 'paper'); await ui.title_(); requestAnimationFrame(t => { last = t; frame(t); }); await step(); await Promise.race([g.world.sites?.ready?.('lilac'), new Promise(r => setTimeout(r, 6000))]).catch(() => 0);   // 丘の細かい形がそろってから、幕をあける
-  ui.fade(0, 1.4, 'paper'); boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 1000); window.__ready = 1;
+  ui.fade(0, 1.4, 'paper'); boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 1000); window.__ready = 1; if (gift) setTimeout(() => ui.notice(gift.bad ? '栞のリンクが読めなかった(' + gift.bad + ')' : `${gift.name}の栞${gift.had ? 'は、もう持っている' : 'を受けとった'}。お城の闘技場で戦える`), 1500);
 }
 main().catch(e => fail('読みこみに失敗しました。通信のよい場所で、もう一度ひらいてください。', e));

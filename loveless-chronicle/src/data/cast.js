@@ -26,6 +26,7 @@ export const CAST = {
 // 呼び名のある町の人の姿(番号は src/story/talk.js の PLACE の seed)。呼び名と話しぶりに、体つき・年・身なりを合わせる
 // [体, 顔の年, 服, 髪, 髪の色, 服の色, { g: かぶりもの b: ひげ w: しわ s: 背 hs: 頭の大きさ sk: 肌 e: 瞳 elf t: 縁の色 と、そのほか足すもの }]
 const TOWNSFOLK = {
+  298: ['A', 'man', 'guard', 'short', '#4a3a30', '#7a4a3a', { g: ['helm_kettle'], b: 'full', sk: 1 }],                                    // 闘技場の番兵
   11: ['B', 'girl', 'merchant', 'twin', '#b8683c', '#74845f', { e: 2, sk: 0 }],                                                    // よろず屋のペタ
   21: ['B', 'lady', 'dress', 'pony', '#7a5236', '#7288a0', { g: ['kerchief'], sk: 1, e: 0 }],                                       // 水くみの女
   34: ['C', 'big', 'smith', 'short', '#5a4632', '#8a4a34', { b: 'full', sk: 1, s: .97 }],                                           // 薪割りの男

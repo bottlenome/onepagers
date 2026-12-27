@@ -2,7 +2,7 @@
 export const TOWNS = {
   town1: { name: '始まりの町', c: [-470, 330], r: 66, music: 'town1', inn: 10, shops: ['town1_general'], fac: ['inn', 'shop', 'job', 'guild', 'train'], lv: 1 },
   porttown: { name: '港町', c: [70, 500], r: 84, also: [132, 610, 30], music: 'port', inn: 30, shops: ['port_weapon', 'port_armor', 'port_item'], fac: ['inn', 'shop', 'job', 'arena', 'guild', 'train'], lv: 10 },
-  castle: { name: '城下町', c: [20, -40], r: 108, music: 'castle', inn: 100, shops: ['castle_item'], fac: ['inn', 'shop', 'bank', 'warehouse', 'tavern', 'shadow', 'train'], lv: 15 },
+  castle: { name: '城下町', c: [20, -40], r: 108, music: 'castle', inn: 100, shops: ['castle_item'], fac: ['inn', 'shop', 'bank', 'warehouse', 'tavern', 'shadow', 'train', 'guest'], lv: 15 },
   minetown: { name: '鉱山の町', c: [520, 300], r: 58, music: 'mountain', inn: 50, shops: ['mine_general'], fac: ['inn', 'shop', 'smith', 'train'], lv: 20 },
   elfvillage: { name: 'エルフの里', c: [-400, -390], r: 68, music: 'elf', inn: 70, shops: ['elf_weapon', 'elf_armor', 'elf_item'], fac: ['inn', 'shop', 'synth', 'enhance', 'train'], lv: 25 },
   lasttown: { name: '最後の街', c: [430, -440], r: 66, music: 'last', inn: 80, shops: ['last_weapon', 'last_armor', 'last_item'], fac: ['inn', 'shop', 'train'], lv: 25 },

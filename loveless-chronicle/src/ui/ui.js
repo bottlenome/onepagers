@@ -48,6 +48,8 @@ export class UI {
   toTitle() { this.fade(1, .8, 'paper'); setTimeout(() => location.reload(), 850); }
   title_() { this.title = new Title(this); return this.title.show(); }
   // ---- 進行役から ----
+  // 題名の頁でも出せる、短い知らせ
+  notice(t) { const e = h('div.notice', t), L = h('div.ntc', e); this.root.append(L); setTimeout(() => e.classList.add('on'), 30); setTimeout(() => e.classList.remove('on'), 6000); setTimeout(() => L.remove(), 6600); }
   toast(t, o) { this.hud.toast(t, o); } place(a, b) { this.hud.place(a, b); } objective(o) { this.hud.objective(o); } prompt(p) { this.hud.prompt(p); } boss(L) { this.hud.boss(L); } banner(t, c) { this.hud.banner(t, c); } shout(a, t) { this.hud.shout(a, t); } numAt(...a) { this.hud.numAt(...a); } bark(...a) { if (!this.wants()) this.hud.bark(...a); } tip(...a) { this.hud.tip(...a); } down(on) { this.hud.down(on); } auto(on) { this.hud.auto(on); }
   scene(on, o) { if (on) this.hud.clear(); this.talk.scene(on, o); } say(o) { return this.talk.say(o); } choose(L, o) { return this.talk.choose(L, o); } fade(on, t, c) { this.talk.fade(on, t, c); } card(a, b) { return this.talk.card(a, b); } poem(L) { return this.talk.poem(L); } glyph(n, on) { return this.talk.glyph(n, on); } draw(st) { return this.talk.draw(st); } async credits(st) { this.credits_ = 1; await this.talk.credits(st); } inkName(t) { return this.talk.inkName(t); } endTitle() { return this.talk.endTitle(); } input(t, o) { return this.talk.input(t, o); } jobResult(o) { return this.talk.jobResult(o); }
   async gameover(o) { this.down(false); return this.talk.gameover(o); }

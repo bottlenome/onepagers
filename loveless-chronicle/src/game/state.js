@@ -13,6 +13,11 @@ export const slots = () => [0, 1, 2].map(load);
 function migrate(s) { const n = newState(s.p.name, 'warrior', s.p.look); for (const k in n) if (s[k] === undefined) s[k] = n[k]; for (const k in n.stats) s.stats[k] ??= 0; for (const k in n.p) if (s.p[k] === undefined) s.p[k] = n.p[k]; delete s.p.kept; if (s.p.heir.length > HEIR) s.p.heir = s.p.heir.slice(-HEIR); if (!(s.v >= 2)) {          // 闘技場が6人から15人になった。前の6人の階層に合わせて、ぬいた数を移す
     const to = k => k && k * 3 - 2; if (s.arena > 5) { s.arena = 15; s.flags.arena_pz15 = 1; } else s.arena = to(s.arena); s.p.streak = to(s.p.streak);
   } s.v = VERSION; return s; }
+// もらった栞(お城の闘技場)。どの記録からも使える。文字のまま置き、使うたびに確かめなおす。[{ c: 文字, w: 勝ち, l: 負け }]
+const SHELF = KEY + '-shiori', MANY = 40;
+export function shelf() { try { const L = JSON.parse(store.get(SHELF) || '[]'); return Array.isArray(L) ? L.filter(e => e && typeof e.c === 'string').slice(0, MANY).map(e => ({ c: e.c, w: e.w | 0, l: e.l | 0 })) : []; } catch { return []; } }
+export const keepShelf = L => store.set(SHELF, JSON.stringify(L.slice(0, MANY)));
+export function putShelf(c) { const L = shelf(); if (L.some(e => e.c === c)) return false; keepShelf([{ c, w: 0, l: 0 }, ...L]); return true; }
 export const DEF_SET = { quality: 'auto', bgm: .7, se: .8, amb: .6, sens: 1, invert: false, shake: true, num: true, text: 1, auto: true, blood: true, font: 1 };
 export function settings() { try { return { ...DEF_SET, ...JSON.parse(store.get(SET) || '{}') }; } catch { return { ...DEF_SET }; } }
 export const saveSettings = o => store.set(SET, JSON.stringify(o));

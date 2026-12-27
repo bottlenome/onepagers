@@ -7,7 +7,7 @@ export const TRAITS = {
   light: { name: '身軽', train: 120, desc: '敵の攻撃を、見かわしやすくなる。速いほど、よくかわす。' },
   eye: { name: '見きわめ', train: 300, desc: '会心の率+12%。' },
   weaken: { name: '弱化', train: 400, desc: '攻撃が当たるたび、相手の能力がぜんぶ下がっていく。動きが鈍って、攻撃も外しやすくなる。' },
-  thorn: { name: 'いばら', train: 400, desc: '受けた傷を、2倍にして相手に返す。' },
+  thorn: { name: 'いばら', train: 400, desc: '受けた傷を、2倍にして相手に返す。お城の闘技場では、半分だけ返す。' },
   grit: { name: '底力', train: 500, desc: '減っているHPが大きいほど、与えるダメージがふえる。HP4につき1%。もとのHPが多い人ほど、強くなる。' },
   thrift: { name: '節約', train: 600, desc: '技のMPが半分になる。' },
   leech: { name: '吸命', train: 900, desc: '与えたダメージの3%、HPが戻る。' },
@@ -31,4 +31,4 @@ export const RELIC_RATE = .02;
 // 修行をつけてくれる人と、教えられる特性(町 → 特性)
 export const TRAINER = { town1: ['body', 'light'], porttown: ['eye', 'weaken', 'body'], castle: ['grit', 'thorn', 'weaken'], minetown: ['body', 'grit'], elfvillage: ['light', 'thrift', 'eye'], lasttown: ['body', 'light', 'eye', 'weaken', 'thorn', 'grit', 'thrift', 'leech'] };
 // 効き目の大きさ
-export const TK = { body: .20, light: 1.3, eye: .12, weakStep: .04, weakMax: .40, weakBoss: .4, weakT: 12, thorn: 2, gritPer: 400, gritMax: 1.5, thrift: .5, leech: .03, rampart: .4, riposte: 2.5, twice: .25, bare: .10, flow: .05, flowMax: 10, tide: 1.4, haste: .7, gamble: 2, duel: 1.25 };
+export const TK = { body: .20, light: 1.3, eye: .12, weakStep: .04, weakMax: .40, weakBoss: .4, weakT: 12, thorn: 2, thornDuel: .5, gritPer: 400, gritMax: 1.5, thrift: .5, leech: .03, rampart: .4, riposte: 2.5, twice: .25, bare: .10, flow: .05, flowMax: 10, tide: 1.4, haste: .7, gamble: 2, duel: 1.25 };

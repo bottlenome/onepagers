@@ -75,6 +75,8 @@ export function monster(id, lv, o = {}) {
 export const foeDamage = (atk, def, rnd = Math.random) => Math.max(1, Math.round(atk * .52 * Math.pow(atk / (atk + def * .9), .8) + .5 + rnd() * 2));
 // ボス戦の傷(与えるのも受けるのも)。攻めと守りの比がはっきり効く。引き算だと、倍率の高い技が守りを突き抜けて、どんな育て方でも通ってしまう
 export const bossBlow = (atk, def, rnd = Math.random) => atk * 2.2 * Math.pow(atk / (atk + def), 4) * (.95 + rnd() * .1);   // 受けるほうは、もう一段きびしい
+export const DUEL = { k: .65 };   // お城の闘技場。人と人なので、守りの薄い人が一撃で倒れないよう、差を小さくする
+export const duelBlow = (atk, def, rnd = Math.random) => { const r = atk / (atk + def); return atk * DUEL.k * r * r * (.95 + rnd() * .1); };
 export const bossHit = (atk, def, rnd = Math.random) => { const r = atk / (atk + def); return atk * 1.15 * r * r * (.95 + rnd() * .1); };
 // 見かわす見こみ。自分の速さと、相手の速さ(= 当てる力)の比で決まる。上限はない
 // 目安(終盤の敵 速さ66): 騎士60 → 9%、忍者1周180 → 36%、5周360 → 60%、さらに弱化で相手が4割鈍ると 75%
