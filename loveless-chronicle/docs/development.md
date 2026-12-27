@@ -105,7 +105,9 @@ node tools/script/script.mjs extract <出す所>/script.json   # 画面に出る
 node tools/script/script.mjs apply 直し.json --dry          # 書き戻しの下見。--dry を外すと src/ を書きかえる
 ```
 
-台本ぜんたいの調子は、頁の「案をくらべる」で決める。`tools/script/page/plans.json` に、同じ六場面を三通り(A 言い方だけ / B 用件が先 / C かけ合い)に書き直した文と、方針の下書きがある。選んだ結果は `memos/plan.<場面>`(`pick` 案ごとの good/bad、`marks` 行ごとの like/no、`text`)と `memos/plan.rules` に入る。
+**物語のコンセプトから作り直す相談の途中**(2026-12-27。「記憶が飛ぶ話ばかりでくどい」「筋が根本的に良くない」)。六つのコンセプトと筋は `tools/script/page/plots.json`、選んだ結果は `memos/plan.concept` に入る。決まるまで、台詞は直さない。
+
+台本ぜんたいの調子は、頁の「台詞の案」で決める。`tools/script/page/plans.json` に、同じ六場面を三通り(A 言い方だけ / B 用件が先 / C かけ合い)に書き直した文と、方針の下書きがある。選んだ結果は `memos/plan.<場面>`(`pick` 案ごとの good/bad、`marks` 行ごとの like/no、`text`)と `memos/plan.rules` に入る。
 
 `直し.json` は `[{ id, was, now?, cut?, add?: [{ who, text }] }]`。`was` がいまの文と違うとき、差しこみ(`{主人公}` など)の名前が知らないものになるときは、書かずに止まる。自動では消せない行・足せない行は「手で」と知らせる。
 

@@ -3,7 +3,7 @@ import { createServer } from 'http'; import { readFileSync } from 'fs'; import {
 import { pageJson, extract } from '../../tools/script/script.mjs';
 export async function openPage(o = {}) {
   const html = readFileSync(new URL('../../tools/script/page/index.html', import.meta.url), 'utf8'), json = pageJson(extract());
-  const srv = createServer((q, r) => { const j = q.url.includes('plans.json') ? readFileSync(new URL('../../tools/script/page/plans.json', import.meta.url)) : q.url.includes('script.json') ? json : null; r.setHeader('content-type', j ? 'application/json' : 'text/html; charset=utf-8'); r.end(j ?? html); }); await new Promise(r => srv.listen(0, r));
+  const srv = createServer((q, r) => { const f = q.url.match(/(plans|plots)\.json/)?.[0], j = f ? readFileSync(new URL('../../tools/script/page/' + f, import.meta.url)) : q.url.includes('script.json') ? json : null; r.setHeader('content-type', j ? 'application/json' : 'text/html; charset=utf-8'); r.end(j ?? html); }); await new Promise(r => srv.listen(0, r));
   const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1200, height: 860 }, ...o.ctx }), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errs.push(m.text()));
   if (o.db !== false) await page.addInitScript(seed => {
     const K = 'fake-db', load = () => JSON.parse(sessionStorage.getItem(K) || JSON.stringify(seed)), S = new Set(); let M = load(); const save = () => { sessionStorage.setItem(K, JSON.stringify(M)); for (const f of S) f(); };

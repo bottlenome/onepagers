@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>台詞の直し</title>
-<meta name="claude:search" content="ゲーム LOVELESS CHRONICLE の台本を直す頁。同じ場面を三通りに書き直した案を並べて「いい」「ちがう」を選び、台本全体の方針を決める。場面ごとに読んで直すこともできる。行を押すとその場で書きかえ、任せる印を付けると言い直しを頼める。書き癖で探す、人物の話し方や全体の方針を書く、直した行を見返す、もできる。白い紙に黒の明朝、直しは朱色。台本の赤入れ、校正、スクリプト編集、dialogue script editor。">
+<meta name="claude:search" content="ゲーム LOVELESS CHRONICLE の台本を直す頁。同じ場面を三通りに書き直した案や、物語のコンセプトとあらすじの案を並べて「いい」「ちがう」を選び、全体の方針を決める。場面ごとに読んで直すこともできる。行を押すとその場で書きかえ、任せる印を付けると言い直しを頼める。書き癖で探す、人物の話し方や全体の方針を書く、直した行を見返す、もできる。白い紙に黒の明朝、直しは朱色。台本の赤入れ、校正、スクリプト編集、dialogue script editor。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
@@ -79,6 +79,10 @@ i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
 #list span{flex:none;font-size:13px;color:var(--red)}#list a[aria-current] span{color:inherit}#list .ok{color:var(--lil)}
 }
 @media(max-width:560px){.nav{gap:0;padding-inline:8px}.nav a{padding:10px 9px 12px;font-size:14px}.ln{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.who{grid-column:1/-1;padding-top:4px}.who small{display:inline;margin-left:8px}.when{padding-left:0}h2{font-size:27px}.addrow{grid-template-columns:minmax(0,1fr) 44px}.addrow select{grid-column:1/-1}}
+.cards{display:grid;gap:44px 36px;margin-top:20px}.card{display:flex;flex-direction:column;scroll-margin-top:70px}.card .kind{margin:0;font-size:14px;font-weight:700;color:var(--lil)}.card h2{font-size:23px}.card .lead{margin:4px 0 12px;font:500 16px/1.6 var(--got)}.card .pt.ch{grid-template-columns:4.4em minmax(0,1fr);margin-left:0}
+.over{list-style:none;margin:0;padding:0;display:grid;gap:6px}.over button{width:100%;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content:space-between;text-align:left;padding:8px 14px}.over span{font-size:14px;color:var(--mut)}
+@media(min-width:700px){.over{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.over{grid-template-columns:repeat(3,minmax(0,1fr))}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rule.one{grid-template-columns:minmax(0,1fr)}.pt.ch{grid-template-columns:2.8em minmax(0,1fr);font:400 15px/1.7 var(--got);padding:8px 6px;border-top:1px solid var(--rule);border-radius:0}.pt.ch b{font-size:14px;line-height:1.8;color:var(--ink)}
 .wide .wrap{grid-template-columns:minmax(0,1fr)}.wide #list{display:none}
 .pl{margin:36px 0 0}.pl h2{font-size:25px;margin:0 0 2px}.cols{display:grid;gap:0 28px;margin-top:10px}
 .col{display:flex;flex-direction:column}.col h3{margin:0 0 6px;font:700 16px/1.4 var(--got);color:var(--lil)}.col.now h3{color:var(--mut)}
@@ -97,7 +101,7 @@ i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
 </head>
 <body>
 <header class="top"><div><h1>台詞の直し</h1><span id="state" role="status">台本を読みこんでいます</span></div></header>
-<nav class="nav" aria-label="見かた"><a href="#plans" data-v="plans">案をくらべる</a><a href="#scenes" data-v="scenes">場面で読む</a><a href="#habits" data-v="habits">書き癖</a><a href="#voices" data-v="voices">話し方</a><a href="#changes" data-v="changes">直した行</a></nav>
+<nav class="nav" aria-label="見かた"><a href="#plots" data-v="plots">コンセプト</a><a href="#plans" data-v="plans">台詞の案</a><a href="#scenes" data-v="scenes">場面で読む</a><a href="#habits" data-v="habits">書き癖</a><a href="#voices" data-v="voices">話し方</a><a href="#changes" data-v="changes">直した行</a></nav>
 <div class="wrap"><aside id="list" aria-label="場面の一覧"></aside><main id="main"><p class="sub" style="margin-top:28px">少しだけお待ちください。</p></main></div>
 <script>
 {
@@ -111,7 +115,7 @@ const HABIT = {
   short: ['短い文の連打', t => { const a = parts(t).map(s => s.length); return a.some((x, i) => x <= 9 && a[i + 1] <= 9); }, null, '「うん。なんでかな。」のように、九字以下の文が続く行'],
   vague: ['ぼかした言い方', t => /なんで|わから|わかん|知らな|誰か|だれか|何か|なにか|気がする|みたい/.test(t), /なんで|わから|わかん|知らな|誰か|だれか|何か|なにか|気がする|みたい/g, '「誰か」「わからない」「みたい」で、はっきり言わない行'],
 };
-let PL = null, D = null, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, seen = {}, view = 'plans', cur = null, shown = 60, find = { habit: 'comma', q: '', who: '' }, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
+let PL = null, D = null, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, seen = {}, PT = null, view = 'plots', cur = null, shown = 60, find = { habit: 'comma', q: '', who: '' }, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
 const KEY = 'lc-script-1', store = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, stash = () => store({ dirty, cur, find: { ...find, q: '' } });
 
 // ---- 保存 ----
@@ -162,20 +166,38 @@ const sc = id => D.scenes.find(s => s.id === id), slug = id => 's-' + id.replace
 // ---- 案をくらべる ----
 const RATE = [['good', 'いい'], ['bad', 'ちがう']], rate = (key, k, v) => `<div class="rate" role="group">${RATE.map(([r, n]) => `<button data-do="rate" data-key="${esc(key)}" data-k="${esc(k)}" data-r="${r}" aria-pressed="${v === r}">${n}</button>`).join('')}</div>`;
 const fill = t => esc(t).replace(/\{主人公\}/g, '<i class="v">主人公</i>').replace(/\{職業\}/g, '<i class="v">職業</i>'), WORD = { like: '好き', no: 'いや' };
+function block(s, S, names, id, title, about, hint) {
+  const m = memo('plan.' + id) || {}, on = seen[id] || 'now';
+  return `<section class="pl" data-p="${esc(id)}"><h2>${esc(title)}</h2><p class="sub">${esc(about)}</p><div class="sw" role="group" aria-label="見る案">${S.map(([k, name]) => `<button data-do="see" data-k="${k}" aria-pressed="${k === on}" class="${m.pick?.[k] === 'good' ? 'g' : m.pick?.[k] === 'bad' ? 'n' : ''}">${k === 'now' ? 'いま' : esc(name.slice(0, 2))}</button>`).join('')}</div>
+<div class="cols">${S.map(([k, name]) => `<div class="col ${k}${k === on ? ' on' : ''}" data-k="${k}"><h3>${esc(name)}</h3>${s[k].map(([w, t], i) => { const v = m.marks?.[k + i] || ''; return w && w !== '>' ? `<button class="pt ${names ? esc(w) : 'ch'}" data-do="line" data-i="${k + i}" data-m="${v}"${v ? ` aria-label="${WORD[v]}: ${esc(t)}"` : ''}><b>${esc(names ? names[w] : w)}</b><span>${fill(t)}</span></button>` : `<div class="pt nar"><b>${w ? '▷' : ''}</b><span>${fill(t)}</span></div>`; }).join('')}${rate('plan.' + id, k, m.pick?.[k])}</div>`).join('')}</div>
+<textarea class="say" id="m-plan-${esc(id)}" data-memo="plan.${esc(id)}" rows="1" aria-label="${esc(title)}へのひとこと" placeholder="${esc(hint)}">${esc(m.text)}</textarea></section>`;
+}
+const points = A => A.map(([t, d]) => `<div class="rule one"><p><strong>${esc(t)}</strong>${esc(d)}</p></div>`).join('');
+function drawPlots() {
+  if (!PT) { main.innerHTML = '<p class="note">コンセプトの案を読みこめませんでした。頁を開きなおしてください。</p>'; return; }
+  const m = memo('plan.concept') || {}, low = A => A.map(([w, t]) => `<div class="pt ch nar"><b>${esc(w)}</b><span>${esc(t)}</span></div>`).join('');
+  main.innerHTML = `<h2>コンセプトを選ぶ</h2><p class="sub">話の作り直しの案を、筋といっしょに六つ並べました。結末まで書いてあります。</p>
+<div class="note" style="margin:0 0 18px">序章の竜との戦いは、どれを選んでもなくします。「転職をくり返すとこうなれる」の見本は、話の中の人物に持たせます。町や迷宮の地図、ボスの戦い方、職業、闘技場は、どれでもそのまま使います。</div>
+<ul class="over">${PT.cards.map(c => `<li><button data-do="jump" data-to="card-${c.k}"><b>${c.k} ${esc(c.name)}</b><span>${esc(c.kind)}</span></button></li>`).join('')}</ul>
+<p class="sub" style="margin-top:14px">「いい」「ちがう」を押してください。段を押すと、そこだけに「好き」「いや」の印も付きます。</p>
+<section class="pl cards" data-p="concept">${PT.cards.map(c => `<article class="card" id="card-${c.k}"><p class="kind">${esc(c.kind)}</p><h2>${c.k} ${esc(c.name)}</h2><p class="lead">${esc(c.line)}</p>${c.rows.map(([w, t], i) => { const v = m.marks?.[c.k + i] || ''; return `<button class="pt ch" data-do="line" data-i="${c.k + i}" data-m="${v}"${v ? ` aria-label="${WORD[v]}: ${esc(t)}"` : ''}><b>${esc(w)}</b><span>${esc(t)}</span></button>`; }).join('')}${rate('plan.concept', c.k, m.pick?.[c.k])}</article>`).join('')}</section>
+<textarea class="say" id="m-plan-concept" data-memo="plan.concept" rows="2" aria-label="コンセプトへのひとこと" placeholder="ひとこと(例: b がいい。でも転職屋の店はほしい)">${esc(m.text)}</textarea>
+<section class="pl"><h2>Claude のおすすめ</h2>${points(PT.view)}<div class="note" style="margin-top:20px">選んだら、Claude に「コンセプトを選んだ」と伝えてください。章ごとの筋を書いて、もう一度見てもらってから台詞に入ります。</div></section>
+<section class="pl"><h2>くらべるための、いまの筋</h2><div style="max-width:760px">${low(PT.now)}</div></section>
+<section class="pl"><h2>いまの筋の、よくない所</h2>${points(PT.why)}</section>`;
+}
 function drawPlans() {
   if (!PL) { main.innerHTML = '<p class="note">案を読みこめませんでした。頁を開きなおしてください。</p>'; return; }
   const S = PL.styles, n = PL.scenes.filter(s => memo('plan.' + s.id)?.pick).length;
-  main.innerHTML = `<h2>案をくらべる</h2><p class="sub" id="pl-n">6つの場面を、三通りに書き直しました。読んで「いい」か「ちがう」を押してください。${n ? `いま ${n} 場面ぶん選んであります。` : 'ぜんぶ選ばなくても大丈夫です。'}</p>
+  main.innerHTML = `<h2>台詞の案をくらべる</h2><div class="note" style="margin:0 0 14px">先に「コンセプト」を決めます。ここの続きは、いまは選ばなくて大丈夫です。</div><p class="sub" id="pl-n">6つの場面を、三通りに書き直しました。読んで「いい」か「ちがう」を押してください。${n ? `いま ${n} 場面ぶん選んであります。` : 'ぜんぶ選ばなくても大丈夫です。'}</p>
 <ul class="keys">${S.slice(1).map(x => `<li><b>${esc(x[1])}</b>${esc(x[2])}</li>`).join('')}</ul><p class="sub" style="margin-top:14px">一行ずつ押すこともできます。一回で「好き」、もう一回で「いや」、三回目で元に戻ります。</p>
-${PL.scenes.map(s => { const m = memo('plan.' + s.id) || {}, on = seen[s.id] || 'now'; return `<section class="pl" data-p="${esc(s.id)}"><h2>${esc(s.title)}</h2><p class="sub">${esc(s.about)}</p><div class="sw" role="group" aria-label="見る案">${S.map(([k, name]) => `<button data-do="see" data-k="${k}" aria-pressed="${k === on}" class="${m.pick?.[k] === 'good' ? 'g' : m.pick?.[k] === 'bad' ? 'n' : ''}">${k === 'now' ? 'いま' : esc(name.slice(0, 2))}</button>`).join('')}</div>
-<div class="cols">${S.map(([k, name]) => `<div class="col ${k}${k === on ? ' on' : ''}" data-k="${k}"><h3>${esc(name)}</h3>${s[k].map(([w, t], i) => { const v = m.marks?.[k + i] || ''; return w && w !== '>' ? `<button class="pt ${esc(w)}" data-do="line" data-i="${k + i}" data-m="${v}"${v ? ` aria-label="${WORD[v]}: ${esc(t)}"` : ''}><b>${esc(PL.names[w])}</b><span>${fill(t)}</span></button>` : `<div class="pt nar"><b>${w ? '▷' : ''}</b><span>${fill(t)}</span></div>`; }).join('')}${rate('plan.' + s.id, k, m.pick?.[k])}</div>`).join('')}</div>
-<textarea class="say" id="m-plan-${esc(s.id)}" data-memo="plan.${esc(s.id)}" rows="1" aria-label="${esc(s.title)}へのひとこと" placeholder="ひとこと(例: Cがいいけど、ふざけすぎ)">${esc(m.text)}</textarea></section>`; }).join('')}
-<section class="pl"><h2>Claude の見立て</h2><p class="sub">書いた本人の採点なので、割り引いて読んでください。</p>${PL.view.map(([k, t]) => `<div class="rule" style="grid-template-columns:minmax(0,1fr)"><p><strong>${esc(S.find(x => x[0] === k)[1])}</strong>${esc(t)}</p></div>`).join('')}</section>
+${PL.scenes.map(s => block(s, S, PL.names, s.id, s.title, s.about, 'ひとこと(例: Cがいいけど、ふざけすぎ)')).join('')}
+<section class="pl"><h2>Claude の見立て</h2><p class="sub">書いた本人の採点なので、割り引いて読んでください。</p>${PL.view.map(([k, t]) => `<div class="rule one"><p><strong>${esc(S.find(x => x[0] === k)[1])}</strong>${esc(t)}</p></div>`).join('')}</section>
 <section class="pl"><h2>台本ぜんたいの方針(下書き)</h2><p class="sub">見立てから作った下書きです。ここも「いい」「ちがう」で選べます。</p>${PL.rules.map(([k, t, d]) => `<div class="rule"><p><strong>${esc(t)}</strong>${esc(d)}</p>${rate('plan.rules', k, memo('plan.rules')?.pick?.[k])}</div>`).join('')}
 <div class="memo" style="margin-top:20px"><label for="m-everything">ほかに言いたいこと</label><textarea id="m-everything" data-memo="everything" rows="2" placeholder="例: リラはもっと生意気でいい。ギャグは一場面にひとつまで">${esc(memo('everything')?.text)}</textarea></div>
-<div class="note">選びおわったら、Claude に「案を選んだ」と伝えてください。方針を決めて、台本ぜんたいを書き直します。</div></section>`;
+<div class="note">筋が決まったら、この選び方をもとに書き方を決めます。</div></section>`;
 }
-const planDone = k => { const m = memo(k), p = m?.pick || {}, f = v => Object.keys(p).filter(x => p[x] === v).map(x => k === 'plan.rules' ? PL.rules.find(q => q[0] === x)?.[1] : PL.styles.find(q => q[0] === x)?.[1]).join('、'); return [f('good') && 'いい: ' + f('good'), f('bad') && 'ちがう: ' + f('bad'), m?.text].filter(Boolean).join('。'); };
+const planDone = k => { const m = memo(k), p = m?.pick || {}, f = v => Object.keys(p).filter(x => p[x] === v).map(x => k === 'plan.concept' ? PT.cards.find(q => q.k === x)?.name : k === 'plan.rules' ? PL.rules.find(q => q[0] === x)?.[1] : PL.styles.find(q => q[0] === x)?.[1]).join('、'); return [f('good') && 'いい: ' + f('good'), f('bad') && 'ちがう: ' + f('bad'), m?.text].filter(Boolean).join('。'); };
 function drawScenes() {
   const s = sc(cur), A = D.lines.filter(l => l.s === cur), m = memo('scene.' + cur), i = D.scenes.indexOf(s); let when = '';
   main.innerHTML = `<div id="pick"><button data-do="prev" aria-label="前の場面">‹</button><select id="scene-sel" aria-label="場面">${D.groups.map(g => `<optgroup label="${esc(g.title)}">${D.scenes.filter(x => x.group === g.id).map(x => `<option value="${esc(x.id)}"${x.id === cur ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</optgroup>`).join('')}</select><button data-do="next" aria-label="次の場面">›</button></div>
@@ -202,15 +224,15 @@ ${P.map(([k, c]) => { const q = c.L.filter(l => l.t.length > 12), s = [q[Math.fl
 }
 function drawChanges() {
   const A = edits().map(id => L.get(id)), own = A.filter(l => { const e = edit(l.id); return e.now != null || e.cut || e.add; }).length, M = [...new Set([...server.memos.keys(), ...Object.keys(dirty).filter(k => k.startsWith('memos/')).map(k => k.slice(6))])].filter(k => memo(k)?.text || memo(k)?.all || memo(k)?.pick), past = [...server.lines.values()].filter(e => e.done).length;
-  const name = k => k === 'plan.rules' ? '方針の下書き' : k.startsWith('plan.') ? '案: ' + (PL?.scenes.find(x => x.id === k.slice(5))?.title || k) : k === 'everything' ? '台本ぜんたい' : k.startsWith('who.') ? (D.lines.find(l => l.w === k.slice(4))?.n || k) + 'の話し方' : k.startsWith('scene.') ? sc(k.slice(6))?.title || k : HABIT[k.slice(6)]?.[0] || k;
+  const name = k => k === 'plan.rules' ? '方針の下書き' : k === 'plan.concept' ? 'コンセプト' : k.startsWith('plan.') ? '案: ' + (PL?.scenes.find(x => x.id === k.slice(5))?.title || k) : k === 'everything' ? '台本ぜんたい' : k.startsWith('who.') ? (D.lines.find(l => l.w === k.slice(4))?.n || k) + 'の話し方' : k.startsWith('scene.') ? sc(k.slice(6))?.title || k : HABIT[k.slice(6)]?.[0] || k;
   main.innerHTML = `<h2>直した行</h2><p class="sub">${A.length ? `書きかえた行 ${own} ・ 任せた行 ${A.filter(l => edit(l.id).ask).length}` : 'まだ直した行はありません。'}${past ? ` ・ ゲームに反映ずみ ${past}` : ''}</p>${A.length || M.length ? `<div class="note">まだゲームには入っていません。Claude に「台詞を反映して」と伝えてください。書きかえた行はそのまま入り、任せた行は Claude が言い直します。</div>` : `<p>「場面で読む」で文を押すと書きかえられます。</p>`}
 ${M.length ? `<h2 style="font-size:22px">注文</h2>${M.map(k => `<div class="person"><p>${esc(name(k))}${memo(k).all ? '(まるごと任せる)' : ''}</p>${k.startsWith('plan.') && PL ? `<q>${esc(planDone(k) || '行の印だけ')}</q>` : memo(k).text ? `<q>${esc(memo(k).text)}</q>` : ''}</div>`).join('')}` : ''}${rows(A)}${A.length || M.length ? '<div class="end"><button data-do="copy">直しをぜんぶ写す</button></div>' : ''}`;
 }
 function draw(keep) {
   if (!D) return; const y = scrollY; for (const a of $$('.nav a')) if (a.dataset.v === view) { a.setAttribute('aria-current', 'page'); const N = a.parentNode; if (a.offsetLeft < N.scrollLeft || a.offsetLeft + a.offsetWidth > N.scrollLeft + N.clientWidth) N.scrollLeft = a.offsetLeft - 16; } else a.removeAttribute('aria-current'); for (const a of $$('a[data-s]', list)) if (view === 'scenes' && a.dataset.s === cur) { a.setAttribute('aria-current', 'true'); if (!keep) a.scrollIntoView({ block: 'nearest' }); } else a.removeAttribute('aria-current');
-  document.body.classList.toggle('wide', view === 'plans'); ({ plans: drawPlans, scenes: drawScenes, habits: drawHabits, voices: drawVoices, changes: drawChanges })[view](); $$('textarea', main).forEach(grow); if (open) count(); counts(); if (keep) scrollTo(0, y); stash();
+  document.body.classList.toggle('wide', view === 'plans' || view === 'plots'); ({ plots: drawPlots, plans: drawPlans, scenes: drawScenes, habits: drawHabits, voices: drawVoices, changes: drawChanges })[view](); $$('textarea', main).forEach(grow); if (open) count(); counts(); if (keep) scrollTo(0, y); stash();
 }
-function route() { const h = location.hash.slice(1), s = bySlug(h); open = null; if (s) { view = 'scenes'; cur = s.id; } else view = ['scenes', 'habits', 'voices', 'changes'].includes(h) ? h : 'plans'; shown = 60; draw(); scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1), s = bySlug(h); open = null; if (s) { view = 'scenes'; cur = s.id; } else view = ['plans', 'scenes', 'habits', 'voices', 'changes'].includes(h) ? h : 'plots'; shown = 60; draw(); scrollTo(0, 0); }
 const goScene = id => { if (location.hash === '#' + slug(id)) route(); else location.hash = slug(id); };
 
 // ---- 手の動き ----
@@ -229,6 +251,7 @@ document.addEventListener('click', ev => {
     case 'drop': put2(id); redraw(id); break;
     case 'rate': { const k = b.dataset.key, p = { ...memo(k)?.pick }, x = b.dataset.k, v = b.dataset.r; if (p[x] === v) delete p[x]; else p[x] = v; put('memos', k, { pick: p }); for (const o of $$('button', b.parentNode)) o.setAttribute('aria-pressed', p[x] === o.dataset.r); const t = $(`.sw [data-k="${x}"]`, b.closest('.pl')); if (t) t.className = p[x] === 'good' ? 'g' : p[x] === 'bad' ? 'n' : ''; break; }
     case 'line': { const k = 'plan.' + b.closest('.pl').dataset.p, m = { ...memo(k)?.marks }, x = b.dataset.i, v = { '': 'like', like: 'no', no: '' }[m[x] || '']; if (v) m[x] = v; else delete m[x]; put('memos', k, { marks: m }); b.dataset.m = v; v ? b.setAttribute('aria-label', WORD[v] + ': ' + $('span', b).textContent) : b.removeAttribute('aria-label'); break; }
+    case 'jump': document.getElementById(b.dataset.to)?.scrollIntoView({ block: 'start' }); break;
     case 'see': { const p = b.closest('.pl'); seen[p.dataset.p] = b.dataset.k; for (const o of $$('.sw button', p)) o.setAttribute('aria-pressed', o === b); for (const c of $$('.col', p)) c.classList.toggle('on', c.dataset.k === b.dataset.k); if (p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: 'start' }); break; }
     case 'prev': if (i > 0) goScene(D.scenes[i - 1].id); break;
     case 'next': if (i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); break;
@@ -263,7 +286,7 @@ const got = {}, same = (a, b) => JSON.stringify({ ...a, at: 0 }) === JSON.string
 async function start(d = {}) {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { } dirty = d.dirty || s?.dirty || {}; cur = d.cur || s?.cur || null; Object.assign(seen, d.seen); Object.assign(find, s?.find, d.find);
   try { D = await (await fetch('script.json')).json(); } catch { main.innerHTML = '<p class="note">台本を読みこめませんでした。頁を開きなおしてください。</p>'; stateEl.textContent = ''; return; }
-  try { PL = await (await fetch('plans.json')).json(); } catch { }
+  try { [PL, PT] = await Promise.all(['plans.json', 'plots.json'].map(f => fetch(f).then(r => r.json()))); } catch { }
   L = new Map(D.lines.map(l => [l.id, l])); if (!sc(cur)) cur = 'ch1.wake'; if (!HABIT[find.habit]) find.habit = 'comma';
   list.innerHTML = D.groups.map(g => `<h3>${esc(g.title)}</h3>` + D.scenes.filter(x => x.group === g.id).map(x => `<a href="#${esc(slug(x.id))}" data-s="${esc(x.id)}">${esc(x.title)}<span></span></a>`).join('')).join('');
   status(); route(); if (d.open && L.has(d.open)) { openLine(d.open, 0); scrollTo(0, d.y || 0); }
