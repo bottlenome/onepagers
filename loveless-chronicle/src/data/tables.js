@@ -91,7 +91,7 @@ export const SMITH = [
 export const RARE = { chance: .08, weapon: [['power_strike', 3], ['twin_strike', 2], ['fireball', 2], ['thunder', 1]], armor: [['iron_wall', 3], ['divine_shield', 1], ['magic_barrier', 2]] };
 // 第一試合から順に、続けて一度も負けずに勝ちぬく。無職でやりとげると、勇者への道がひらく。無職の挑戦には、相手が本気で来る。up と hp は、力と体力の倍率(第一試合の値から、第十五試合の値へ、少しずつ上がる)。bare と bhp は、無職が挑んだときの値
 // 十五人は、職ごとに一人ずつ。x は転職場にない職。k は階層の基準に対する倍率 [体力, 攻撃, 防御, 魔攻, 魔防, 速さ]。姿と戦い方は arena.js
-export const ARENA = { fee: 100, up0: 1.2, up1: 1.9, hp0: 1, hp1: 1.15, bare0: 2.6, bare1: 2.8, bhp0: 1.8, bhp1: 2.5, prize: { 5: 'hp_ring', 10: 'dragon_amulet', 15: 'legendary_sword' }, foes: [
+export const ARENA = { fee: 100, up0: 1.2, up1: 1.9, hp0: 1, hp1: 1.15, bare0: 3, bare1: 3.25, bhp0: 1.8, bhp1: 2.7, prize: { 5: 'hp_ring', 10: 'dragon_amulet', 15: 'legendary_sword' }, foes: [
   { job: '戦士', name: 'ブラム', lv: 15, icon: 'sword', k: [1, .9, 1, .6, .8, 1], hint: 'まっすぐな剣。よけて、斬りかえす。', say: 'よろしく頼む! 正面から行く!' },
   { job: '盗賊', name: 'ニケ', lv: 16, icon: 'dagger', k: [.75, 1, .75, .6, .85, 1.5], hint: '速くて、しつこい。体は、もろい。', say: '財布、いま、どっちのポケット?' },
   { job: '魔法使い', name: 'ポルカ', lv: 17, icon: 'staff', k: [.7, .6, .65, 1.1, 1.2, .9], hint: '離れて撃ってくる。近づけば、もろい。', say: '近くは、いや。そこで、止まって。' },

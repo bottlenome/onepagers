@@ -39,7 +39,9 @@ const ROUTES = [
     ['5周 騎士だけ', 'warrior/knight:26 warrior/knight:28 warrior/knight:28 warrior/knight:30 warrior/knight:30', ''], ['5周 魔導士だけ', 'mage/archmage:26 mage/archmage:28 mage/archmage:28 mage/archmage:30 mage/archmage:30', '@staff', 0],
     ['5周 渡り歩いて騎士', 'warrior:17 mage/archmage:26 thief/ninja:28 priest/paladin:30 warrior/knight:30', ''], ['5周 渡り歩いて聖騎士', 'warrior:17 mage/archmage:26 thief/ninja:28 warrior/knight:30 priest/paladin:30', ''], ['5周 渡り歩いて魔導士', 'warrior:17 mage/archmage:26 priest/paladin:28 warrior/knight:30 mage/archmage:30', '@holy'], ['5周 渡り歩いて賢者', 'warrior:17 mage/archmage:26 priest/paladin:28 warrior/knight:30 priest/sage:30', '@holy'],
     ['10周 渡り歩いて騎士', MANY + 'thief/ninja:30!31 mage/archmage:30!31 priest/paladin:30!31 warrior/knight:30!31', ''], ['10周 渡り歩いて魔導士', MANY + 'thief/ninja:30!31 priest/paladin:30!31 warrior/knight:30!31 mage/archmage:30!31', '@holy'], ['10周 騎士だけ', 'warrior/knight:26' + ' warrior/knight:30!27'.repeat(5) + ' warrior/knight:30!31'.repeat(4), ''], ['10周 魔導士だけ', 'mage/archmage:26' + ' mage/archmage:30!27'.repeat(5) + ' mage/archmage:30!31'.repeat(4), '@staff', 0],
-  ].map(([n, route, kit, want = /渡り/.test(n) ? .5 : undefined]) => ['arena', '無職 ' + n, `${route} jobless${kit}:30${n.startsWith('10') ? '!31' : n === '1周' ? '!26' : ''}`, want]),
+    // 修行の特性をつけて挑む
+    ...[['底力', 'grit'], ['いばら', 'thorn'], ['見きわめ', 'eye'], ['吸命', 'leech'], ['弱化', 'weaken']].map(([n, t]) => ['5周 騎士で' + n, 'warrior:17 mage/archmage:26 thief/ninja:28 priest/paladin:30 warrior/knight:30', '', , '~' + t]), ['5周 忍者で弱化と身軽', 'warrior:17 mage/archmage:26 priest/paladin:28 thief/ninja:30 thief/ninja:30', '@dagger', , '~weaken~phantom_armor'],
+  ].map(([n, route, kit, want = /渡り/.test(n) ? .5 : undefined, tail = '']) => ['arena', '無職 ' + n, `${route} jobless${kit}:30${n.startsWith('10') ? '!31' : n === '1周' ? '!26' : ''}${tail}`, want]),
 ];
 if (on('routes')) { let q = 0; const only = opt('name'); for (const r of ROUTES) if ((!ONLY.length || ONLY.includes(r[0])) && (!only || r[1].includes(only)) && q++ % pn === pi - 1) TODO.push(r); }
 const C_ = (o, k) => { o.cnt[k] = (o.cnt[k] || 0) + 1; };
