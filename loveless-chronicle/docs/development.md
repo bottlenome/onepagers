@@ -50,6 +50,8 @@ src/
 |---|---|
 | `node test/names.mjs` | 表どうしの名前のつながり、素材の有無、遠目の形の付け忘れ、向きのない面(黒い点になる)、輪郭線を描く点と描かない点のまざった面(黒いとげになる)、人の部品の有無、町の人の呼び名と姿(「〜の男」が女の人の体になっていないか) |
 | `node test/rules.mjs` | 成長(武具と技ののび)・転職・無職と勇者・強化・合成・売買・記録の決まり |
+| `node test/traits.mjs` | 特性と修行、弱化と見かわし、めったに出ない武具の落ちる割合 |
+| `node test/guests.mjs` | 栞(ほかの人の主人公)の読み書き。こわれた栞・書きかえた栞を断るか、ぐちゃぐちゃな栞で落ちないか、見本の八人が育つか |
 | `node test/words.mjs` | 結末より前に出してはいけない字 |
 | `node test/hits.mjs` | 魔物とボスの全部の技が、本当に当たるか・よけられるか |
 | `node test/species.mjs` | 魔物の体・部品・動きがそろい、組みたてて動かしても壊れないか |
@@ -60,9 +62,10 @@ src/
 | `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、`src/` の文に戻るところまで。保存できない時・スマートフォンの幅も |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
-| `node test/side.mjs [pick places quests town duels jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
-| `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える |
+| `node test/side.mjs [pick places quests town duels guest jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・お城の闘技場・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
+| `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える。道順の終わりに `~weaken~wind_feather` と書くと、特性と武具をつけられる |
 | `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具と技ののび・傷の式を変えたら必ず。`--id=arena` は無職の闘技場(`--m=4 --to=9` で第四試合から第九試合まで、`--src` で何に倒されたか、`--set=a15:atk:1.1` で第十五試合の相手の攻撃の倍率)。`--set=boss_dragon:hp:9800` で、表を書きかえずに値を試せる |
+| `node test/duel.mjs [--n=2] [--part=1/4]` | お城の闘技場の手ごわさ(合否は出さない)。見本の八人を総当たりさせる。`src/game/champ.js` の `CHAMP` や、`rules.js` の `DUEL` を変えたら |
 | `node test/balance.mjs loop` | 転職した直後から、目当てのレベルまで戻る時間 |
 
 ### 本物の画面で通す(`test/play.mjs`)
