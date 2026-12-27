@@ -35,7 +35,8 @@ window.__bot = (() => {
     const back = [h.pos.x, h.pos.z, h.yaw, h.pos.y]; face(n); await until(() => D.focus?.npc === n, 40); if (D.focus?.npc === n) { await press('KeyE', 3); await until(() => ui.talk.cur, 60); await real(700); await tick(6); if (!ui.talk.cur) odd(id, '話しかけても、せりふが出ない ' + n.key); boxed(id); }
     for (let i = 0; i < 80 && (D.S.on || D.busy || ui.wants()); i++) { boxed(id); await press('Enter', 3); await tick(6); } h.place(...back);
   };
-  let pathed = ''; const fight = async id => { const h = g.hero, lv = D.step.lv || 30; if (id !== 'c0' && (h.p.lv < lv || pathed !== id)) { pathed = id; level(lv); } g.cheat = { dmg: id === 'c0' ? 3 : 5, def: .15 }; const k = ['KeyJ', 'KeyJ', 'KeyJ', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyH', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'][Math.random() * 14 | 0]; if (!h.auto_ && !g.noAuto && Math.random() < .1) await press('KeyT'); await press(k, 3); await tick(9); };
+  let pathed = '', lost = 0, at = ''; const fight = async id => { const h = g.hero, lv = D.step.lv || 30, dn = D.st.stats.down; if (at !== id) { at = id; lost = dn; }   // 負けるたびに、手ごころを強める
+    if (id !== 'c0' && (h.p.lv < lv || pathed !== id)) { pathed = id; level(lv); } g.cheat = { dmg: (id === 'c0' ? 3 : 5) * (1 + (dn - lost) * .5), def: .15 / (1 + (dn - lost) * .5) }; const k = ['KeyJ', 'KeyJ', 'KeyJ', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyH', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'][Math.random() * 14 | 0]; if (!h.auto_ && !g.noAuto && Math.random() < .1) await press('KeyT'); await press(k, 3); await tick(9); };
   // たおせ、の段: 目印へ行き、そこに本当に出てきた相手とだけ戦う(こちらで魔物を出してしまうと、出ない不具合に気づけない)
   const hunt = async (s, id) => {
     const h = g.hero, L = () => g.foes.filter(f => !f.dead && !f.gone); if (Math.hypot(h.pos.x - s.at[0], h.pos.z - s.at[1]) > 40) h.place(s.at[0] - 12, s.at[1] - 6, 1); await until(() => { const T = D.target(); return L().some(f => Math.hypot(f.pos.x - T.x, f.pos.z - T.z) < 1.5); }, 160);
