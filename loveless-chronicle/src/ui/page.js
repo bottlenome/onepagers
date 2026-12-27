@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { U } from '../gfx/env.js';
 import { h, add, ic, kbd, btn, setText, num, refill } from './dom.js';
 import { icon, itemIcon } from './icons.js';
-import { EQUIPS, ITEMS, STATS, STAT_NAME, SUB_NAME, RES, RES_OF, STRATS } from '../data/tables.js';
+import { EQUIPS, ITEMS, STATS, STAT_NAME, STEP, SUB_NAME, RES, RES_OF, STRATS } from '../data/tables.js';
 import { SKILLS, SKILL_OF } from '../data/skills.js';
+import { TRAITS } from '../data/traits.js';
 import * as R from '../game/rules.js';
 export const hints = (ui, L) => h('div.hints', L.filter(Boolean).map(([k, t]) => h('span', [].concat(k).map(q => kbd(ui, q)), t)));
 export class Page {
@@ -28,16 +29,22 @@ export const allStats = p => ({ ...R.stats(p) });
 export function withEquip(p, e, slot) { const q = { ...p, eq: { ...p.eq, [slot || EQUIPS[e.id].slot]: e } }; return R.stats(q); }
 export function diffRows(a, b, o = {}) { return h('div.diff', STATS.filter(k => o.all || a[k] !== b[k] || a[k]).map(k => { const d = b[k] - a[k]; return h('div' + (d > 0 ? '.up' : d < 0 ? '.dn' : ''), h('span', STAT_NAME[k]), h('i', num(a[k])), d ? [h('em', '→'), h('b', num(b[k])), h('u', (d > 0 ? '+' : '−') + num(Math.abs(d)))] : h('b.eqv', '')); })); }
 export const equipTags = e => { const b = EQUIPS[e.id], rt = b.res ? RES_OF[b.sub] : null; return h('div.tags', h('span', SUB_NAME[b.sub]), b.dur ? h('span' + (e.max && e.dur <= 5 ? '.warn' : ''), `耐久 ${e.dur ?? b.dur}/${e.max ?? b.dur}`) : null, rt ? h('span.res', { style: { '--c': (RES[rt].strat && STRATS.find(s => s.id === RES[rt].strat).color) || '#9a6d1f' } }, `共鳴 ${RES[rt].name} ${Math.round((b.res + (e.enh || 0) * .02) * 100)}%`) : null); };
-// 武具が、育つときに変えるもの。数字ではなく、ことばで
-export const growLine = id => { const L = R.growOf(id), up = L.filter(x => x[1] > 0), dn = L.filter(x => x[1] < 0); return L.length ? h('p.grow', ic('pen'), h('span', '身につけて育つと、', up.map(([k, n], i) => [i ? '、' : '', h('b', STAT_NAME[k]), n > 1 ? 'がよくのびる' : 'がのびる']), dn.map(([k]) => [up.length ? '。' : '', h('b.dn', STAT_NAME[k]), 'はのびにくい']))) : null; };
+// 成長率の書き方。1レベルで一段のびる見こみ
+export const rate = (k, v, sign) => { const n = Math.round(v / STEP[k] * 100); return (sign ? n < 0 ? '−' : '+' : '') + Math.abs(n) + '%'; };
+// 武具が、育つときに変えるもの
+export const growLine = id => { const L = Object.entries(EQUIPS[id].g).sort((a, b) => b[1] - a[1]); return L.length ? h('p.grow', ic('pen'), h('span', '身につけて育つと、', L.map(([k, v], i) => [i ? '、' : '', h(v < 0 ? 'b.dn' : 'b', STAT_NAME[k] + rate(k, v, 1))]))) : null; };
 // 枠に入れた技が、育つときに傾けるもの
-export const leanLine = id => { const l = R.leanOf(id); return l ? h('p.grow', ic('pen'), h('span', '枠に入れて育つと、', h('b', STAT_NAME[l[0]]), l[1] > 1 ? 'がのびる' : 'が少しのびる')) : null; };
-// 職・武具・技で決まる、のびの札。◎○△。▲▼は、武具と技の助けと邪魔
-export const growMarks = (p, job) => { const G = R.growth(p, job); return h('div.gms', STATS.filter(k => k !== 'mp').map(k => h('div.gm.g' + G[k].n + (G[k].gear > 0 ? '.ge' : G[k].gear < 0 ? '.gd' : ''), h('span', STAT_NAME[k]), h('b', '－△○◎'[G[k].n]), h('i', G[k].gear > 0 ? '▲' : G[k].gear < 0 ? '▼' : '')))); };
-export const growNote = () => h('p.gnote', '▲ 武具と技が助けている　▼ 邪魔している');
+export const leanLine = id => { const l = R.leanOf(id); return l ? h('p.grow', ic('pen'), h('span', '枠に入れて育つと、', h('b', STAT_NAME[l[0]] + rate(l[0], l[2], 1)))) : null; };
+// 職・武具・技で決まる成長率の札。▲▼は、武具と技の助けと邪魔。200%をこえると、三段のびることがある
+export const growMarks = (p, job) => { const G = R.growth(p, job); return h('div.gms', STATS.filter(k => k !== 'mp').map(k => h('div.gm.g' + G[k].n + (G[k].gear > 0 ? '.ge' : G[k].gear < 0 ? '.gd' : '') + (G[k].p > 2 ? '.lim' : ''), h('span', STAT_NAME[k]), h('b', Math.round(G[k].p * 100), h('small', '%')), h('i', G[k].p > 2 ? '限界突破' : G[k].gear > 0 ? '▲' : G[k].gear < 0 ? '▼' : '')))); };
+export const growNote = () => h('p.gnote', `レベルが上がるとき、一段のびる見こみ。一段は、HPが${STEP.hp}、ほかは${STEP.atk}。100%をこえた分は、二段めの見こみになる。`, h('br'), '▲ 武具と技が助けている　▼ 邪魔している');
+// この周の出来
+const LUCK = [[6, '大当たり'], [2, '当たり'], [-2, 'ふつう'], [-6, 'いまひとつ'], [-1e9, 'はずれ']]; export const luckName = n => LUCK.find(x => n >= x[0])[1];
+export const luckLine = p => { const L = R.fortune(p); return p.lv < 5 ? null : h('p.luck', '今回の育ち ', h('b', luckName(R.luckOf(p))), L.length ? h('small', '見こみとの差 ', L.map(([k, v], i) => [i ? '、' : '', STAT_NAME[k] + (v > 0 ? '+' : '−') + Math.abs(v)])) : null); };
 export const skillLine = id => { const s = SKILLS[id]; return h('div.skl', h('span.skl-i', ic(id)), h('div', h('b', s.name), h('small', s.desc))); };
+export const traitLine = (id, from) => h('div.skl.trait', h('span.skl-i', ic('t_' + id)), h('div', h('b', TRAITS[id].name), h('em', from || '特性'), h('small', TRAITS[id].desc)));
 export function equipCard(ui, p, e, o = {}) {
-  const b = EQUIPS[e.id], cur = p.eq[b.slot], same = cur === e, sk = [SKILL_OF[b.sub], e.skill].filter(Boolean); return h('div.card_', h('div.card-h', h('span.card-i', ic(b.sub)), h('div', h('b', R.nameOf(e)), equipTags({ ...R.newEquip(e.id), ...e }))), same ? h('p.mut', 'いま身につけている') : h('div', h('p.mut', cur ? `いま: ${R.nameOf(cur)}` : 'いま: なにも持っていない'), diffRows(R.stats(p), withEquip(p, e))), growLine(e.id), o.noskill ? null : sk.map(skillLine));
+  const b = EQUIPS[e.id], cur = p.eq[b.slot], same = cur === e, sk = [SKILL_OF[b.sub], e.skill].filter(Boolean); return h('div.card_', h('div.card-h', h('span.card-i', ic(b.sub)), h('div', h('b', R.nameOf(e)), equipTags({ ...R.newEquip(e.id), ...e }))), same ? h('p.mut', 'いま身につけている') : h('div', h('p.mut', cur ? `いま: ${R.nameOf(cur)}` : 'いま: なにも持っていない'), diffRows(R.stats(p), withEquip(p, e))), b.t ? traitLine(b.t) : null, growLine(e.id), o.noskill ? null : sk.map(skillLine));
 }
 export function itemCard(ui, id, o = {}) { const b = ITEMS[id]; return h('div.card_', h('div.card-h', h('span.card-i', { html: itemIcon(id, EQUIPS) }), h('div', h('b', b.name), h('div.tags', h('span', b.type === 'use' ? '使う品' : '素材')))), h('p', b.desc), o.n !== undefined ? h('p.mut', `持っている数 ${o.n}`) : null); }
 export const iconOf = id => h('span.r-i', { html: itemIcon(id, EQUIPS) });

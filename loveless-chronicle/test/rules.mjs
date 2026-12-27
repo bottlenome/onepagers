@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../src/game/rules.js';
 import * as ST from '../src/game/state.js';
-import { ARENA, JOBS, EQUIPS, ITEMS, SHOPS, SYNTH, SMITH, MONSTERS, BOSSES, STATS, INIT, RES_DROP } from '../src/data/tables.js';
+import { ARENA, JOBS, EQUIPS, ITEMS, SHOPS, SYNTH, SMITH, MONSTERS, BOSSES, STATS, INIT, RES_DROP, STEP, DUE } from '../src/data/tables.js';
 import { SKILLS, SKILL_OF, COMBO, ULT, BOW_ACT, LEAN } from '../src/data/skills.js';
 let n = 0; const t = (name, f) => { f(); n++; };
 t('表の参照がすべて存在する', () => {
@@ -14,7 +14,7 @@ t('表の参照がすべて存在する', () => {
 });
 t('新しい主人公', () => { const p = R.newHero('テスト', 'warrior'), s = R.stats(p); assert.equal(s.hp, 35); assert.equal(s.atk, 7); assert.equal(p.hp, 35); assert.deepEqual(R.skillbar(p), ['slash', 'evasion', null, null]); });
 t('経験値は原作どおり', () => { assert.equal(R.expGain(1, 1), 16); assert.equal(R.expGain(10, 20), 55); assert.equal(R.expGain(10, 8), 15); assert.equal(R.expGain(10, 4), 0); assert.equal(R.needExp(7), 70); });
-t('成長と上限', () => { const p = R.newHero('a', 'warrior'); R.addExp(p, 99999, () => 0); assert.equal(p.lv, 30); assert.equal(p.grow.atk, 29 * 3); assert.equal(p.exp, 0); });
+t('成長と上限', () => { const p = R.newHero('a', 'warrior'); R.addExp(p, 99999, () => 0); assert.equal(p.lv, 30); assert.equal(p.grow.atk, 29 * STEP.atk, 'ぜんぶ当たると、毎回一段'); assert.equal(p.exp, 0); });
 t('転職: 下級は半分残り、思い出で55%', () => {
   const mk = () => { const p = R.newHero('a', 'warrior'); R.addExp(p, 99999, () => 0); return p; }; let p = mk(); const g = R.naked(p).atk - INIT.atk; assert(!R.canChange(p, 'warrior')); assert(R.changeJob(p, 'mage')); assert.equal(p.lv, 1); assert.equal(p.base.atk, Math.floor(g * .5)); assert.equal(p.loops, 1); p = mk(); R.changeJob(p, 'mage', true); assert.equal(p.base.atk, Math.floor(g * .55));
   p = R.newHero('a', 'thief'); assert(!R.canChange(p, 'ninja')); p.lv = 15; assert(R.canChange(p, 'ninja')); R.changeJob(p, 'ninja'); assert.equal(p.lv, 15); assert(!R.canChange(p, 'knight'), '上級職から上級職へは直接移れない'); assert(R.canChange(p, 'mage'));
@@ -24,6 +24,15 @@ t('のびは、職・武器・防具・飾り・技で決まる。武具は何�
   for (const e of Object.values(EQUIPS)) if (Object.values(e.g).some(v => v > 0) && e.sub !== 'dragon') assert(Object.values(e.g).some(v => v < 0) || e.id === 'phantom_armor' || e.id === 'cursed_armor', '下がるのびがない ' + e.id);
   const k = R.newHero('a', 'warrior'); k.lv = 15; R.changeJob(k, 'knight'); k.lv = 30; k.skillbar = ['devastating_blow', 'power_strike', 'slash', null]; const a = R.rates(k); k.skillbar = ['iron_wall', 'shield_bash', 'evasion', 'slash']; const b = R.rates(k); assert(a.atk > b.atk && a.def < b.def, '枠の技で、のびが変わる');
   const q = R.newHero('a', 'mage'); q.eq.weapon = R.newEquip('demon_staff'); q.eq.accessory = R.newEquip('magic_amulet'); for (let i = 0; i < 20; i++) R.levelUp(q); assert(q.grow.atk >= 0, 'のびは負にならない');
+});
+t('のびは確率: 平均は表のとおり、外れつづけても借りの分までで当たる、200%をこえると三段', () => {
+  const kn = () => { const p = R.newHero('a', 'warrior'); p.lv = 15; R.changeJob(p, 'knight'); p.lv = 1; p.loops = 1; p.eq.weapon = R.newEquip('steel_sword'); p.grow = Object.fromEntries(STATS.map(k => [k, 0])); return p; }, N = 400, S = {}; let q; for (let i = 0; i < N; i++) { const p = kn(); q = R.odds(p); while (p.lv < 30) R.levelUp(p); for (const k of STATS) S[k] = (S[k] || 0) + p.grow[k] / N; } for (const k of STATS) { const m = q[k] * STEP[k] * 29; assert(S[k] > m * .93 - 2 && S[k] < m * 1.09 + 2, `${k} ${S[k].toFixed(0)} / ${m.toFixed(0)}`); }
+  const u = R.newHero('a', 'warrior'); while (u.lv < 30) R.levelUp(u, () => .9999); const w = R.odds(u); for (const k of STATS) assert(u.grow[k] >= (w[k] * 29 - DUE[0] - 1) * STEP[k], '運が悪くても、置いていかれない ' + k); assert(R.luckOf(u) < 0 && R.fortune(u).every(x => x[1] < 0));
+  const p = kn(); assert(R.odds(p).hp > 1 && R.odds(p).hp < 2, '騎士の体力は、かならず一段、ときどき二段'); assert.equal(R.levelUp(p, () => .9999).gain.hp, STEP.hp); const r = R.levelUp(p, () => 0); assert.equal(r.gain.hp, STEP.hp * 2); assert(!r.burst.hp); JOBS.knight.rate.hp += 1.2; const z = R.levelUp(p, () => 0); JOBS.knight.rate.hp -= 1.2; assert.equal(z.gain.hp, STEP.hp * 3); assert(z.burst.hp && z.lucky.hp, '限界突破');
+});
+t('勇者も技を受け継ぐ。無職で受け継いだ技を、そのまま持っていける', () => {
+  const p = R.newHero('a', 'warrior'); p.lv = 15; R.changeJob(p, 'knight'); p.lv = 25; R.changeJob(p, 'jobless', false, ['shield_bash', 'iron_wall']); p.brave = true; R.changeJob(p, 'hero'); assert.deepEqual(p.heir, ['shield_bash', 'iron_wall']); assert(R.skills(p).includes('iron_wall')); p.lv = 25; assert.deepEqual(R.heirPool(p), ['shield_bash', 'iron_wall', 'dawn_slash', 'rally', 'four_hands', 'last_line']);
+  R.changeJob(p, 'jobless', false, ['iron_wall', 'last_line']); assert.deepEqual(p.heir, ['iron_wall', 'last_line'], '勇者の技と、受け継いだ技から選べる'); R.changeJob(p, 'thief'); assert.deepEqual(p.heir, []); p.lv = 15; R.changeJob(p, 'ninja'); p.lv = 25; R.changeJob(p, 'hero'); assert.deepEqual(p.heir, ['twin_strike', 'fatal_blow'], '上級職から、じかに勇者へも'); assert(R.growth(p, 'jobless').atk.p > 0);
 });
 t('無職: 前の職の技を受け継ぎ、次の職には残らない', () => {
   const p = R.newHero('a', 'warrior'); p.lv = 15; R.changeJob(p, 'knight'); p.lv = 25; assert(R.canChange(p, 'jobless')); R.changeJob(p, 'jobless'); assert.equal(p.lv, 1); assert.deepEqual(p.heir, ['iron_wall', 'devastating_blow'], '選ばなければ、あとの二つ'); assert(R.skills(p).includes('iron_wall') && !R.skills(p).includes('shield_bash'), '受け継ぐのは、一部だけ');

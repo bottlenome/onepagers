@@ -1,7 +1,8 @@
 // 主人公: 操作、つなぎ技、見切り、作戦、共鳴、必殺、オート
 import * as THREE from 'three';
 import { Actor } from './actor.js';
-import { strike, useSkill, shoot, area, inLine } from './combat.js';
+import { strike, useSkill, shoot, area, inLine, slipOf } from './combat.js';
+import { TK } from '../data/traits.js';
 import * as R from './rules.js';
 import { EQUIPS, ITEMS, JOBS, RES, STRATS } from '../data/tables.js';
 import { SKILLS, COMBO, ULT } from '../data/skills.js';
@@ -13,18 +14,18 @@ export const RUN = 5.6, SPRINT = 8.6;
 export class Hero extends Actor {
   get farKey() { return 'p_' + (this.body.wkind === 'fist' ? 'fist' : this.wsub); }
   constructor(g, body, p) {
-    super(g, body, { team: 'hero', name: p.name, radius: .34, weight: .35, brkMax: 0 }); this.p = p; this.isHero = true; this.stance = 1; this.ult = p.ult || 0; this.res = 0; this.resOn = 0; this.pain = 0; this.cds = {}; this.buf = null; this.bufT = 0; this.comboT = 0; this.idleT = 9; this.lock = null; this.critUp = 0; this.trail = g.fxs.trail(); this.dodgeN = 0; this.dodgeT = 0; this.free = 0; this.hp = p.hp; this.mp = p.mp; this.refresh(); this.turn = 13; this.mpT = 0; this.trailColor();
+    super(g, body, { team: 'hero', name: p.name, radius: .34, weight: .35, brkMax: 0 }); this.p = p; this.isHero = true; this.stance = 1; this.ult = p.ult || 0; this.res = 0; this.resOn = 0; this.pain = 0; this.cds = {}; this.buf = null; this.bufT = 0; this.comboT = 0; this.idleT = 9; this.lock = null; this.trail = g.fxs.trail(); this.dodgeN = 0; this.dodgeT = 0; this.free = 0; this.hp = p.hp; this.mp = p.mp; this.refresh(); this.turn = 13; this.mpT = 0; this.trailColor();
   }
-  refresh() { const s = R.stats(this.p); this.st = s; this.lv = this.p.lv; this.maxHp = s.hp; this.maxMp = s.mp; this.hp = Math.max(1, Math.min(this.hp, s.hp)); this.mp = Math.min(this.mp, s.mp); this.bar = R.skillbar(this.p); this.resInfo = R.resonance(this.p); const w = this.p.eq.weapon; this.wsub = w ? EQUIPS[w.id].sub : 'fist'; this.p.hp = this.hp; this.p.mp = this.mp; }
+  refresh() { const s = R.stats(this.p); this.st = s; this.tr = R.traits(this.p); this.lv = this.p.lv; this.maxHp = s.hp; this.maxMp = s.mp; this.hp = Math.max(1, Math.min(this.hp, s.hp)); this.mp = Math.min(this.mp, s.mp); this.bar = R.skillbar(this.p); this.resInfo = R.resonance(this.p); const w = this.p.eq.weapon; this.wsub = w ? EQUIPS[w.id].sub : 'fist'; this.p.hp = this.hp; this.p.mp = this.mp; }
   trailColor() { const s = STRATS[this.stance].id, on = this.resOn > 0 && this.resInfo?.type; const a = on ? COL.verm : COL.white, b = s === 'fury' ? [1.6, .42, .22] : s === 'calm' ? [.42, .62, 1.6] : [1.35, 1.05, .55]; this.trail?.color(a, b, .85, 0); }
   // ---- 補正 ----
-  get slip() { return Math.min(.25, this.st.spd * .0019); }   // 見かわし: 素早いほど、当たるはずの一撃がそれる
   get strat() { return STRATS[this.stance].id; }
   outMul(h) { let m = 1; const s = this.strat; if (this.p.job === 'hero' && this.hp < this.maxHp * .5) m *= 1.25; if (s === 'fury' && PHYS.has(h.type)) m *= 1.3; if (s === 'calm' && (h.type === 'magical' || h.type === 'hybrid')) m *= 1.3; if (this.has('atkup') && PHYS.has(h.type) && h.src !== 'dot') { m *= 2; if (h.src === 'skill' || h.src === 'ult') this.fx.atkup.t = Math.min(this.fx.atkup.t, .5); else if (!this.fx.atkup.used) { this.fx.atkup.used = 1; this.fx.atkup.t = Math.min(this.fx.atkup.t, .3); } } if (this.has('matkup') && h.type === 'magical') { m *= 2; this.fx.matkup.t = Math.min(this.fx.matkup.t, h.src === 'skill' ? 1.6 : .3); } return m * (this.g.cheat?.dmg || 1); }
   inMul() { let m = 1; const s = this.strat; if (s === 'fury') m *= 1.15; if (s === 'calm') m *= .7; if (this.p.job === 'warrior') m *= .9; if (this.move?.safe2) m *= .5; return m * (this.g.cheat?.def ?? 1); }
   // ---- 見切り ----
   evade(a, h) {
-    const m = this.move; if (this.inv > 0 && !m?.dodge) return true; if (!m?.dodge) { if (h.blank || h.quiet || this.stunT > 0 || Math.random() >= this.slip) return false; this.inv = .3; this.g.num(this, 'かわした', 'guard'); this.g.sfx('dodge', this.pos); return true; } const c = m.c.safe; if (!c || m.t < c[0] - .02 || m.t > c[1]) return false; if (h.blank) return false; if (m.perfect || m.t > .30) return true; m.perfect = 1; this.perfect(a); return true;
+    const m = this.move; if (this.inv > 0 && !m?.dodge) return true; if (!m?.dodge) { if (h.blank || h.quiet || this.stunT > 0 || Math.random() >= slipOf(this, a)) return false; this.inv = .3; this.edge = this.g.time + 3; this.g.num(this, 'かわした', 'guard'); this.g.sfx('dodge', this.pos); return true; }   // 見かわし: 素早いほど、当たるはずの一撃がそれる
+    const c = m.c.safe; if (!c || m.t < c[0] - .02 || m.t > c[1]) return false; if (h.blank) return false; this.edge = this.g.time + 3; if (m.perfect || m.t > .30) return true; m.perfect = 1; this.perfect(a); return true;
   }
   perfect(a) { const g = this.g; g.slowmo(.28, .85); g.num(this, '見切り', 'perfect'); g.sfx('perfect', this.pos); this.inv = Math.max(this.inv, .8); this.gain(.25, .14); this.mp = Math.min(this.maxMp, this.mp + this.maxMp * .12); g.fxs.wave(this.pos.x, this.pos.y, this.pos.z, 3.2, { col: COL.white, life: .5 }); g.stat('perfect'); if (a && !a.dead && a.team === 'foe') { a.brk += a.brkMax * .12; this.riposte = { t: 1.4, a }; } }
   sidestep() { }
@@ -36,7 +37,7 @@ export class Hero extends Actor {
   }
   hurt(a, n, h) {
     const g = this.g; g.hurtFx(sat(n / this.maxHp * 2.4)); this.gain(0, .03); this.hurtT = 0; if (this.resInfo?.type === 'counter' && this.strat === 'calm') { this.gain(.22, 0); this.pain += n; } if (this.hp <= 0) return; const big = h.heavy || n > this.maxHp * .16; if (h.quiet && !h.heavy) return;
-    if (this.move && !this.move.dodge && (this.move.skill || this.move.ult) && !h.blank) { if (n < this.maxHp * .3) return; } if (this.has('ironwall')) return; if (this.stag > 0) return; this.stop(); this.stag = big ? .55 : .3; this.stunT = big ? .5 : .24; this.body.act(big ? 'stagger' : Math.random() < .5 ? 'hurt' : 'hurt2', { fade: .05 }); if (!big) return; this.inv = Math.max(this.inv, .8); if (a) this.yaw = this.to(a); g.sfx('hurt', this.pos);   // 重い一撃のあとは、起きなおるまで次が当たらない
+    if (this.move && !this.move.dodge && (this.move.skill || this.move.ult) && !h.blank) { if (n < this.maxHp * .3) return; } if (this.has('ironwall') || this.tr.stand) return; if (this.stag > 0) return; this.stop(); this.stag = big ? .55 : .3; this.stunT = big ? .5 : .24; this.body.act(big ? 'stagger' : Math.random() < .5 ? 'hurt' : 'hurt2', { fade: .05 }); if (!big) return; this.inv = Math.max(this.inv, .8); if (a) this.yaw = this.to(a); g.sfx('hurt', this.pos);   // 重い一撃のあとは、起きなおるまで次が当たらない
   }
   fall() { if (this.dead) return; const g = this.g; if (this.scripted) { this.hp = 1; return; } this.stop(); this.hp = 0; this.dead = true; this.down = true; this.body.act('down', { fade: .06 }); this.body.face = 'closed'; this.buf = null; this.wantX = this.wantZ = 0; g.heroDown(); }
   revive(k = .4) { this.dead = false; this.down = false; this.hp = Math.max(1, Math.floor(this.maxHp * k)); this.stop(); this.body.act('getup'); this.body.face = this.baseFace || 'serious'; this.inv = 2.6; this.stunT = .7; this.g.fxs.heal(this.pos.x, this.pos.y, this.pos.z, { col: COL.lilac }); }
@@ -59,10 +60,10 @@ export class Hero extends Actor {
   contact(e) { this.body.point('tip', V); const c = e.center(W); c.lerp(V, .35); return c.clone(); }
   resWave(H) { if (this.resOn > 0 && this.resInfo?.type === 'fury') shoot(this.g, this, { yaw: this.yaw, pitch: 0, h: { ...H, pow: .75, src: 'res', heavy: 0, kb: 2 }, kind: 'wave', speed: 20, pierce: 1, size: 1.8, r: 1.1, col: 'verm', life: .7, y: this.pos.y + 1 }); }
   plunge() { if (this.move || this.vy > 5) return; const g = this.g; this.vy = -17; this.start({ act: 'over', speed: 1.4, noMv: 1 }); this.landed = () => { this.landed = null; const x = this.pos.x + Math.sin(this.yaw), z = this.pos.z + Math.cos(this.yaw); g.fxs.wave(x, this.pos.y, z, 3.4, { col: COL.gold }); g.fxs.dust(x, this.pos.y, z, 12, 2); g.fxs.quake(.25); g.sfx('hit_heavy', this.pos); area(g, this, 'hero', x, z, this.pos.y, 3.2, { pow: 1.6, type: this.wsub === 'staff' ? 'magical' : 'physical', src: 'atk', heavy: 1, brk: 1.4 }); }; }
-  cost(id) { return this.free > 0 && SKILLS[id].type === 'magical' ? 0 : SKILLS[id].cost; }
+  cost(id) { return this.free > 0 && SKILLS[id].type === 'magical' ? 0 : Math.ceil(SKILLS[id].cost * (this.tr.thrift ? TK.thrift : 1)); }
   ready(id) { return id && !(this.cds[id] > 0) && this.mp >= this.cost(id); }
   skill(id, dir) {
-    const g = this.g, sk = SKILLS[id]; if (!sk) return; if (this.cds[id] > 0) return 'cd'; const c = this.cost(id); if (this.mp < c) { g.hud?.flash('mp'); g.sfx('ui_error'); return 'mp'; } const atk = !['heal', 'buff'].includes(sk.type), t = atk ? (this.target = this.pickTarget(18, dir)) : null; const surge = this.free > 0 && sk.type === 'magical'; const def = useSkill(g, this, id, { target: t, aim: t ? undefined : dir, up: surge ? 1.5 : 1 }); if (!def) return; this.mp -= c; if (surge && --this.free <= 0) this.resOn = 0; this.cds[id] = sk.cd * (this.strat === 'even' ? .9 : 1); if (atk) { this.gain(0, .03); if (!g.inBattle) { this.body.setCombat(true); this.sheathT = 3.5; } } g.stat('skill'); return true;
+    const g = this.g, sk = SKILLS[id]; if (!sk) return; if (this.cds[id] > 0) return 'cd'; const c = this.cost(id); if (this.mp < c) { g.hud?.flash('mp'); g.sfx('ui_error'); return 'mp'; } const atk = !['heal', 'buff'].includes(sk.type), t = atk ? (this.target = this.pickTarget(18, dir)) : null; const surge = this.free > 0 && sk.type === 'magical'; const def = useSkill(g, this, id, { target: t, aim: t ? undefined : dir, up: surge ? 1.5 : 1 }); if (!def) return; this.mp -= c; if (surge && --this.free <= 0) this.resOn = 0; this.cds[id] = sk.cd * (this.strat === 'even' ? .9 : 1) * (this.tr.haste ? TK.haste : 1); if (atk) { this.gain(0, .03); if (!g.inBattle) { this.body.setCombat(true); this.sheathT = 3.5; } } g.stat('skill'); return true;
   }
   ultimate(dir) {
     const g = this.g; if (this.ult < 1 || this.g.noUlt) return; const k = this.body.wkind === 'fist' ? 'fist' : this.wsub, U = ULT[k] || ULT.fist, X = g.fxs, t = this.target = this.pickTarget(20, dir), mg = k === 'staff', type = mg ? 'magical' : 'physical'; const H = (p, e = {}) => ({ pow: p, type, src: 'ult', heavy: 1, brk: 1.6, crit: .25, ...e }); this.ult = 0; this.inv = 2.4; const def = { act: U.act, target: t, aim: t ? undefined : dir, ult: 1, track: 1, reach: k === 'sword' || k === 'dagger' ? 3 : 0, mvMax: 2.2 };
