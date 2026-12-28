@@ -41,7 +41,7 @@ select{font:inherit;font-size:20px;min-height:44px;padding:2px 8px;border:3px so
 .dist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;text-align:center;margin:12px 0}
 .dist button,#gps{background:var(--go);color:var(--goink);padding:0 14px;border-radius:999px}
 .dist button:disabled{opacity:.35}
-#km{font-size:18px;line-height:1.35}
+#km{white-space:pre-line;font-size:18px;line-height:1.35}
 #msg{margin:10px 0;font-weight:500}
 #gps{width:100%;min-height:50px}
 #links{display:grid;gap:10px}
@@ -110,7 +110,7 @@ function dest(){
 }
 function links(){
   // 道のりは直線の約1.3倍、子どもを乗せて時速12kmとして見積もる
-  $('km').textContent=`直線${km}km さき (約${Math.round(km*1.3/12*60/5)*5}分)`;
+  $('km').textContent=`直線 ${km}km\n約${Math.round(km*1.3/12*60/5)*5}分`;
   $('near').disabled=km<=3;$('far').disabled=km>=9;
   $('links').hidden=!here;$('gps').hidden=!!here;if(!here)return;
   const t=dest(),o=[here.lat,here.lng].map(v=>v.toFixed(5)).join(',');
