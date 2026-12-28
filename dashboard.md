@@ -37,6 +37,7 @@ onepagers/
 | [Bonsai Chat](bonsai-chat/index.html) | tool | wip | 三値(1.58bit)/1bit LLM の Bonsai ファミリー7種(0.5B〜8B, DL 0.27〜2.3GB)を自作WebGPUカーネルで低ビットのままブラウザ実行。MLX量子化・Qwen3(QK-norm/YaRN)・チャットUI対応、重みパック〜トークナイザまで全自前 |
 | [Nバック・トレーニング](nback-training/index.html) | game | done | ワーキングメモリを鍛える適応型Nバック訓練。位置/音/デュアル/計算の4モード、鬼トレ風音声コーチ・成長グラフ付き |
 | [WINDVALE](windvale/index.html) | game | done | オープンワールド2Dアクション。スタミナ管理で崖登り・水泳・滑空、武器耐久、料理、祠と塔、昼夜・天候、魔王城のボス戦。PC/スマホ両対応 |
+| [自転車の方角ルーレット](bike-roulette/index.html) | tool | done | 回して出た方角へ、自転車で30分〜1時間くらいの行き先をGPSとGoogleマップで探すルーレット。 |
 
 ## 新規プロジェクト追加手順
 
@@ -48,6 +49,6 @@ onepagers/
 
 ## アクセス解析
 
-- Cloudflare Web Analytics（無料・手動設置）で一覧と11作品を比較。Open Chatbot / Bonsai Chat は対象外。
+- Cloudflare Web Analytics（無料・手動設置）で一覧と11作品を比較。Open Chatbot / Bonsai Chat / 自転車の方角ルーレット は対象外。
 - IUT 詳細レポートは直接閲覧のみ集計し、マップ内の埋め込み表示は除外。
 - [アクセス解析について](privacy.html) / [運用・検証](docs/tasks/web-analytics.md)
