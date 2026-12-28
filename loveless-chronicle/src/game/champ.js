@@ -30,7 +30,7 @@ export function champSpec(q) {
   return { sub, sp: { walk: 1.8, run: 5.2 + Math.min(2.4, q.st.spd * .007), weight: .7, turn: 9, limit: [60, 25, '息が、あがってきた。'], keep: far ? 9 : 2, attacks: moves }, m: { id: 'guest', name: q.name, level: q.lv, boss: true, maxHp: Math.round(q.st.hp * CHAMP.hp + CHAMP.add), atk: q.st.atk, def: q.st.def, matk: q.st.matk, mdef: q.st.mdef, spd: q.st.spd, out: 1, resist: null, drops: {}, exp: 0, gold: 0 } };
 }
 export class Champ extends Boss {
-  constructor(g, q, sp, m, body) { super(g, 'duel', sp, m, body); this.q = q; this.tr = traitsOf(q); this.maxHp = this.hp = m.maxHp; this.hpK = this.maxHp / Math.max(1, q.st.hp); this.maxMp = this.mp = q.st.mp; }
+  constructor(g, q, sp, m, body) { super(g, 'duel', sp, m, body); this.q = q; this.tr = traitsOf(q); this.jobsN = new Set([...q.path, q.job]).size; this.maxHp = this.hp = m.maxHp; this.hpK = this.maxHp / Math.max(1, q.st.hp); this.maxMp = this.mp = q.st.mp; }
   think(dt) { this.mp = Math.min(this.maxMp, this.mp + dt * (1 + this.maxMp * .02)); super.think(dt); }
   attack(k, t = this.target) { const r = super.attack(k, t); if (r && k.mp && !k.paid) this.mp = Math.max(0, this.mp - k.mp); return r; }
   evade(a, h) { if (h.blank || h.quiet || this.stunT > 0 || this.broken > 0 || Math.random() >= slipOf(this, a)) return false; this.inv = .3; this.edge = this.g.time + 3; this.g.num(this, 'かわした', 'guard'); this.g.sfx('dodge', this.pos); return true; }

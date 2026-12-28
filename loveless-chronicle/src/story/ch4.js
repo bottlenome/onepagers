@@ -43,7 +43,7 @@ export const ch5 = {
   },
   async heathAfter(S, T) {
     const g = S.g; S.music('sad', 2); S.party(['oldcastle', 'boss_c', 0, 3]); await S.bring('heath', ['oldcastle', 'boss'], { act: 'kneel', over: { weapon: null } }); S.close('heath', { dist: 2.6, yaw: .4 }); await S.wait(1.4); await S.lines([['heath', '…強くなった。あの日の五人より、ずっと。', 'neutral'], ['heath', 'わたしは、待っていたのではないな。', 'neutral']]); await S.wait(.9); await S.say('heath', '動けなかった、だけだ。', { nocam: 1 }); await S.wait(1); S.walk('lila', S.v('heath', 1.2, 0, -.4), { speed: 1.4 }); await S.wait(2.6); S.act('lila', 'reach'); S.close('lila', { dist: 1.9, yaw: .5 }); await S.lines([['lila', '「また明日」って、うれしかったんだよね。', 'soft'], ['lila', 'だから、その日から、一歩も動きたくなかった。', 'soft'], ['lila', 'でもね。会いに行っても、いいんだよ。待ってるほうから。', 'smile']]); await T.piece(3); S.act('lila', null); S.act('heath', null); await S.wait(1.2); S.two('heath', 'hero', { dist: 5 }); await S.lines([['heath', '…立てる。足が、軽い。', 'neutral'], ['heath', '塔の階段を、ひらこう。鍵は、わたしの足だったらしい。', 'neutral'], ['bartolo', '…先輩。その騎士団、まだ募集してるか。', 'smile'], ['heath', '十の誓約を、暗唱できるなら。', 'neutral'], ['bartolo', '三つまでなら。', 'shy'], ['heath', 'ならば、三つの騎士だな。', 'neutral', 'nod']]);
-    await S.lines([['heath', '銀の騎士。わたしはまだ、この城を離れられぬ。誓約が、残っている。', 'neutral'], ['heath', '手合わせを、また頼む。倒されるたび、ひとつずつ、軽くなる。', 'neutral'], ['heath', '…では。また明日。', 'neutral', 'wave']]); S.st.heath = 1; S.st.flags.towerOpen = 1; await T.stay('heath');
+    await S.lines([['heath', '銀の騎士。わたしはまだ、この城を離れられぬ。誓約が、残っている。', 'neutral'], ['heath', 'この部屋に、わたしの影が残る。倒すたび、ひとつずつ、軽くなる。', 'neutral'], ['heath', '…では。また明日。', 'neutral', 'wave']]); S.st.heath = 1; S.st.flags.towerOpen = 1; await T.stay('heath');
   },
   // わたし、たぶん、人じゃない
   async night(S, T) {

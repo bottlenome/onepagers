@@ -16,7 +16,7 @@ export class Hero extends Actor {
   constructor(g, body, p) {
     super(g, body, { team: 'hero', name: p.name, radius: .34, weight: .35, brkMax: 0 }); this.p = p; this.isHero = true; this.stance = 1; this.ult = p.ult || 0; this.res = 0; this.resOn = 0; this.pain = 0; this.cds = {}; this.buf = null; this.bufT = 0; this.comboT = 0; this.idleT = 9; this.lock = null; this.trail = g.fxs.trail(); this.dodgeN = 0; this.dodgeT = 0; this.free = 0; this.hp = p.hp; this.mp = p.mp; this.refresh(); this.turn = 13; this.mpT = 0; this.trailColor();
   }
-  refresh() { const s = R.stats(this.p); this.st = s; this.tr = R.traits(this.p); this.lv = this.p.lv; this.maxHp = s.hp; this.maxMp = s.mp; this.hp = Math.max(1, Math.min(this.hp, s.hp)); this.mp = Math.min(this.mp, s.mp); this.bar = R.skillbar(this.p); this.resInfo = R.resonance(this.p); const w = this.p.eq.weapon; this.wsub = w ? EQUIPS[w.id].sub : 'fist'; this.p.hp = this.hp; this.p.mp = this.mp; }
+  refresh() { const s = R.stats(this.p); this.st = s; this.tr = R.traits(this.p); this.jobsN = new Set([...this.p.done, this.p.job]).size; this.lv = this.p.lv; this.maxHp = s.hp; this.maxMp = s.mp; this.hp = Math.max(1, Math.min(this.hp, s.hp)); this.mp = Math.min(this.mp, s.mp); this.bar = R.skillbar(this.p); this.resInfo = R.resonance(this.p); const w = this.p.eq.weapon; this.wsub = w ? EQUIPS[w.id].sub : 'fist'; this.p.hp = this.hp; this.p.mp = this.mp; }
   trailColor() { const s = STRATS[this.stance].id, on = this.resOn > 0 && this.resInfo?.type; const a = on ? COL.verm : COL.white, b = s === 'fury' ? [1.6, .42, .22] : s === 'calm' ? [.42, .62, 1.6] : [1.35, 1.05, .55]; this.trail?.color(a, b, .85, 0); }
   // ---- 補正 ----
   get strat() { return STRATS[this.stance].id; }

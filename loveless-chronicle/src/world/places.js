@@ -14,6 +14,13 @@ export const SPOTS = {   // 町ではない名のある場所
 export const INNER = {
   mine: { name: '鉱山', gate: 'minegate', music: 'cave', area: 'mine' }, oldcastle: { name: '古城', gate: 'castlegate', music: 'oldcastle', area: 'old_castle' }, deep: { name: '古城・深層', gate: 'castlegate', music: 'deep', area: 'old_castle_hidden' }, tower: { name: '終頁の塔', gate: 'towergate', music: 'tower', area: 'last_dungeon' }, throne: { name: '玉座の間', gate: 'castle', music: 'castle', area: null },
 };
+// 迷宮の奥。手前の石(stone: 場所と向き / near: 石のそばの、着く所)に一度ふれれば、町の石から直接飛べる
+// 物語で倒したあと(from)は、奥のボス(foe)が、その部屋で何度でも湧く。強さは物語のときと同じ。部屋に居たままでいい
+export const LAIRS = {
+  mine: { name: '鉱山の奥', gate: 'minegate', c: SPOTS.minegate.c, stone: [15.5, -13, -158, -1.4], near: [12.8, -13, -157, Math.PI], foe: 'boss_dragon', as: '竜の影', music: 'dragon', from: 'c3_dragon' },
+  oldcastle: { name: '古城の奥', gate: 'castlegate', c: SPOTS.castlegate.c, stone: [4, 0, -79, -1], near: [0, 0, -79, Math.PI], foe: 'boss_heath', as: '古城の主の影', music: 'boss', from: 'c5_heath' },
+  tower: { name: '終頁の塔の頂上', gate: 'towergate', c: SPOTS.towergate.c, stone: [-21, 38, 15.5, .8], near: [-18.6, 38, 17, 2.32], foe: 'boss_majin', as: '魔神の影', music: 'final1', from: 'c6_sion' },
+};
 export const ROADS = {
   R1: [[-470, 330], [-400, 330], [-330, 290], [-240, 320], [-150, 380], [-50, 430], [20, 475]], R2: [[80, 450], [100, 380], [70, 280], [100, 180], [60, 90], [20, 62]], R3: [[-330, 290], [-260, 185], [-165, 112], [-60, 86], [20, 62]], R4: [[130, 480], [220, 440], [300, 400], [365, 340], [440, 318], [485, 305]],
   R5: [[-85, -50], [-145, -140], [-220, -200], [-280, -290], [-350, -345]], R6: [[-440, -440], [-475, -490], [-530, -545], [-600, -620]], R7: [[125, -50], [185, -130], [260, -200], [330, -250], [372, -330], [410, -392]], R8: [[330, -250], [420, -212], [500, -178]], R9: [[465, -480], [510, -530], [570, -580]], R10: [[-486, 316], [-515, 300], [-528, 276], [-545, 262]], R11: [[545, 312], [570, 332], [592, 345]],

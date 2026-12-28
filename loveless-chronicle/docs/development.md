@@ -62,7 +62,7 @@ src/
 | `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、`src/` の文に戻るところまで。保存できない時・スマートフォンの幅も |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
-| `node test/side.mjs [pick places quests town duels again guest jobs brave deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・起こされてまた倒れたあとの挑みなおし・お城の闘技場・転職・無職で勝ちぬいて勇者になるまで・隠し章・結末のあと |
+| `node test/side.mjs [pick places quests town duels again guest jobs brave lair deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・起こされてまた倒れたあとの挑みなおし・お城の闘技場・転職・無職で勝ちぬいて勇者になるまで・奥のボスがその場で湧きつづけるか(`lair --at=mine` で一か所だけ)・隠し章・結末のあと |
 | `node test/balance.mjs [boss arena field] --job=mage --diff=hard --n=4` | 手ごわさの測定(合否は出さない)。`--route='warrior:16 mage:16'` で転職の道順、`--ally=lila` で連れていく仲間を変える。道順の終わりに `~weaken~wind_feather` と書くと、特性と武具をつけられる |
 | `node test/balance.mjs routes [--id=boss_gate,boss_dragon] [--n=4] [--part=1/4]` | **育て方の表**: 道順ごとに戦わせ、勝つはずの道が勝ち、負けるはずの道が負けるか。`src/data/tables.js` のボスの値・武具と技ののび・傷の式を変えたら必ず。`--id=arena` は無職の闘技場(`--m=4 --to=9` で第四試合から第九試合まで、`--src` で何に倒されたか、`--set=a15:atk:1.1` で第十五試合の相手の攻撃の倍率、`--run` で同じ身体のまま負けるまで続けて挑み、全勝の割合を出す)。`--set=boss_dragon:hp:9800` で、表を書きかえずに値を試せる |
 | `node test/duel.mjs [--n=2] [--part=1/4]` | お城の闘技場の手ごわさ(合否は出さない)。見本の八人を総当たりさせる。`src/game/champ.js` の `CHAMP` や、`rules.js` の `DUEL` を変えたら |

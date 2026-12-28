@@ -14,7 +14,7 @@ import { Foe } from './foe.js';
 import * as R from './rules.js';
 import { CAST, heroSpec } from '../data/cast.js';
 import { ITEMS, EQUIPS, RES_DROP, MAX_LV } from '../data/tables.js';
-import { TRAITS, RELIC, RELIC_RATE } from '../data/traits.js';
+import { TRAITS, RELIC, RELIC_RATE, BOSS_RATE } from '../data/traits.js';
 import { SKILLS } from '../data/skills.js';
 import { U } from '../gfx/env.js';
 import { TAU, clamp, sat, lerp, damp, wrapPi, hyp, rand, pick, Bus } from '../core/util.js';
@@ -58,7 +58,7 @@ export class Game extends Bus {
   // ---- 戦い ----
   startBattle(boss) { const b = this.battle; if (b.on) { if (boss) b.boss = boss; return; } this.battle = { on: true, t: 0, end: 0, kills: [], exp: 0, gold: 0, drops: {}, ups: [], boss: boss || this.foes.find(f => f.boss && f.mode !== 'idle') || null, lv0: this.hero.p.lv }; for (const a of this.party) { if (a.key !== 'lila') a.body.setCombat(true); a.sheathT = 0; if (a.body.sheathed) a.body.sheath(false); } this.emit('battle', this.battle); this.stat('battle'); }
   killed(f, by) {
-    const b = this.battle, p = this.hero.p; b.kills?.push(f.kind); p.kills[f.kind] = (p.kills[f.kind] || 0) + 1; this.stat('kill'); this.emit('kill', f); if (f.noReward) return; const e = f.boss ? f.m.exp ?? f.lv * 5 : R.expGain(p.lv, f.lv), g = f.boss ? f.m.gold ?? f.lv * 30 : R.goldOf(f.lv); const G = Math.round(g * (p.job === 'thief' ? 1.2 : 1)); b.exp = (b.exp || 0) + e; b.gold = (b.gold || 0) + G; p.gold += G; const bon = (p.job === 'thief' ? .05 : 0) + (R.resonance(p)?.rate || 0) * .25; const D = f.m.drops || {}; for (const id in D) if (Math.random() < D[id] + bon) this.loot(id, f); if (b.res && !b.resDrop && RES_DROP[f.area || this.area]) { const [id, c] = RES_DROP[f.area || this.area]; if (Math.random() < c + .15) { b.resDrop = 1; this.loot(id, f); } } const rl = RELIC[f.kind]; if (rl && Math.random() < RELIC_RATE * (p.job === 'thief' || p.job === 'ninja' ? 1.5 : 1) * (f.elite ? 3 : 1)) this.relic(rl, f); this.gainExp(e);
+    const b = this.battle, p = this.hero.p; b.kills?.push(f.kind); p.kills[f.kind] = (p.kills[f.kind] || 0) + 1; this.stat('kill'); this.emit('kill', f); if (f.noReward) return; const e = f.boss ? f.m.exp ?? f.lv * 5 : R.expGain(p.lv, f.lv), g = f.boss ? f.m.gold ?? f.lv * 30 : R.goldOf(f.lv); const G = Math.round(g * (p.job === 'thief' ? 1.2 : 1)); b.exp = (b.exp || 0) + e; b.gold = (b.gold || 0) + G; p.gold += G; const bon = (p.job === 'thief' ? .05 : 0) + (R.resonance(p)?.rate || 0) * .25; const D = f.m.drops || {}; for (const id in D) if (Math.random() < D[id] + bon) this.loot(id, f); if (b.res && !b.resDrop && RES_DROP[f.area || this.area]) { const [id, c] = RES_DROP[f.area || this.area]; if (Math.random() < c + .15) { b.resDrop = 1; this.loot(id, f); } } const rl = RELIC[f.kind]; if (rl && Math.random() < (f.boss ? BOSS_RATE : RELIC_RATE) * (p.job === 'thief' || p.job === 'ninja' ? 1.5 : 1) * (f.elite ? 3 : 1)) this.relic(rl, f); this.gainExp(e);
   }
   loot(id, f) { const b = this.battle; b.drops = b.drops || {}; b.drops[id] = (b.drops[id] || 0) + 1; R.give(this.hero.p, id); this.later(.7, () => this.sfx('item_get')); this.toast((EQUIPS[id] || ITEMS[id]).name + 'を手に入れた', { icon: EQUIPS[id] ? 'eq' : 'item', rare: !!EQUIPS[id] || (ITEMS[id]?.price >= 200) }); this.emit('loot', id); }
   // 迷宮の、めったに出ない武具

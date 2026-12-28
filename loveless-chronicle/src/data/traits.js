@@ -24,11 +24,15 @@ export const TRAITS = {
   gamble: { name: 'ばくち', desc: '育つとき、成長率が半分になり、一段が2倍になる。大当たりも、大はずれもふえる。' },
   both: { name: '両手', desc: '攻撃と魔攻の高いほうで、武器の攻撃も魔法も放てる。' },
   duel: { name: '一騎打ち', desc: '相手がひとりのとき、与えるダメージが25%ふえる。' },
+  // 迷宮の奥のボスの武具だけ
+  wrath: { name: '逆鱗', desc: '攻撃を受けるたび、与えるダメージが6%ずつふえる。60%まで。8秒のあいだ受けないと、もとに戻る。' },
+  post: { name: '不動', desc: '立ち止まっているあいだ、受けるダメージが20%減る。' },
+  roam: { name: '渡り歩き', desc: '就いたことのある職ひとつにつき、与えるダメージが2%ふえる。' },
 };
 // 迷宮のめったに出ない武具。[落とす魔物: 品]
-export const RELIC = { mimic: 'miner_belt', dark_knight: 'black_sword', unicorn: 'wind_feather', dark_elf: 'twin_bow', dullahan: 'headless_mail', ghost: 'nameless_ring', vampire: 'dew_dagger', lich: 'star_robe', arch_demon: 'gambler_dice', chaos_knight: 'clock_hand', legend_mage: 'two_staff', ancient_knight: 'century_sword' };
-export const RELIC_RATE = .02;
+export const RELIC = { mimic: 'miner_belt', dark_knight: 'black_sword', unicorn: 'wind_feather', dark_elf: 'twin_bow', dullahan: 'headless_mail', ghost: 'nameless_ring', vampire: 'dew_dagger', lich: 'star_robe', arch_demon: 'gambler_dice', chaos_knight: 'clock_hand', legend_mage: 'two_staff', ancient_knight: 'century_sword', boss_dragon: 'fang_sword', boss_heath: 'gate_mail', boss_majin: 'roam_amulet' };
+export const RELIC_RATE = .02, BOSS_RATE = .05;   // ふつうの魔物と、奥のボス
 // 修行をつけてくれる人と、教えられる特性(町 → 特性)
 export const TRAINER = { town1: ['body', 'light'], porttown: ['eye', 'weaken', 'body'], castle: ['grit', 'thorn', 'weaken'], minetown: ['body', 'grit'], elfvillage: ['light', 'thrift', 'eye'], lasttown: ['body', 'light', 'eye', 'weaken', 'thorn', 'grit', 'thrift', 'leech'] };
 // 効き目の大きさ
-export const TK = { body: .20, light: 1.3, eye: .12, weakStep: .04, weakMax: .40, weakBoss: .4, weakT: 12, thorn: 2, thornDuel: .5, gritPer: 400, gritMax: 1.5, thrift: .5, leech: .03, rampart: .4, riposte: 2.5, twice: .25, bare: .10, flow: .05, flowMax: 10, tide: 1.4, haste: .7, gamble: 2, duel: 1.25 };
+export const TK = { body: .20, light: 1.3, eye: .12, weakStep: .04, weakMax: .40, weakBoss: .4, weakT: 12, thorn: 2, thornDuel: .5, gritPer: 400, gritMax: 1.5, thrift: .5, leech: .03, rampart: .4, riposte: 2.5, twice: .25, bare: .10, flow: .05, flowMax: 10, tide: 1.4, haste: .7, gamble: 2, duel: 1.25, wrath: .06, wrathMax: 10, wrathT: 8, post: .2, roam: .02 };

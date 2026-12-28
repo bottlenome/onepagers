@@ -9,7 +9,7 @@ import { SKILLS } from '../data/skills.js';
 import { TRAITS, TRAINER } from '../data/traits.js';
 import { samples, guestOf, encode, decode, traitsOf, PHRASES } from '../data/guests.js';
 import * as ST from '../game/state.js';
-import { TOWNS, SPOTS } from '../world/places.js';
+import { TOWNS, SPOTS, LAIRS } from '../world/places.js';
 import { RUMOR } from '../story/talk.js';
 import { QUESTS } from '../story/quests.js';
 import { CAST } from '../data/cast.js';
@@ -105,8 +105,8 @@ const VIEW = {
   tavern(M) { const { P, D } = M, L = RUMOR.filter(([f]) => D.at(f)).map(r => r[1]).reverse(); P.fill([h('p.lead', '杯のあいだで聞いた、うわさ話。'), h('div.rum', L.length ? L.map(t => h('p', t)) : h('p.mut', '今日は、静かな晩。'))]); foot(M); P.sub = { key: k => { if (k === 'up' || k === 'down') { P.body.scrollBy({ top: k === 'up' ? -90 : 90, behavior: 'smooth' }); return true; } } }; },
   // ---- 石から石へ ----
   warp(M) {
-    const { ui, P, D, st, o } = M, B = new BigMap(ui, { warp: 1, pick: id => { if (st.stones.includes(id)) { ui.layers.refocus(P.y, id); go(id); } } }), box = h('div.mapb', B.c), nm = id => (TOWNS[id] || SPOTS[id]).name; const go = async id => { if (id === o.from) return; if (await ui.ask(`${nm(id)}へ`, ['跳ぶ', 'やめる'], { sub: o.scroll ? '巻物を一枚使う。' : '' }) === 0) D.warp(id, o.scroll); }; const L = st.stones.filter(id => TOWNS[id] || SPOTS[id]);
-    P.fill([h('p.lead', o.scroll ? '触れたことのある石へ跳ぶ。' : '石は、触れた人を覚えている。傷も癒えた。'), box, h('div.list.stones', L.map(id => btn(ui, [h('span.r-i', ic('stone')), h('span.r-n', nm(id)), h('span.r-v', id === o.from ? h('small', 'ここ') : null)], () => go(id), { cls: 'row' + (id === o.from ? ' dim' : ''), id, focus: () => { const c = (TOWNS[id] || SPOTS[id]).c; B.sel = id; B.x = c[0]; B.z = c[1]; if (B.w) B.draw(); } })))]); requestAnimationFrame(() => { B.k = 1.7; B.fit(box); }); P.sub = { resize: () => B.fit(box), scroll: d => { B.zoom(1 - d * 2); B.draw(); } }; foot(M, '跳ぶ'); first(M);
+    const { ui, P, D, st, o } = M, B = new BigMap(ui, { warp: 1, pick: q => { const id = LAIRS[SPOTS[q]?.to] ? SPOTS[q].to : q; if (st.stones.includes(id)) { ui.layers.refocus(P.y, id); go(id); } } }), box = h('div.mapb', B.c), at = id => TOWNS[id] || SPOTS[id] || LAIRS[id], nm = id => at(id).name; const go = async id => { if (id === o.from) return; if (await ui.ask(`${nm(id)}へ`, ['跳ぶ', 'やめる'], { sub: o.scroll ? '巻物を一枚使う。' : '' }) === 0) D.warp(id, o.scroll); }; const L = st.stones.filter(at);
+    P.fill([h('p.lead', o.scroll ? '触れたことのある石へ跳ぶ。' : '石は、触れた人を覚えている。傷も癒えた。'), box, h('div.list.stones', L.map(id => btn(ui, [h('span.r-i', ic('stone')), h('span.r-n', nm(id)), h('span.r-v', id === o.from ? h('small', 'ここ') : null)], () => go(id), { cls: 'row' + (id === o.from ? ' dim' : ''), id, focus: () => { const c = at(id).c; B.sel = at(id).gate || id; B.x = c[0]; B.z = c[1]; if (B.w) B.draw(); } })))]); requestAnimationFrame(() => { B.k = 1.7; B.fit(box); }); P.sub = { resize: () => B.fit(box), scroll: d => { B.zoom(1 - d * 2); B.draw(); } }; foot(M, '跳ぶ'); first(M);
   },
 };
 function craft(M, LIST, side, snd, verb) {
