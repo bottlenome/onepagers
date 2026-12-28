@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自転車の方角ルーレット - OnePagers</title>
+<meta name="description" content="回して出た方角へ、自転車で30分〜1時間くらいの行き先をGoogleマップで探すルーレット。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd43b,#1d2350);--ink:light-dark(#1f1a3d,#fff6d6);--card:light-dark(#fff,#2d356f);--go:light-dark(#1f1a3d,#ffd43b);--goink:light-dark(#fff,#1f1a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;text-align:center}
+main{max-width:520px;margin:auto;padding:16px 16px 32px}
+h1{font-size:clamp(24px,7vw,34px);line-height:1.2;margin:4px 0 8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:4px solid #ff4d6d;outline-offset:3px}
+#wheel{display:block;width:min(100%,58vh,460px);min-width:260px;margin:auto;cursor:pointer}
+#wheel text{font-weight:900;text-anchor:middle;fill:#fff}
+.w{transition:opacity .3s}.dim .w:not(.hit){opacity:.28}
+#out{font-size:clamp(28px,9vw,42px);font-weight:900;line-height:1.2;min-height:1.2em;margin:10px 0}
+#go{width:100%;background:var(--go);color:var(--goink);font-size:26px;font-weight:900;padding:14px;border-radius:999px}
+#go:disabled{opacity:.6}
+.modes{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;margin-top:14px}
+.modes button{background:none;padding:0 20px;border-radius:999px}
+.modes [aria-pressed=true]{background:var(--go);color:var(--goink)}
+#log{margin:14px 0 0;min-height:1.5em}
+</style></head><body><main>
+<h1>きょうは どっちへ いく?</h1>
+<svg id="wheel" viewBox="-200 -200 400 400" role="img" aria-label="方位盤。上が北">
+<circle r="198" fill="#1f1a3d"/><circle r="190" fill="#fff"/>
+<g id="board"></g>
+<g id="arrow"><path d="M0-128 30-62H12V52L0 40-12 52V-62H-30Z" fill="#fff" stroke="#1f1a3d" stroke-width="7" stroke-linejoin="round"/></g>
+<circle r="17" fill="#ff4d6d" stroke="#1f1a3d" stroke-width="7"/>
+</svg>
+<div id="out" role="status">まわしてみよう</div>
+<button id="go">まわす!</button>
+<div class="modes" role="group" aria-label="方角の数"><button id="m4" aria-pressed="false">4つ</button><button id="m8" aria-pressed="true">8つ</button></div>
+<p id="log"></p>
+<style>
+#find{background:var(--card);border-radius:24px;padding:18px 16px;margin-top:10px;text-align:left}
+h2{font-size:22px;line-height:1.3;margin:0 0 10px}
+select{font:inherit;font-size:20px;min-height:44px;padding:2px 8px;border:3px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
+.dist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;text-align:center;margin:12px 0}
+.dist button,#gps{background:var(--go);color:var(--goink);padding:0 14px;border-radius:999px}
+.dist button:disabled{opacity:.35}
+#km{white-space:pre-line;font-size:18px;line-height:1.35}
+#msg{margin:10px 0;font-weight:500}
+#gps{width:100%;min-height:50px}
+#links{display:grid;gap:10px}
+#links a{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:999px;background:#c2255c;color:#fff;text-decoration:none;font-size:19px}
+#links a:last-child{background:none;color:var(--ink);text-decoration:underline;font-size:16px;min-height:44px}
+#links a:not([href]){opacity:.4}
+.back{color:inherit}
+</style>
+<section id="find"><h2><label><select id="dir" aria-label="方角"></select> の いきさき</label></h2>
+<div class="dist"><button id="near">もっと近く</button><div id="km"></div><button id="far">もっと遠く</button></div>
+<p id="msg" role="status">回すと現在地をたずねます。「許可」をおしてください。</p>
+<button id="gps">現在地を取る</button>
+<div id="links" hidden></div></section>
+<p><a class="back" href="../index.html">OnePagersへ</a></p>
+</main>
+<script>{
+const D=[['北','きた','#2563eb'],['北東','ほくとう','#7c3aed'],['東','ひがし','#e03131'],['南東','なんとう','#d9480f'],['南','みなみ','#d6336c'],['南西','なんせい','#2b8a3e'],['西','にし','#0b7285'],['北西','ほくせい','#364fc7']];
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)');
+let n=8,angle=0,busy=false,log=[],ac;
+const list=()=>n===8?D:D.filter((_,i)=>i%2===0);
+const pt=(a,r)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
+const turn=a=>{angle=a;$('arrow').setAttribute('transform',`rotate(${a})`)};
+function draw(){
+  const h=180/n;
+  $('board').innerHTML=list().map(([k,y,c],i)=>{const a=i*2*h,[x,z]=pt(a,150).split(' ').map(Number),s=n===8?30:46;
+    return `<g class="w"><path d="M0 0L${pt(a-h,186)}A186 186 0 0 1 ${pt(a+h,186)}Z" fill="${c}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${z+4}" font-size="${s}">${k}</text><text x="${x}" y="${z+(n===8?22:26)}" font-size="${n===8?14:18}">${y}</text></g>`}).join('');
+  $('wheel').classList.remove('dim');
+  $('m4').setAttribute('aria-pressed',n===4);$('m8').setAttribute('aria-pressed',n===8);
+}
+function beep(f,t=.04,at=0){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t)}catch{}}
+function finish(i){
+  const d=list()[i];busy=false;$('go').disabled=false;$('go').textContent='もういっかい!';
+  $('board').children[i].classList.add('hit');$('wheel').classList.add('dim');
+  $('out').textContent=`${d[0]}(${d[1]})へ しゅっぱつ!`;
+  log=[d[0],...log].slice(0,6);$('log').textContent='でた ほうがく: '+log.join(' ← ');
+  $('dir').value=d[0];links();locate();
+  [523,659,784].forEach((f,j)=>beep(f,.25,j*.12));
+}
+function spin(){
+  if(busy)return;busy=true;$('go').disabled=true;
+  try{ac??=new AudioContext();ac.resume()}catch{}
+  $('wheel').classList.remove('dim');for(const w of $('board').children)w.classList.remove('hit');
+  $('out').textContent='どっちかな…';
+  const step=360/n,i=Math.floor(Math.random()*n),from=angle%360;
+  const to=360*6+i*step+(Math.random()-.5)*step*.6;
+  if(still.matches){turn(to);return finish(i)}
+  const t0=performance.now(),ms=4200;let last=0;
+  const f=t=>{const p=Math.min(1,Math.max(0,(t-t0)/ms)),a=from+(to-from)*(1-(1-p)**4);turn(a);
+    const s=Math.floor(a/step+.5);if(s!==last){last=s;beep(880)}
+    p<1?requestAnimationFrame(f):finish(i)};
+  requestAnimationFrame(f);
+}
+const mode=k=>{if(busy)return;n=k;turn(0);draw();$('out').textContent='まわしてみよう';$('go').textContent='まわす!'};
+$('go').onclick=$('wheel').onclick=spin;$('m4').onclick=()=>mode(4);$('m8').onclick=()=>mode(8);
+draw();
+
+// 行き先さがし: 現在地から、選んだ方角へ km だけ進んだ地点を中心に地図を開く
+$('dir').innerHTML=D.map(d=>`<option>${d[0]}</option>`).join('');
+const FIND=[['公園をさがす','公園'],['のりもの・電車をさがす','電車 見える 場所'],['屋内のあそび場をさがす','子供 屋内 遊び場'],['おやつをさがす','おやつ 甘味']];
+let here=null,km=6;
+function dest(){
+  const R=6371,r=Math.PI/180,b=D.findIndex(d=>d[0]===$('dir').value)*45*r,q=km/R,p=here.lat*r,l=here.lng*r;
+  const y=Math.asin(Math.sin(p)*Math.cos(q)+Math.cos(p)*Math.sin(q)*Math.cos(b));
+  const x=l+Math.atan2(Math.sin(b)*Math.sin(q)*Math.cos(p),Math.cos(q)-Math.sin(p)*Math.sin(y));
+  return [y/r,x/r].map(v=>v.toFixed(5)).join(',');
+}
+function links(){
+  // 道のりは直線の約1.3倍、子どもを乗せて時速12kmとして見積もる
+  $('km').textContent=`直線 ${km}km\n約${Math.round(km*1.3/12*60/5)*5}分`;
+  $('near').disabled=km<=3;$('far').disabled=km>=9;
+  $('links').hidden=!here;$('gps').hidden=!!here;if(!here)return;
+  const t=dest(),o=[here.lat,here.lng].map(v=>v.toFixed(5)).join(',');
+  $('links').innerHTML=FIND.map(([l,q])=>`<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/${encodeURIComponent(q)}/@${t},14z">${l}</a>`).join('')
+    +`<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&amp;origin=${o}&amp;destination=${t}&amp;travelmode=bicycling">その地点までのルートを見る</a>`;
+}
+function locate(){
+  if(!navigator.geolocation){$('msg').textContent='このブラウザでは現在地を取れません。';return}
+  $('msg').textContent='現在地を取っています…';
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};
+    $('msg').textContent='ボタンをおすと、その方角の地図がひらきます。';links()},
+  e=>{$('msg').textContent=here?'さっきの現在地を使っています。':e.code===1?'位置情報が許可されていません。スマホとブラウザの設定で許可してから、もう一度おしてください。':'現在地が取れませんでした。もう一度おしてください。'},
+  {timeout:15000,maximumAge:300000});
+}
+$('gps').onclick=locate;$('dir').onchange=links;
+$('near').onclick=()=>{km--;links()};$('far').onclick=()=>{km++;links()};
+links();
+}</script></body></html>
