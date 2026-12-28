@@ -166,14 +166,14 @@ export class Director {
   }
   // ---- 奥のボス ---- 物語で倒したあとは、部屋に居たまま、何度でも湧く。近づくか、こちらから当てると始まる
   updLair(dt) {
-    const g = this.g, id = g.world.innerId, Q = LAIRS[id], h = g.hero; if (!Q || !this.past(Q.from)) { this.lair = null; this.justWon = Q ? id : null; return; } let L = this.lair; if (L?.b && !L.b.dead && !L.b.gone && (L.fx = (L.fx || 0) - dt) < 0) { L.fx = .12; const a = Math.random() * TAU, r = L.b.r * rand(.5, 1.3); g.fxs.one({ x: L.b.pos.x + Math.cos(a) * r, y: L.b.pos.y + rand(.1, .8), z: L.b.pos.z + Math.sin(a) * r, vy: rand(.5, 1.4), life: rand(.8, 1.5), s0: .28, s1: .04, col: COL.dark, frame: F.smoke, drag: .3, vr: 1 }); }
+    const g = this.g, id = g.world.innerId, Q = LAIRS[id], h = g.hero; g.calm = !!Q && near2(h.pos, Q.stone[0], Q.stone[2]) < 9;   /* 石のそばでは、魔物に気づかれない */ if (!Q || !this.past(Q.from)) { this.lair = null; this.justWon = Q ? id : null; return; } let L = this.lair; if (L?.b && !L.b.dead && !L.b.gone && (L.fx = (L.fx || 0) - dt) < 0) { L.fx = .12; const a = Math.random() * TAU, r = L.b.r * rand(.5, 1.3); g.fxs.one({ x: L.b.pos.x + Math.cos(a) * r, y: L.b.pos.y + rand(.1, .8), z: L.b.pos.z + Math.sin(a) * r, vy: rand(.5, 1.4), life: rand(.8, 1.5), s0: .28, s1: .04, col: COL.dark, frame: F.smoke, drag: .3, vr: 1 }); }
     if (this.busy || this.moving || this.S.on || h.dead) return; const q = g.world.inner.spot('boss'), d = near2(h.pos, q.x, q.z); if (!L || L.id !== id) L = this.lair = { id, b: null, wait: this.justWon === id && d < 20 ? 10 : 0 };   // 物語の決戦のすぐあとだけは、少し待つ
     if (L.b?.gone || L.b?.dead) { L.b = null; L.wait = 6; } if (!L.b) { if (L.making || d > 60) return; const w = L.wait; if ((L.wait -= dt) < 2 && w >= 2) { g.fxs.circle(q.x, q.y, q.z, 3.6, { col: COL.dark, life: 2.4 }); g.sfx('rune', q); } if (L.wait <= 0) this.raise(L, Q); return; }
     if (L.b.mode !== 'idle' || h.dist(L.b) < 9 + L.b.r && !g.inBattle) this.lairFight(L, Q);
   }
   async raise(L, Q) {
     const g = this.g, q = g.world.inner.spot('boss'), B = BOSS_SP[Q.foe], P = B.make?.person; L.making = 1; try {   // もとの人は、もう中にいない。決めぜりふは言わない
-      const b = await this.sp.boss(Q.foe, q.x, q.z, q.yaw, q.y, { phases: (B.phases || []).map(({ say, ...p }) => p), limit: B.limit?.slice(0, 2), blazeSay: null, ...(P ? { make: { person: { ...P, ghost: [.2, .14, .34, .72] } } } : {}) }); b.name = Q.as; b.aggro = 0; if (this.lair !== L || g.world.innerId !== L.id) { g.removeFoe(b); return null; }
+      const b = await this.sp.boss(Q.foe, q.x, q.z, q.yaw, q.y, { phases: (B.phases || []).map(({ say, ...p }) => p), limit: B.limit?.slice(0, 2), blazeSay: null, ...(P ? { make: { person: { ...P, ghost: [.2, .14, .34, .72] } } } : {}) }); b.name = Q.as; b.aggro = 0; b.wT = 1e9;   /* 歩き回らず、その場で待つ */ if (this.lair !== L || g.world.innerId !== L.id) { g.removeFoe(b); return null; }
       L.b = b; g.fxs.pillar(q.x, q.y, q.z, b.r * 1.6, 8, { col: COL.dark, life: 1.2, a: .7 }); g.fxs.wave(q.x, q.y, q.z, 7, { col: COL.dark, life: .8 }); g.sfx('quake', q); this.tip('lair'); return b;
     } catch (e) { console.warn('lair', Q.foe, e); L.wait = 6; return null; } finally { L.making = 0; }
   }

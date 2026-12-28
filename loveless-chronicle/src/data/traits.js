@@ -31,7 +31,7 @@ export const TRAITS = {
 };
 // 迷宮のめったに出ない武具。[落とす魔物: 品]
 export const RELIC = { mimic: 'miner_belt', dark_knight: 'black_sword', unicorn: 'wind_feather', dark_elf: 'twin_bow', dullahan: 'headless_mail', ghost: 'nameless_ring', vampire: 'dew_dagger', lich: 'star_robe', arch_demon: 'gambler_dice', chaos_knight: 'clock_hand', legend_mage: 'two_staff', ancient_knight: 'century_sword', boss_dragon: 'fang_sword', boss_heath: 'gate_mail', boss_majin: 'roam_amulet' };
-export const RELIC_RATE = .02, BOSS_RATE = .05;   // ふつうの魔物と、奥のボス
+export const RELIC_RATE = .02, BOSS_RATE = .02;   // ふつうの魔物と、奥のボス
 // 修行をつけてくれる人と、教えられる特性(町 → 特性)
 export const TRAINER = { town1: ['body', 'light'], porttown: ['eye', 'weaken', 'body'], castle: ['grit', 'thorn', 'weaken'], minetown: ['body', 'grit'], elfvillage: ['light', 'thrift', 'eye'], lasttown: ['body', 'light', 'eye', 'weaken', 'thorn', 'grit', 'thrift', 'leech'] };
 // 効き目の大きさ
