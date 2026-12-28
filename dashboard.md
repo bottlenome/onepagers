@@ -36,6 +36,7 @@ onepagers/
 | [Open Chatbot](open-chatbot/index.html) | tool | wip | オープンウェイトLLMをWebLLM(WebGPU)でブラウザ内実行するチャットボット。APIキー不要・モデル選択UI付き |
 | [Bonsai Chat](bonsai-chat/index.html) | tool | wip | 三値(1.58bit)/1bit LLM の Bonsai ファミリー7種(0.5B〜8B, DL 0.27〜2.3GB)を自作WebGPUカーネルで低ビットのままブラウザ実行。MLX量子化・Qwen3(QK-norm/YaRN)・チャットUI対応、重みパック〜トークナイザまで全自前 |
 | [Nバック・トレーニング](nback-training/index.html) | game | done | ワーキングメモリを鍛える適応型Nバック訓練。位置/音/デュアル/計算の4モード、鬼トレ風音声コーチ・成長グラフ付き |
+| [LOVELESS CHRONICLE(3D版)](loveless-chronicle/index.html) | game | done | 世界の年代記から消えた一字を取り戻す3DアクションRPG。Loveless Chronicle を1から作り直し、物語を結末まで補完。画面の切り替わらない戦闘・オート・転職・6つの町と4つの迷宮。PC/スマホ/ゲームパッド対応(複数ファイル構成) |
 | [WINDVALE](windvale/index.html) | game | done | オープンワールド2Dアクション。スタミナ管理で崖登り・水泳・滑空、武器耐久、料理、祠と塔、昼夜・天候、魔王城のボス戦。PC/スマホ両対応 |
 
 ## 新規プロジェクト追加手順
@@ -48,6 +49,6 @@ onepagers/
 
 ## アクセス解析
 
-- Cloudflare Web Analytics（無料・手動設置）で一覧と11作品を比較。Open Chatbot / Bonsai Chat は対象外。
+- Cloudflare Web Analytics（無料・手動設置）で一覧と12作品を比較。Open Chatbot / Bonsai Chat は対象外。
 - IUT 詳細レポートは直接閲覧のみ集計し、マップ内の埋め込み表示は除外。
 - [アクセス解析について](privacy.html) / [運用・検証](docs/tasks/web-analytics.md)
