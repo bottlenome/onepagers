@@ -53,11 +53,11 @@ L_ = F.TYPES['lady']; T['jlady'] = strong(dict(head=head(.0965, -.0075, 'naga', 
 T['jmaru'] = {**T['jmaru'], 'head': {**T['jmaru']['head'], 'U': .0835, 'chin': (0., .064, .40, .012), 'wk': [(k, w*(1+.10*float(ss(.55, .95, np.float64(k))))) for k, w in JAW['maru']], 'jr': .013}}
 T['jlady'] = {**T['jlady'], 'head': {**T['jlady']['head'], 'U': .0855, 'chin': (0., .065, .40, .02)}}; T['jten'] = {**T['jten'], 'head': {**T['jten']['head'], 'U': .0878, 'chin': (0., .066, .36, .04)}}
 slim = lambda wk, d: [(k, w*(1-d*float(ss(.35, .6, np.float64(k))*(1-ss(.8, 1., np.float64(k)))))) for k, w in wk]
-T['jnaga'] = {**T['jnaga'], 'head': {**T['jnaga']['head'], 'U': .0945, 'wk': slim(JAW['naga'], .05)}}
+T['jnaga'] = {**T['jnaga'], 'head': {**T['jnaga']['head'], 'U': .0945, 'wk': slim(JAW['naga'], .11)}}
 def fit(t, U, slope, cz=None, es=1., mk=None, **hd):          # 目からあごの長さ・あごの線の上がり方・目の大きさ
     h = dict(t['head']); h['U'] = U; c = h['chin']; h['chin'] = (-.0005, .060, slope, .22); h['jr'] = .014; a = h.get('ala') or BASE['ala']; h['ala'] = (a[0], h.get('ey', BASE['ey'])-.460*U, a[2], a[3]); h.update(hd)
     e = dict(t['eye']); e['w'] = e['w']*es; e['ir'] = tuple(v*es*1.05 for v in e['ir']); e['c'] = (e['c'][0]-.0010, e['c'][1]); M = h['mouth'] = dict(h.get('mouth') or BASE['mouth']); M['k'] = .665; M['up'] *= .35; M['lo'] *= .40; M['under'] = M.get('under', BASE['mouth'].get('under', 0))*.4; e['up'] = [(a_, b*es) for a_, b in e['up']]; e['lo'] = [(a_, b*es) for a_, b in e['lo']]; d = (es-1)*.010; st = dict(t['st']); st['brow'] = dict(pts=[(x*(1+(es-1)*.6), y+d) for x, y in st['brow']['pts']], th=st['brow']['th']); return {**t, 'head': h, 'eye': e, 'st': st}
-T['jten'] = fit(T['jten'], .0785, .47, es=1.17, jr=.014); T['jnaga'] = fit(T['jnaga'], .0808, .46, es=1.13, jr=.013); T['jlady'] = fit(T['jlady'], .0762, .41, es=1.12); T['jmaru'] = fit(T['jmaru'], .0755, .44, es=1.12)
+T['jten'] = fit(T['jten'], .0785, .47, es=1.17, jr=.014); T['jnaga'] = fit(T['jnaga'], .0782, .46, es=1.13, jr=.012); T['jlady'] = fit(T['jlady'], .0762, .41, es=1.12); T['jmaru'] = fit(T['jmaru'], .0755, .44, es=1.12)
 T['jten'] = lid(T['jten'], .92, .95); T['jmaru'] = lid(T['jmaru'], .93, .94, .55); T['jlady'] = lid(T['jlady'], .93, .97, .6); T['jnaga'] = lid(T['jnaga'], .92, .98)
 F.TYPES.update(T)
 def shade(m, H):          # あごの下の影: 首の上のほうは、いつも影にする
