@@ -59,7 +59,7 @@ src/
 | `node test/wild.mjs [--only=sheep,hen…\|cat\|scene]` | 野の生きものの居場所・過ごし方・逃げ方、町の猫をなでるまで、物語の場面で画の手前をふさがないこと |
 | `node test/hunt.mjs [--only=story,board,load]` | 「たおせ」と言われた相手が、目印の所にかならず出るか。物語の三体、依頼板のどの依頼でも、形の読みこみが失敗しても、止まっても |
 | `node test/script.mjs` | 台詞の抜き出しと書き戻しが、行き帰りで一字も変わらないか |
-| `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、`src/` の文に戻るところまで。保存できない時・スマートフォンの幅も |
+| `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、台本(`docs/script/`)に戻るところまで。保存できない時・スマートフォンの幅も |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels again guest jobs brave lair deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・起こされてまた倒れたあとの挑みなおし・お城の闘技場・転職・無職で勝ちぬいて勇者になるまで・奥のボスがその場で湧きつづけるか(`lair --at=mine` で一か所だけ)・隠し章・結末のあと |
@@ -100,25 +100,20 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 
 ## 台詞を直す
 
-台本は `src/story/ch*.js` などに散らばっているので、読んで直すための頁を別に用意している(`tools/script/page/`、作者だけが見られる頁)。
-頁で直しても、ゲームは変わらない。下の手順で `src/` へ書き戻して、はじめて入る。
+新しい物語の台本は `docs/script/*.md`(章ごとに一つ)。まだゲームには入っていない。読んで直すための頁(`tools/script/page/`、作者だけが見られる)に出し、直した分を台本へ書き戻す。
 
 ```sh
-node tools/script/script.mjs extract <出す所>/script.json   # 画面に出る文をぜんぶ抜き出す(129 場面・1,652 文)
-node tools/script/script.mjs apply 直し.json --dry          # 書き戻しの下見。--dry を外すと src/ を書きかえる
+node tools/script/draft.mjs build <出す所>/script.json     # 台本を、頁が読む形にする。長すぎる行も知らせる
+node tools/script/draft.mjs apply 直し.json --dry           # 書き戻しの下見。--dry を外すと docs/script/ を書きかえる
 ```
 
-**物語のコンセプトから作り直す相談の途中**(2026-12-27。「記憶が飛ぶ話ばかりでくどい」「筋が根本的に良くない」)。六つのコンセプトと筋は `tools/script/page/plots.json`、選んだ結果は `memos/plan.concept` に入る。決まるまで、台詞は直さない。
-
-台本ぜんたいの調子は、頁の「台詞の案」で決める。`tools/script/page/plans.json` に、同じ六場面を三通り(A 言い方だけ / B 用件が先 / C かけ合い)に書き直した文と、方針の下書きがある。選んだ結果は `memos/plan.<場面>`(`pick` 案ごとの good/bad、`marks` 行ごとの like/no、`text`)と `memos/plan.rules` に入る。
-
-`直し.json` は `[{ id, was, now?, cut?, add?: [{ who, text }] }]`。`was` がいまの文と違うとき、差しこみ(`{主人公}` など)の名前が知らないものになるときは、書かずに止まる。自動では消せない行・足せない行は「手で」と知らせる。
+`直し.json` は `[{ id, was, now?, cut?, add?: [{ name, text }] }]`。`was` がいまの文と違う行と、選ぶ言葉を消す・足す直しは、書かずに「手で」と知らせる。
 
 1. 頁の保存先から `lines`(行ごとの直し)と `memos`(方針・話し方・場面への注文)を読む。`done` の付いた行は、もう入れたもの
 2. 書きかえた行(`now` `cut` `add`)はそのまま入れる。任された行(`ask`、`memos` の `all`)は、注文と、その人がすでに直した行をお手本に言い直す
-3. `memory.js` の問いは物語の台詞を引いている。元の台詞を変えたら、答えも合わせる
-4. 新しい漢字があれば書体を作り直し(下の「書体」)、`npm test`、`npm run build`
-5. 頁に新しい `script.json` を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
+3. 頁に新しい `script.json` を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
+
+いまゲームで動いている前の物語の文は、`node tools/script/script.mjs extract <出す先.json>` で抜き出し、`apply` で `src/` へ書き戻せる。
 
 ## 素材を作り直す
 
