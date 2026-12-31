@@ -15,8 +15,9 @@ BODIES = {}
 def body(k): return BODIES.setdefault(k, BD.Body(k))
 _tab = {}; HD = ['girl']
 def headof(k):
-    from faces import TYPES
-    return Head(**TYPES[k]['head'])
+    import faces
+    if k != 'beard': return faces.headof(k)
+    T = faces.TYPES['man']; w = dict(T['head']['wk']); w.update({.6: .690, .65: .670, .7: .640, .75: .600, .8: .545, .85: .480, .9: .400, .95: .310, 1.: .210}); c = T['eye']['c']; return Head(**{**T['head'], 'ey': c[1], 'wk': sorted(w.items())})          # ひげの土台: あごの横へふくらませた man の頭
 def rad(a, f):
     k = HD[-1]
     if k not in _tab:
@@ -50,9 +51,15 @@ def hairw(B, v):                       # 揺れる骨への重み(v は頭の中
     for m, t in ((L, 'L'), (~L, 'R')): W[:, IX['hr'+t+'1']] += m*side*d*(1-b2); W[:, IX['hr'+t+'2']] += m*side*d*b2
     tail = (v[:, 2] < -.150) & (y < .05); W[tail] = 0; W[tail, IX['hrB1']] = 1; W[:, IX['head']] = np.maximum(0, 1-W.sum(1)); return top4(W)
 
-SEC = np.linspace(-1, 1, 6)
+SEC = np.linspace(-1, 1, 6); 
+def front(ctrl):                       # 顔のまわりの房か(角度のいちばん外が 80 度まで)。ここだけ細かく作り、うしろは面を節約する
+    if isinstance(ctrl, np.ndarray): return False
+    return max(abs((float(c[1] if isinstance(c[0], str) else c[0])+180) % 360-180) for c in ctrl if c[0] != 'p') < 80 if any(c[0] != 'p' for c in ctrl) else False
+fine = lambda n, ctrl, k=1.3: int(round(n*(k if front(ctrl) else .92)))
+def taper(x, tip):                      # 房の先の細り方。ふくらんでから細く流れて消える(板を斜めに切った形にしない)
+    x = np.clip(x, 0, 1); return (1-x**(1.25+.25*tip))**(1.62-.22*tip)
 class Hair:
-    def __init__(s, seed=1, vol=1.): s.g = np.random.default_rng(seed); s.S = []; s.P = Part(); s.vol = vol; s.k = 0
+    def __init__(s, seed=1, vol=1., soft=True): s.soft = soft; s.fk = 1.3; s.g = np.random.default_rng(seed); s.S = []; s.P = Part(); s.vol = vol; s.k = 0
     def r(s, a=1., b=None): return s.g.uniform(-a, a) if b is None else s.g.uniform(a, b)
     def curve(s, ctrl, n):
         """曲がりの点を立体の道すじに。頭の座標のあいだは頭の丸みに沿って補間する"""
@@ -68,13 +75,15 @@ class Hair:
             elif c[0] == 's': flush(); out.append(sf(*[np.array([float(x)]) for x in c[1:]]))
             elif c[0] == 'p': flush(); out.append(A([c[1:]]))
             else: run.append(c)
-        flush(); p = np.concatenate(out); keep = np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-5]; return path(p[keep], n)
-    def lock(s, ctrl, w=.026, h=.008, n=11, root=.5, mid=.42, tip=1.9, flat=.5, twist=0., tone=1., id=None, wave=0., wn=2., up=None, gl=.5, bend=1., nv=.5, q=2, r0=.45):
+        flush(); p = np.concatenate(out); keep = np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-5]; p = path(p[keep], 48)
+        for _ in range(14 if s.soft else 0): p[1:-1] = p[1:-1]*.5+(p[:-2]+p[2:])*.25          # 頭の座標と首すじの座標のつなぎ目の角を丸める
+        return path(p, n)
+    def lock(s, ctrl, w=.026, h=.008, n=11, root=.5, mid=.42, tip=1.9, flat=.5, twist=0., tone=1., id=None, wave=0., wn=2., up=None, gl=.5, bend=1., nv=.5, q=2, r0=.45, thin=None):
         """一房。w: いちばん広い所の幅 h: 厚み root: 根元の幅の割合 mid: 幅が最大になる所 tip: 先のとがり方"""
-        p = s.curve(ctrl, n) if not isinstance(ctrl, np.ndarray) else ctrl; n = len(p); t = np.linspace(0, 1, n); s.k += 1; id = s.r(-1, 1) if id is None else id; o = outward(p) if up is None else unit(np.broadcast_to(A(up), p.shape)); tg = unit(np.gradient(p, axis=0)); b = unit(np.cross(tg, o)); o = np.cross(b, tg)
+        fr_ = front(ctrl) if thin is None else thin; p = s.curve(ctrl, fine(n, ctrl, s.fk) if s.soft else n) if not isinstance(ctrl, np.ndarray) else ctrl; n = len(p); t = np.linspace(0, 1, n); s.k += 1; id = s.r(-1, 1) if id is None else id; o = outward(p) if up is None else unit(np.broadcast_to(A(up), p.shape)); tg = unit(np.gradient(p, axis=0)); b = unit(np.cross(tg, o)); o = np.cross(b, tg)
         if wave: w_ = np.sin(t*wn*2*np.pi+id*3)*wave*ss(.15, .6, t); p = p+b*w_[:, None]; tg = unit(np.gradient(p, axis=0)); b = unit(np.cross(tg, o)); o = np.cross(b, tg)
         if twist: a = np.radians(twist)*t; b, o = b*np.cos(a)[:, None]+o*np.sin(a)[:, None], o*np.cos(a)[:, None]-b*np.sin(a)[:, None]
-        W = w/2*np.where(t < mid, root+(1-root)*ss(0, mid, t), np.clip(1-((t-mid)/(1-mid)), 0, 1)**(1/tip)); H = h*np.where(t < mid, r0+(1-r0)*ss(0, mid, t), np.clip(1-((t-mid)/(1-mid)), 0, 1)**(.75)); sh = s.r(.22)
+        W = w/2*np.where(t < mid, root+(1-root)*ss(0, mid, t), taper((t-mid)/(1-mid), tip) if s.soft and fr_ else (taper((t-mid)/(1-mid), tip)*.35+.65*np.clip(1-((t-mid)/(1-mid)), 0, 1)**(1/tip)) if s.soft else np.clip(1-((t-mid)/(1-mid)), 0, 1)**(1/tip)); H = h*np.where(t < mid, r0+(1-r0)*ss(0, mid, t), np.clip(1-((t-mid)/(1-mid)), 0, 1)**(.75)); sh = s.r(.22)
         x = SEC if q > 1 else np.array([-1, -.36, .36, 1.]); xb = np.array([.45, -.45]) if q > 1 else np.array([0.]); nt = len(x); ridge = 1-np.abs(np.clip((x-sh)/(1-sh*np.sign(x-sh)), -1, 1))**2.1; top = p[:, None]+b[:, None]*(W[:, None]*x)[:, :, None]+o[:, None]*(H[:, None]*ridge-bend*(W[:, None]*x)**2/.19)[:, :, None]; rb = (1-xb**2)*flat; bot = p[:, None]+b[:, None]*(W[:, None]*xb)[:, :, None]-o[:, None]*(H[:, None]*rb+bend*(W[:, None]*xb)**2/.19)[:, :, None]
         V = np.concatenate([top, bot], 1); m = V.shape[1]; v = V.reshape(-1, 3); f = quads(m, n-1, True, True); uv = np.stack([np.broadcast_to(np.r_[x, xb], (n, m))*(W[:, None]/.018), np.broadcast_to(t[:, None], (n, m))], -1).reshape(-1, 2); tan = np.repeat(np.c_[tg, np.full(n, id)], m, 0); wid = np.repeat(np.interp(t, [0, .15, .7, 1], [.25, .9, .85, .30]) if r0 > .3 else np.interp(t, [0, .12, .45, .7, 1], [.0, .10, .9, .85, .30]), m); tn = np.repeat(tone*np.interp(t, [0, .25, 1], [.90, 1, 1.03]), m)
         i = np.arange(m); f = np.concatenate([f, np.stack([np.zeros(m-2, int), i[1:-1], i[2:]], 1)]); v, f, uv, tan, wid, tn = clean(v, f, uv, tan, wid, tn); 
@@ -82,13 +91,15 @@ class Hair:
         ng = norms(v, f); c = p[np.clip((uv[:, 1]*(n-1)).round().astype(int), 0, n-1)]; 
         if ((v-c)*ng).sum() < 0: f = f[:, ::-1]; ng = -ng
         vo = outward(v); ns = unit(ng*(1-nv)+vo*nv*np.where((ng*vo).sum(1) > -.2, 1, 0)[:, None]); s.P.add(v, f, ns, uv=uv, tan=tan, tone=np.repeat(tn[:, None]*.5, 3, 1), layer='hair', slot='hair', gloss=gl, wid=wid); return p
-    def clump(s, ctrl, w, h, sub=2, sp=.55, **k):       # 大きな房に、先の割れた細い房をそえる
-        c = s.curve(ctrl, k.get('n', 11)); s.lock(c, w, h, **k); n = len(c); t = np.linspace(0, 1, n); o = outward(c); tg = unit(np.gradient(c, axis=0)); b = unit(np.cross(tg, o))
-        for i in range(sub): sg = (-1)**i; e = s.r(.5, 1.)*sp; l = s.r(.80, .97); q = c+b*(sg*w*.5*(.35*ss(0, .5, t)+e*ss(.35, 1., t)))[:, None]-o*(h*(.25+.15*i))*np.minimum(t*3, 1)[:, None]; q = path(q[:max(int(n*l), 5)], max(n-3, 6)); s.lock(q, w*s.r(.45, .65), h*.8, **{**k, 'id': None, 'q': 1, 'tone': k.get('tone', 1.)*.97})
+    def clump(s, ctrl, w, h, sub=2, sp=.55, wisp=1, **k):       # 大きな房に、先の割れた細い房をそえる
+        k = {**k, 'thin': front(ctrl)}; c = s.curve(ctrl, fine(k.get('n', 11), ctrl, s.fk) if s.soft else k.get('n', 11)); s.lock(c, w, h, **k); n = len(c); t = np.linspace(0, 1, n); o = outward(c); tg = unit(np.gradient(c, axis=0)); b = unit(np.cross(tg, o))
+        for i in range(sub): sg = (-1)**i; e = s.r(.5, 1.)*sp; l = s.r(.80, .97); q = c+b*(sg*w*.5*(.35*ss(0, .5, t)+e*ss(.35, 1., t)))[:, None]-o*(h*(.25+.15*i))*np.minimum(t*3, 1)[:, None]; q = path(q[:max(int(n*l), 5)], max(n-(3 if front(ctrl) else 4), 6)); s.lock(q, w*s.r(.45, .65), h*.8, **{**k, 'id': None, 'q': 1, 'tone': k.get('tone', 1.)*.97})
+        for i in range(min(wisp, 2 if s.fk > 1 else 1) if s.soft and front(ctrl) else 0):          # 大きな房のふちを流れる、細い毛の束
+            sg = 1 if s.r() > 0 else -1; q = c+b*(sg*w*(.10+.30*ss(0, .4, t)+s.r(.30, .62)*sp*ss(.35, 1., t)))[:, None]+o*(h*s.r(.15, .5)*ss(0, .3, t))[:, None]; q = path(q[int(n*.12):max(int(n*s.r(.86, 1.)), 6)], max(n-5, 7)); s.lock(q, w*s.r(.13, .20), h*.42, **{**k, 'id': None, 'q': 1, 'tip': 1.2, 'mid': .4, 'root': .3})
     def cap(s, line, lift=4.5, tone=.70, na=56, nf=12, top=0.):
         """地肌をおおう下地。line: [(角度, 生えぎわの f)…] top: つむじで持ち上げる高さ(mm)。房の根もとが集まる所の穴をふさぐ"""
         line = [q for q in line if q[0] < 179.9]; q = crv([(a-360, f) for a, f in line]+list(line)+[(a+360, f) for a, f in line]); a = np.linspace(-180, 180, na+1); t = np.linspace(0, 1, nf+1); fm = q(a); F_ = t[:, None]*fm[None]; l = lift*(1-ss(.86, 1., t))[:, None]-1.2*ss(.92, 1., t)[:, None]+top*(1-ss(.0, .16, t))[:, None]; P_ = sk(np.broadcast_to(a, F_.shape), F_, l); v, f, uv = grid(P_, uv=np.stack([np.broadcast_to(a/14, F_.shape), np.broadcast_to(t[:, None]*.9+.05, F_.shape)], -1)); T = unit(np.gradient(P_, axis=0)+1e-9).reshape(-1, 3); fn = fnorm(v, f); f = f if (fn*(v[f[:, 0]]-O)).sum() > 0 else f[:, ::-1]; n = outward(v); s.P.add(v, f, n, uv=uv, tan=np.c_[T, np.full(len(v), .3)], tone=np.full((len(v), 3), .5*tone), layer='hair', slot='hair', gloss=.2, wid=0.)
-        k = (ss(85, 50, np.abs(np.broadcast_to(a, F_.shape)))*ss(.30, .65, np.broadcast_to(t[:, None], F_.shape))).ravel(); L = s.P.L[-1]; L['col'] = L['col']*(1+.27*k+(.40*(1-ss(.0, .16, np.broadcast_to(t[:, None], F_.shape))).ravel() if top else 0))[:, None]; L['flo'] = .80*k          # 前の分け目からのぞく所は、明るくしておく(暗いと、白い髪で灰色の板に見える)
+        k = (ss(118, 88, np.abs(np.broadcast_to(a, F_.shape)))*ss(.30, .65, np.broadcast_to(t[:, None], F_.shape))).ravel(); L = s.P.L[-1]; L['col'] = L['col']*(1+.27*k+(.40*(1-ss(.0, .16, np.broadcast_to(t[:, None], F_.shape))).ravel() if top else 0))[:, None]; L['flo'] = .80*k          # 前の分け目からのぞく所は、明るくしておく(暗いと、白い髪で灰色の板に見える)
     def knot(s, c, r, n=9, ax=(0, 1, 0), slot='trim', wdt=.012):   # 結び目のひも
         ax = unit(A(ax)); v, f, uv = lathe([(r*.86, -wdt), (r, -wdt*.8), (r*1.05, 0), (r, wdt*.8), (r*.86, wdt)], 14, c, ax); s.P.add(v, f, uv=uv, layer='cloth', slot=slot, tone=1.*.5)
     def ribbon(s, c, right, up, size=.05, slot='trim', tails=.09, tone=1.):  # 蝶結び
@@ -117,8 +128,10 @@ STY = {}
 def style(fn): STY[fn.__name__.strip('_')] = fn; return fn
 # ---- よく使う並べ方 ----
 def fringe(h, B, part=0, w=.034, th=.010, l=(10, 19, 17, 13, 9.5), f0=20, sub=2, sp=.5, **k):       # 前髪: B=[(中ほどの角度, 先の角度, 先の f)…]
-    for a0, a1, f1 in B: a = part+(a0-part)*.55; h.clump([(a, f0, l[0]), (part+(a0-part)*.9, 48, l[1]), (a0, 76, l[2]), (a1, f1-13, l[3]), (a1+h.r(4), f1, l[4])], w*h.r(.88, 1.12), th, n=11, mid=.50, sub=sub, sp=sp, **k)
+    for a0, a1, f1 in B: a = part+(a0-part)*.55; h.clump([(a, f0, l[0]), (part+(a0-part)*.9, 48, l[1]), (a0, 76, l[2]), (a1, f1-13, l[3]), (a1+h.r(4), f1, l[4])], w*h.r(.88, 1.12), th, n=11, mid=.50, sub=sub, sp=sp, **{'wisp': 2, **k})
 def crown(h, n=10, f1=92, l=(8, 19, 21, 17), w=.040, a0=-150, a1=150, tip=1.5, f0=4, **k):       # 頭の上をおおう房
+    for sg in (1, -1):          # 前髪とうしろ髪の境目の下に敷く房。地肌の板を見せない
+        for a in (55, 70, 86, 102): h.lock([(sg*a*.8, f0+6, l[0]-1), (sg*a, 34, l[1]-6), (sg*a, 62, l[2]-7), (sg*(a+1), 88, l[3]-7)], .034, .008, n=9, tip=1.2, q=1, r0=.3)
     for i in range(n): a = a0+(a1-a0)*i/(n-1)+h.r(4); h.lock([(a*.8, f0, l[0]), (a, 34, l[1]), (a, (34+f1)/2+4, l[2]), (a+h.r(5), f1+h.r(4), l[3])], w, .010, n=11, tip=tip, **{'r0': .12, **k})
 def framing(h, a=62, y=-.115, l=(17, 14, 14, 9), w=.027, f0=24, sub=1, dx=-8, n=13, **k):        # 顔の横の房
     for sg in (1, -1): h.clump([(sg*(a-10), f0, 11), (sg*(a+2), 60, l[0]), (sg*(a+6), 90, l[1]), ('d', sg*(a+3), -.045, l[2]), ('d', sg*(a-1), (y-.045)/2, l[2]-1), ('d', sg*(a+dx), y+h.r(.004), l[3])], w, .010, n=n, mid=.4, sub=sub, **k)
@@ -164,7 +177,7 @@ def wolf(h):
     framing(h, 66, -.092, l=(18, 15, 13, 14), w=.026, dx=2); fringe(h, [(-50, -60, 114), (-33, -40, 108), (-16, -14, 112), (2, 6, 105), (20, 25, 111), (37, 42, 107), (52, 61, 114)], l=(10, 23, 21, 14, 9), tip=1.6)
 @style
 def long(h):
-    h.cap(LINE, top=6.5); crown(h, 10, 92)
+    h.fk = 1.1; h.cap(LINE, top=6.5); crown(h, 10, 92)
     for i in range(14): a = 82+i*(196/13); k = (a-180)/98; a2 = 180+k*62; h.clump([(a+h.r(3), 12, 9), (a, 46, 17), (a, 82, 19), ('d', a, -.045, 17), ('d', 180+k*84, -.110, 21), ('d', a2, -.200, 44+8*(1-abs(k))), ('d', a2, -.330, 50+10*(1-abs(k))), ('d', a2+h.r(4), -.455+.05*abs(k)+h.r(.016), 44)], .044, .011, n=17, mid=.62, sub=2, sp=.3, wave=.002, wn=1.4)
     for sg in (1, -1): h.clump([(sg*52, 26, 11), (sg*64, 62, 18), (sg*68, 90, 15), ('d', sg*64, -.050, 14), ('d', sg*56, -.110, 22), ('d', sg*44, -.180, 52), ('d', sg*40, -.255, 58)], .028, .010, n=15, mid=.45, sub=1, sp=.4)
     fringe(h, [(-54, -60, 116), (-38, -44, 108), (-22, -26, 106), (-7, -8, 109), (8, 10, 106), (23, 28, 109), (39, 45, 107), (54, 60, 116)])
@@ -208,7 +221,7 @@ def braid(h):
     framing(h, 62, -.090, w=.020, sub=0); fringe(h, [(-52, -60, 114), (-36, -44, 107), (-20, -26, 109), (-4, -8, 106), (12, 14, 109), (28, 34, 106), (45, 52, 112)], part=14)
 @style
 def mane(h):                       # シオン: 腰までの荒れた銀髪
-    h.cap(LINE, top=6.5); crown(h, 12, 82, l=(8, 24, 28, 32), a0=-165, a1=165, tip=1.3, w=.036)
+    h.fk = 1.0; h.cap(LINE, top=6.5)          # 山賊頭(重い衣装)も使うので、面を節約する; crown(h, 12, 82, l=(8, 24, 28, 32), a0=-165, a1=165, tip=1.3, w=.036)
     for i in range(12): a = 84+i*17.5; k = (a-180)/96; a2 = 180+k*66; e = h.r(.05); h.clump([(a, 14, 9), (a, 46, 20), (a, 82, 22), ('d', a, -.045, 20), ('d', 180+k*86, -.110, 26), ('d', a2, -.210, 48), ('d', a2+h.r(6), -.340+e*.5, 58), ('d', a2+h.r(9), -.450+e, 74)], .040, .012, n=16, mid=.45, sub=2, sp=.55, tip=1.5, wave=.005, wn=1.6)
     for i in range(9): a = 96+i*21; h.clump([(a, 40, 9), (a, 74, 20), ('d', a, -.040, 20), ('d', a+h.r(6), -.100, 30), ('d', a+h.r(10), -.150+h.r(.02), 52)], .032, .011, n=11, mid=.42, sub=1, tip=1.5)
     for sg in (1, -1): h.clump([(sg*50, 26, 11), (sg*62, 60, 20), (sg*68, 90, 18), ('d', sg*64, -.046, 13), ('d', sg*58, -.092, 10), ('d', sg*52, -.136, 8)], .028, .010, n=14, mid=.42, sub=2, sp=.35, tip=1.6)          # 立ちえりの内側に収める
@@ -273,8 +286,8 @@ def goat(h):
     for a, y in ((-13, -.112), (-8.5, -.126), (-4, -.138), (0, -.146), (4, -.138), (8.5, -.126), (13, -.112)): h.lock([('s', a, -.085-abs(a)*.0002, -1), ('s', a, -.094, 5), ('s', a*.95, -.108, 6), ('s', a*.6, y, 3)], .013, .006, n=9, mid=.45, root=.4, tip=1.5, q=1)
 
 def bake(name, kind='B'):
-    b = name.startswith('beard_'); key = name.split('_', 1)[1]; h = Hair(seed=sum(map(ord, key))+7)
-    if b: HD.append('man'); (BRD.get(key) or BRD[key+'_'])(h); HD.pop(); m0 = 1
+    b = name.startswith('beard_'); key = name.split('_', 1)[1]; h = Hair(seed=sum(map(ord, key))+7, soft=not b)
+    if b: HD.append('man' if key == 'goat' else 'beard'); (BRD.get(key) or BRD[key+'_'])(h); HD.pop(); m0 = 1
     else: STY[key](h)
     m = h.bake(kind); m['v'] = m['v']-body(kind).H.astype(np.float32); m['meta']['local'] = 1; return m
 if __name__ == '__main__':

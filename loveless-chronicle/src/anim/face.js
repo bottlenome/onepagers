@@ -20,7 +20,7 @@ export class FaceMesh {
   constructor(F, look, H, haired) {
     const B = this.B = F.pos.slice(); if (haired) for (let i = 0; i < B.length; i += 3) { const x = B[i], y = B[i + 1], z = B[i + 2] + .006, l = Math.hypot(x, y, z) || 1, t = clamp(((y * .927 - z * .375) / l - .62) / .18, 0, 1), d = t * t * (3 - 2 * t) * .005 / l; B[i] -= x * d; B[i + 1] -= y * d; B[i + 2] -= z * d; }
     this.F = F; const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', this.p = new THREE.BufferAttribute(B.slice(), 3)); this.p.setUsage(THREE.DynamicDrawUsage); for (const k in F.at) g.setAttribute(k, F.at[k]); g.setIndex(F.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), .2); if (F.far) { g.userData.far = F.far; g.userData.idx = F.idx; }
-    this.w = {}; this.meshes = [0, 1].map(q => { const m = new THREE.Mesh(g, look.faceMaterial(!!q)); if (!q) m.layers.enable(1); m.frustumCulled = false; m.position.copy(H); return m; }); const u = look.u; this.u = u; u.uFaceT.value = F.tex; u.uEyeP.value.set(F.eye.ir[0] * (F.eye.ir[1] > .0155 ? 1.06 : 1), F.eye.ir[1], F.eye.w, Math.max(.0006, (F.eye.ir[1] - .0118) * .36)); u.uLids.value.z = F.eye.sh; this.outline = this.meshes[1];
+    this.w = {}; this.meshes = [0, 1].map(q => { const m = new THREE.Mesh(g, look.faceMaterial(!!q)); if (!q) m.layers.enable(1); m.frustumCulled = false; m.position.copy(H); return m; }); const u = look.u; this.u = u; u.uFaceT.value = F.tex; u.uEyeP.value.set(F.eye.ir[0], F.eye.ir[1], F.eye.w, Math.max(.0006, (F.eye.ir[1] - .0118) * .36)); u.uLids.value.z = F.eye.sh; this.outline = this.meshes[1];
   }
   // w: { 素の名前: 重み }。変わったときだけ頂点を書きなおす
   set(w) {
