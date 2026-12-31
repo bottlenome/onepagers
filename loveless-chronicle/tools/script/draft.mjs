@@ -5,13 +5,14 @@
 // 直しの一件: { id, was: 元の文, now?: 直した文, cut?: 消す, add?: [{ name, text }] この後に足す }
 import { readFileSync, writeFileSync, readdirSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { check, count, table } from './style.mjs';
 
-export const DIR = fileURLToPath(new URL('../../docs/script/', import.meta.url)), LONG = 48;
+export const DIR = fileURLToPath(new URL('../../docs/script/', import.meta.url));
 const hash = s => { let a = 2166136261, b = 5381; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 16777619) >>> 0; b = (Math.imul(b, 33) + n) >>> 0; } return (a.toString(36) + b.toString(36)).slice(0, 9); };
 const chapters = () => readdirSync(DIR).filter(f => /^\d+\.md$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b)), disk = f => readFileSync(DIR + f, 'utf8');
 
 export function build(read = disk) {
-  const D = { groups: [], scenes: [], lines: [] }, src = new Map(), seen = new Map(), long = [], bad = [];
+  const D = { groups: [], scenes: [], lines: [] }, src = new Map(), seen = new Map(), bad = [];
   for (const f of chapters()) {
     const g = 'n' + parseInt(f); let s = null, pick = '';
     read(f).split('\n').forEach((raw, i) => {
@@ -24,11 +25,10 @@ export function build(read = disk) {
       if (!l || !s || (sub && (!pick || l.k === 'pick'))) return bad.push(`${f}:${i + 1} ${t}`);
       if (sub) l.c = `${pick}を選んだとき`; else pick = l.k === 'pick' ? l.t : '';
       let id = `${s}-${hash(l.n + l.t)}`; const k = seen.get(id) || 0; seen.set(id, k + 1); if (k) id += '-' + k;
-      if (l.k !== 'act' && [...l.t.replace(/\{[^{}]+\}/g, '名前名前')].length > LONG) long.push(`${f}:${i + 1} ${l.t}`);
       D.lines.push({ id, s, ...l }); src.set(id, { f, i, head: raw.slice(0, raw.length - raw.trimStart().length + t.length - l.t.length), l });
     });
   }
-  return { D, src, long, bad };
+  return { D, src, bad };
 }
 
 export function apply(edits, read = disk, write = (f, s) => writeFileSync(DIR + f, s)) {
@@ -48,8 +48,8 @@ export function apply(edits, read = disk, write = (f, s) => writeFileSync(DIR + 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , cmd, path, dry] = process.argv;
   if (cmd === 'build' && path) {
-    const { D, long, bad } = build(); if (bad.length) { console.error('読めない行:\n' + bad.join('\n')); process.exit(1); }
-    writeFileSync(path, JSON.stringify(D)); if (long.length) console.log(`窓に入りきらないかもしれない行(${LONG}字より長い):\n` + long.join('\n')); console.log(`${D.scenes.length} 場面 ${D.lines.length} 行 → ${path}`);
+    const { D, bad } = build(), off = check(D); if (bad.length) { console.error('読めない行:\n' + bad.join('\n')); process.exit(1); }
+    writeFileSync(path, JSON.stringify(D)); console.log(`${D.scenes.length} 場面 ${D.lines.length} 行 → ${path}\n${table(count(D.lines.filter(l => l.k === 'say').map(l => l.t)))}`); if (off.length) console.log('文体の決まり(docs/style.md)から外れた所:\n' + off.join('\n'));
   } else if (cmd === 'apply' && path) {
     const E = JSON.parse(readFileSync(path, 'utf8')), r = apply(Array.isArray(E) ? E : Object.values(E), undefined, dry ? () => {} : undefined);
     console.log(`${r.done.length} 件を書き戻した${dry ? '(ためし)' : ''}`); for (const f of r.failed) console.log(`手で: ${f.id} ${f.why}\n   ${f.was}${f.now ? '\n → ' + f.now : ''}`);

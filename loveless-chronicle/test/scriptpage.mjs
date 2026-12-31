@@ -1,8 +1,10 @@
 // 新しい台本が読める形か。直し頁を実際に押して、直しが保存先に入り、台本へ書き戻せるところまで
 import { readFileSync } from 'fs';
-import { openPage } from './lib/scriptpage.mjs'; import { build, apply, DIR } from '../tools/script/draft.mjs';
-const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, { D, bad: unread, long } = build();
-ok(!unread.length, '読めない行 ' + unread.join(' / ')); ok(!long.length, '長い行 ' + long.join(' / ')); ok(D.lines.every(l => /^[\w.-]+$/.test(l.id)) && new Set(D.lines.map(l => l.id)).size === D.lines.length, '行の番号'); ok(D.scenes.every(s => D.lines.some(l => l.s === s.id)), '空の場面');
+import { openPage } from './lib/scriptpage.mjs'; import { build, apply, DIR } from '../tools/script/draft.mjs'; import { check, count } from '../tools/script/style.mjs';
+const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, { D, bad: unread } = build(), off = check(D);
+ok(!unread.length, '読めない行 ' + unread.join(' / ')); ok(!off.length, '文体の決まり(docs/style.md)\n  ' + off.join('\n  ')); ok(D.lines.every(l => /^[\w.-]+$/.test(l.id)) && new Set(D.lines.map(l => l.id)).size === D.lines.length, '行の番号'); ok(D.scenes.every(s => D.lines.some(l => l.s === s.id)), '空の場面');
+// 細切れの台詞と、同じ形の二文が続く台詞を、数で見分けられるか
+const c1 = count(['勝った。私だ。', '行くよ。今だ。']), c2 = count(['薬草を買ってくるから、それまで倒れないでよ。']); ok(c1.choppy === 1 && c1.two === 1 && c1.per < 6 && c2.choppy === 0 && c2.one === 1 && c2.why === 1, '数え方 ' + JSON.stringify([c1, c2]));
 const [S1, S2] = D.scenes, say = D.lines.filter(l => l.s === S1.id && l.k === 'say' && !l.c && !l.t.includes('{')), [A, B, C, E] = say, pick = D.lines.find(l => l.s === S1.id && l.k === 'pick'), row = l => `.ln[data-id="${l.id}"]`, hashOf = s => '#s-' + s.id.replace(/\./g, '-');
 const P = await openPage({ hash: hashOf(S1) }), { page } = P, db = () => page.evaluate(() => window.fake.all()), rest = () => page.waitForTimeout(900); let M;
 ok(await page.locator('.ln').count() === D.lines.filter(l => l.s === S1.id).length, '行の数');

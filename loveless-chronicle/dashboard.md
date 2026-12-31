@@ -11,7 +11,7 @@
 - 入口: `index.html`(`dist/` のプログラムと `assets/` の素材を読む。**1ファイル完結ではない**)
 - 技術: three.js(WebGL2)+ 自前のシェーダー。サーバー不要、GitHub Pages でそのまま動く
 - 遊べる環境: パソコン(キーボードとマウス、ゲームパッド)、スマートフォン・タブレット(タッチ、縦横どちらも)
-- 書類: [設計](docs/design.md) / [転職と編成の設計](docs/job-loop.md) / [元ネタの決まり](docs/loveless-world.md) / [前の物語(いま動いているもの)](docs/scenario.md) / 新しい物語(まだ入っていない): [年表](docs/plot.md)・[ストーリー](docs/story.md)・[台本](docs/script/1.md) / [町と迷宮の名前](docs/places.md) / [開発の手引き](docs/development.md)
+- 書類: [設計](docs/design.md) / [転職と編成の設計](docs/job-loop.md) / [元ネタの決まり](docs/loveless-world.md) / [前の物語(いま動いているもの)](docs/scenario.md) / 新しい物語(まだ入っていない): [年表](docs/plot.md)・[ストーリー](docs/story.md)・[台本](docs/script/1.md)・[台本の文体](docs/style.md) / [町と迷宮の名前](docs/places.md) / [開発の手引き](docs/development.md)
 
 ## 遊びの流れ
 
@@ -97,7 +97,7 @@
 
 ## 課題
 
-- [ ] **物語を作り直し中**: 前の物語は、主な人物九人が「大事なことを忘れた人」で、話がくり返しになっていた。「怪物退治 × 謎解き + ライバルのカンナ」に決め、年表と人物は [docs/plot.md](docs/plot.md)、36場面のストーリーは [docs/story.md](docs/story.md)。台本は1章と2章の案を [docs/script/](docs/script/) に書いた。3章から先の台本と、ゲームへの組みこみは、これから
+- [ ] **物語を作り直し中**: 前の物語は、主な人物九人が「大事なことを忘れた人」で、話がくり返しになっていた。「怪物退治 × 謎解き + ライバルのカンナ」に決め、年表と人物は [docs/plot.md](docs/plot.md)、36場面のストーリーは [docs/story.md](docs/story.md)。台本は1章と2章の案を [docs/script/](docs/script/) に書き、文体の決まり([docs/style.md](docs/style.md))に合わせて書き直した。3章から先の台本と、ゲームへの組みこみは、これから
 - [ ] 実機で遊び、画質の既定値と手ごわさを直す
 - [ ] 曲と効果音を耳で聴いて直す
 - [ ] 素材は合わせて約 78MB(題字までに 8.3MB、最初の町までに 20MB)。遊びながら少しずつ読むが、通信量を減らす余地がある(曲の圧縮)

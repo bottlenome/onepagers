@@ -100,17 +100,17 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 
 ## 台詞を直す
 
-新しい物語の台本は `docs/script/*.md`(章ごとに一つ)。まだゲームには入っていない。読んで直すための頁(`tools/script/page/`、作者だけが見られる)に出し、直した分を台本へ書き戻す。
+新しい物語の台本は `docs/script/*.md`(章ごとに一つ)。まだゲームには入っていない。書き方の決まりは [style.md](style.md)。読んで直すための頁(`tools/script/page/`、作者だけが見られる)に出し、直した分を台本へ書き戻す。
 
 ```sh
-node tools/script/draft.mjs build <出す所>/script.json     # 台本を、頁が読む形にする。長すぎる行も知らせる
+node tools/script/draft.mjs build <出す所>/script.json     # 台本を、頁が読む形にする。文体の決まりから外れた所も知らせる
 node tools/script/draft.mjs apply 直し.json --dry           # 書き戻しの下見。--dry を外すと docs/script/ を書きかえる
 ```
 
 `直し.json` は `[{ id, was, now?, cut?, add?: [{ name, text }] }]`。`was` がいまの文と違う行と、選ぶ言葉を消す・足す直しは、書かずに「手で」と知らせる。
 
 1. 頁の保存先から `lines`(行ごとの直し)と `memos`(方針・話し方・場面への注文)を読む。`done` の付いた行は、もう入れたもの
-2. 書きかえた行(`now` `cut` `add`)はそのまま入れる。任された行(`ask`、`memos` の `all`)は、注文と、その人がすでに直した行をお手本に言い直す
+2. 書きかえた行(`now` `cut` `add`)はそのまま入れる。任された行(`ask`、`memos` の `all`)は、注文と、その人がすでに直した行をお手本に、`docs/style.md` の決まりで言い直す
 3. 頁に新しい `script.json` を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
 
 いまゲームで動いている前の物語の文は、`node tools/script/script.mjs extract <出す先.json>` で抜き出し、`apply` で `src/` へ書き戻せる。
