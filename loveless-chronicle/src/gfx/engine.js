@@ -17,8 +17,8 @@ export class Engine {
     this.renderer.debug.checkShaderErrors = true; U.uNoise.value = makeNoise(this.renderer); U.uSurf.value = makeSurfaces(this.renderer);
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true; this.camera = new THREE.PerspectiveCamera(50, 1, .12, 3200); this.env = new Env(); this.pipe = new Pipeline(this.renderer, this.q); this.focus = new THREE.Vector3(); this.frustum = new THREE.Frustum(); this.outdoor = new THREE.Group(); this.scene.add(this.outdoor);
   }
-  async loadWorld(url) {
-    this.terrain = await Terrain.load(url); this.sky = makeSky(); this.grass = new Grass(this.terrain, this.q); this.flora = new Flora(this.terrain, this.q); this.water = makeWater(this.terrain);
+  async loadWorld(url, shape) {
+    this.terrain = await Terrain.load(url, shape); this.sky = makeSky(); this.grass = new Grass(this.terrain, this.q); this.flora = new Flora(this.terrain, this.q); this.water = makeWater(this.terrain);
     this.outdoor.add(this.terrain.mesh, this.grass.group, this.flora.group, this.water); this.scene.add(this.sky);
   }
   // 遊びながら画質を変える。影のふちの柔らかさ(材質に焼きこむ)だけは、次に開いたときから

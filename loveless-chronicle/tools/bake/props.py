@@ -164,10 +164,42 @@ def _(w): w.sdf(U(.03, ell((0, .18, 0), (.27, .20, .15)), box((0, .10, 0), (.24,
 @wp('teacup', dict(main='#e9e4da', trim='#7fa3c7', leather='#8a6a4a'), kind='prop')
 def _(w): [w.sdf(D(.003, S(lambda p, x=x: np.maximum(np.sqrt((p[:, 0]-x)**2+p[:, 2]**2)-(.030+.018*np.sqrt(np.clip(p[:, 1]/.07, 0, 1))), np.abs(p[:, 1]-.035)-.035)), S(lambda p, x=x: np.maximum(np.sqrt((p[:, 0]-x)**2+p[:, 2]**2)-(.024+.018*np.sqrt(np.clip(p[:, 1]/.07, 0, 1))), .010-p[:, 1]))), 220, 'main', NON, (x-.06, -.01, -.06), (x+.06, .09, .06), step=.006, gloss=.6) for x in (-.11, .11)]
 
+# ---- 始まりの5分(src/story/opening.js)だけで使う物。props.bin には入れず、opening.bin に分ける ----
+OP = ('cart', 'cart_wheel', 'broken_sword')
+@wp('cart', dict(main='#a98058', trim='#7a5638', metal='#6d7078'), kind='prop')
+def _(w):
+    """二輪の荷車。引き手は +z、車軸は原点の真上 .52"""
+    bx = lambda c, h, sl='main', R=None, tn=.5, n=60, r=.010, st=.022: w.sdf(box(c, h, r, R), n, sl, WOOD, tuple(A3(c)-max(h)-.05) if R is not None else tuple(A3(c)-A3(h)-.04), tuple(A3(c)+max(h)+.05) if R is not None else tuple(A3(c)+A3(h)+.04), step=st, tone=tn, gloss=.12)
+    for i in range(6): bx(((i-2.5)*.205, .690+.004*(i % 2), -.12), (.098, .024, 1.02), tn=.50+.05*((i*7) % 3-1), n=44, st=.030)
+    for x in (-1, 1):
+        w.sdf(tube([(x*.50, .635, -1.10), (x*.48, .650, .2), (x*.41, .720, 1.35), (x*.39, .800, 2.20)], [.046, .046, .040, .034]), 160, 'trim', WOOD, (min(x*.38, x*.52)-.08, .55, -1.2), (max(x*.38, x*.52)+.08, .88, 2.3), step=.022, tone=.5, gloss=.12)
+        for k, y in enumerate((.795, .985)): bx((x*.625, y, -.12), (.018, .082, 1.00), tn=.53-.05*k, n=50, st=.026)
+        for z in (-1.04, -.42, .22, .82): bx((x*.655, .850, z), (.024, .240, .036), 'trim', n=40, st=.018)
+        bx((x*.46, .330, .92), (.030, .330, .030), 'trim', n=40, st=.018)
+    for k, y in enumerate((.795, .985)): bx((0, y, -1.120), (.625, .082, .018), tn=.50+.05*k, n=50, st=.024)
+    bx((0, .795, .880), (.625, .082, .018), n=50, st=.024); bx((0, .620, -.12), (.640, .040, .055), 'trim', n=40); w.sdf(cap((-.74, .52, -.12), (.74, .52, -.12), .036, .036), 80, 'metal', MET, (-.82, .44, -.2), (.82, .60, -.04), step=.018, gloss=.5)
+    w.sdf(cap((-.44, .805, 2.16), (.44, .805, 2.16), .026, .026), 90, 'trim', WOOD, (-.52, .74, 2.08), (.52, .87, 2.24), step=.016, tone=.6, gloss=.3)
+    for x in (-1, 1): w.sdf(box((x*.665, .985, .82), (.022, .030, .052), .006), 24, 'metal', MET, (x*.665-.05, .92, .74), (x*.665+.05, 1.05, .90), step=.014, gloss=.6)
+@wp('cart_wheel', dict(trim='#7a5638', metal='#6d7078', main='#a98058'), kind='prop')
+def _(w):
+    """車輪。軸は x"""
+    R = .50; ring = lambda r0, r1, h, c=.006: S(lambda p: np.maximum(np.maximum(np.hypot(p[:, 1], p[:, 2])-r1, r0-np.hypot(p[:, 1], p[:, 2])), np.abs(p[:, 0])-h)-c); lo, hi = (-.12, -.58, -.58), (.12, .58, .58)
+    w.sdf(ring(R-.070, R-.012, .030), 420, 'trim', WOOD, lo, hi, step=.019, tone=.52, gloss=.12); w.sdf(ring(R-.012, R+.008, .034, .003), 380, 'metal', MET, lo, hi, step=.014, gloss=.5, tone=.5); w.sdf(cap((-.085, 0, 0), (.085, 0, 0), .070, .070), 110, 'trim', WOOD, (-.18, -.1, -.1), (.18, .1, .1), step=.016, tone=.5)
+    w.sdf(U(0, *[cap((0, np.sin(a)*.06, np.cos(a)*.06), (0, np.sin(a)*(R-.05), np.cos(a)*(R-.05)), .026, .021) for a in np.arange(8)*np.pi/4+.2]), 300, 'main', WOOD, lo, hi, step=.016, tone=.5, gloss=.12)
+@wp('broken_sword', dict(metal='#b4b8c0', trim='#8a7040', leather='#4e3829'), kind='prop')
+def _(w):
+    """折れた剣。刃は +z"""
+    w.sdf(cap((0, 0, -.16), (0, 0, .02), .014, .013), 90, 'leather', LEA, (-.04, -.04, -.2), (.04, .04, .06), step=.007); w.sdf(cap((-.095, 0, .035), (.095, 0, .035), .012, .012), 70, 'trim', MET, (-.13, -.04, 0), (.13, .04, .07), step=.007, gloss=.8); w.sdf(ball((0, 0, -.175), .022), 50, 'trim', MET, (-.04, -.04, -.21), (.04, .04, -.14), step=.007, gloss=.8)
+    a = [(-.031, 0, .045), (.031, 0, .045), (.029, 0, .40), (.010, 0, .345), (-.006, 0, .425), (-.029, 0, .37)]; T = .0065; V = []
+    for sy in (1, -1):
+        c = (0, sy*T, .22)
+        for i in range(6): q = [a[i], a[(i+1) % 6], c]; V += q if sy < 0 else q[::-1]
+    w.tri(V, 'metal', MET, .5, .95); w.tri(A3(V).reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3), 'metal', MET, .5, .95)
+
 if __name__ == '__main__':
     from multiprocessing import Pool
-    names = [k for k in WP if len(sys.argv) < 2 or k in sys.argv[1:]]
+    op = 'opening' in sys.argv; names = [k for k in WP if (k in OP) == op and (op or len(sys.argv) < 2 or k in sys.argv[1:])]          # python props.py opening → opening.bin
     def one(k): fn, p, meta = WP[k]; w = W(); fn(w); return k, w.done(pal=p, **meta)
     with Pool(2) as pool: r = dict(pool.map(one, names))
     for k, m in r.items(): print(k, len(m['f']), end='  ')
-    print(); print(write_bin(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/props.bin'), r, {})//1024, 'KB')
+    print(); print(write_bin(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/', 'opening.bin' if op else 'props.bin'), r, {})//1024, 'KB')

@@ -6,13 +6,14 @@ import { clamp, fetchGz } from '../core/util.js';
 const S = 1536, R = 1024, ST = S / R;
 
 export class Terrain {
-  static async load(url) {
+  // shape: 読みこんだ高さと地面の種類を、使う前に手直しする(始まりの5分の山道だけが使う)
+  static async load(url, shape) {
     const buf = await fetchGz(url), dv = new DataView(buf), hl = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
     const b = new Uint8Array(buf, 4 + hl), n = R * R, H = new Float32Array(n), k = (head.hi - head.lo) / 65535;
     for (let j = 0; j < R; j++) { let a = 0; for (let i = 0; i < R; i++) { const q = j * R + i; a = (a + (b[q] | b[n + q] << 8)) & 65535; H[q] = head.lo + a * k; } }
     const plane = (off, res) => { const o = new Uint8Array(res * res); for (let j = 0; j < res; j++) { let a = 0; for (let i = 0; i < res; i++) { a = (a + b[off + j * res + i]) & 255; o[j * res + i] = a; } } return o; };
     const A = [0, 1, 2, 3].map(i => plane(n * (2 + i), R)), rb = head.resB, B = [0, 1, 2, 3].map(i => plane(n * 6 + i * rb * rb, rb));
-    return new Terrain(H, A, B, rb, head.river);
+    shape?.(H, A, B, rb); return new Terrain(H, A, B, rb, head.river);
   }
   constructor(H, A, B, rb, river) {
     Object.assign(this, { H, A, B, rb, river });

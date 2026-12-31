@@ -8,8 +8,8 @@ import { Sites, Interior } from './site.js';
 const tmp = { x: 0, y: 0, z: 0 };
 export class World {
   constructor(eng) { this.e = eng; this.inner = null; this.innerId = null; this.blanks = []; this.extra = []; this.cache = new Map(); this.where = {}; this.fxLights = []; this.L = []; this.lt = 0; }
-  async load(base, onStep) {
-    this.base = base; const [, sites] = await Promise.all([this.e.loadWorld(base + 'world/terrain.bin').then(() => onStep?.('地形')), Sites.load(base + 'world/sites/').catch(e => { console.warn('sites', e); return null; })]); this.sites = sites; const F = this.e.flora, T = this.e.terrain; onStep?.('町');
+  async load(base, onStep, shape) {
+    this.base = base; const [, sites] = await Promise.all([this.e.loadWorld(base + 'world/terrain.bin', shape).then(() => onStep?.('地形')), Sites.load(base + 'world/sites/').catch(e => { console.warn('sites', e); return null; })]); this.sites = sites; const F = this.e.flora, T = this.e.terrain; onStep?.('町');
     sites?.paint?.(T); this.nTree = F.scatter((x, z) => !!sites?.inside?.(x, z) || !!townAt(x, z, -8) || !!spotAt(x, z, -4)); if (sites) { for (const f of sites.flora) F.add(...f); this.e.outdoor.add(sites.group); } else F.add('lilac', -545, 262, 1, .3); onStep?.('森'); this.t = T;
   }
   async enter(id) {     // 内部へ
