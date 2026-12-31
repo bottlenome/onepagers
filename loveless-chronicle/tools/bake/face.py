@@ -106,10 +106,10 @@ class Eye:                        # 目の開きの形。u は目がしら -1 �
     def closed(s, u): v = np.clip(u, -1, 1); e = np.interp(v, [-1, 1], [s.up(-1.), s.up(1.)]); return e + (s.sh-e*.35)*(1-np.abs(v)**2.3)                 # とじた目: 下まぶたの近くで、ゆるく下へ弓なり
     def happy(s, u): v = np.clip(u, -1, 1); e = np.interp(v, [-1, 1], [s.up(-1.), s.up(1.)]); return e - .0010 + s.k.get('hap', .0062)*(1-np.abs(v)**2.0)   # 笑ってとじた目: 上へ弓なり
 
-GIRL_EYE = dict(c=(.0392, -.0115), w=.0194, up=[(-1, -4.6), (-.96, -1.6), (-.88, 3.0), (-.72, 8.6), (-.48, 12.6), (-.2, 14.4), (.1, 14.5), (.4, 13.2), (.68, 10.6), (.88, 7.2), (1, 3.8)], lo=[(-1, -4.6), (-.92, -7.0), (-.7, -10.2), (-.4, -12.4), (0, -13.6), (.35, -13.3), (.62, -11.0), (.82, -6.8), (.95, -.4), (1, 3.8)], ir=(.0130, .0158), shut=-.0076)
-BOY_EYE = dict(c=(.0386, -.0105), w=.0192, up=[(-1, -3.6), (-.95, -1.4), (-.84, 2.4), (-.64, 6.0), (-.34, 8.4), (0, 9.2), (.35, 8.6), (.66, 7.0), (.88, 5.0), (1, 3.2)], lo=[(-1, -3.6), (-.9, -5.4), (-.64, -7.8), (-.25, -9.5), (.15, -10.0), (.5, -8.9), (.76, -5.8), (.93, -.6), (1, 3.2)], ir=(.0110, .0126), shut=-.0052, hap=.0048)
+GIRL_EYE = dict(c=(.0392, -.0115), w=.0194, up=[(-1, -2.4), (-.96, .4), (-.88, 4.4), (-.72, 9.2), (-.48, 12.8), (-.2, 14.4), (.1, 14.5), (.4, 13.2), (.68, 10.4), (.88, 6.6), (1, 2.2)], lo=[(-1, -2.4), (-.92, -5.6), (-.7, -9.8), (-.4, -12.4), (0, -13.6), (.35, -13.6), (.62, -12.0), (.82, -8.8), (.94, -4.0), (1, 2.2)], ir=(.0133, .0170), shut=-.0076)
+BOY_EYE = dict(c=(.0386, -.0105), w=.0192, up=[(-1, -2.4), (-.95, -.4), (-.84, 3.0), (-.64, 6.2), (-.34, 8.4), (0, 9.2), (.35, 8.6), (.66, 7.0), (.88, 4.7), (1, 2.2)], lo=[(-1, -2.4), (-.9, -4.8), (-.64, -7.7), (-.25, -9.5), (.15, -10.0), (.5, -9.4), (.76, -7.2), (.93, -2.8), (1, 2.2)], ir=(.0114, .0138), shut=-.0052, hap=.0048)
 # spikes: (根元の位置 u, 長さmm, 外への倒れ, 根元の半幅mm)
-STYLE = dict(lash=(1.3, 3.7, 4.9), wing=(1.25, 4.6), spikes=((.50, 5.2, 1.5, .55), (.70, 7.0, 1.8, .62), (.87, 8.0, 2.2, .66), (.99, 7.4, 3.4, .60)), lo=(.30, .95), brow=dict(pts=[(.0150, .0160), (.026, .0192), (.040, .0210), (.052, .0190), (.0635, .0130)], th=[1.1, 3.2, 3.8, 2.3, .15]))
+STYLE = dict(lash=(1.3, 3.5, 5.0), wing=(1.40, 6.4), spikes=((.50, 5.2, 2.0, 1.5), (.76, 7.6, 2.3, 1.8)), lo=(.18, .60), brow=dict(pts=[(.0150, .0160), (.026, .0192), (.040, .0210), (.052, .0190), (.0635, .0130)], th=[1.1, 3.2, 3.8, 2.3, .15]))
 def loopn(P):                      # 閉じた折れ線の外向き
     t = np.roll(P, -1, 0)-np.roll(P, 1, 0); n = np.stack([t[:, 1], -t[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)+1e-12; a = (P*np.roll(P[:, ::-1], -1, 0)*A((1, -1))).sum(); return n if a > 0 else -n
 fit = lambda pts, n: (lambda p: np.stack([crv(np.c_[np.linspace(0, 1, len(p)), p[:, i]])(np.linspace(0, 1, n)) for i in range(p.shape[1])], 1))(A(pts))
@@ -208,13 +208,13 @@ class Rig:
         nx, ny = 14, 10; gx = np.linspace(-1, 1, nx+1)*(W+.0040)+cx; gy = np.linspace(cy+E.lo(np.linspace(-1, 1, 50)).min()-.0045, cy+E.up(np.linspace(-1, 1, 50)).max()+.0045, ny+1); g = np.stack(np.meshgrid(gx, gy), -1).reshape(-1, 2); ev = np.c_[g, s.ze(g[:, 0], g[:, 1])]; uu = (g[:, 0]-cx)/W
         add('eye', lambda z: ev, quads(nx, ny), 'eye', np.zeros(len(ev)))
         # 上まつ毛
-        L = st['lash']; wx, wy = st['wing'][0], st['wing'][1]/1000; th = crv([(-1, .35), (-.72, L[0]), (0, L[1]), (.55, L[2]), (.92, L[2]*1.05)]); q = -np.cos(np.linspace(.03, 1, 21)**.96*np.pi*.88); q = np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 21), q); q = np.linspace(-.985, .90, 21); bz = lambda a, b, c, t: a*(1-t)**2+b*2*t*(1-t)+c*t*t; tw = A([.34, .68, 1.])[:, None]
+        L = st['lash']; wx, wy = st['wing'][0], st['wing'][1]/1000; th = crv([(-1, .35), (-.72, L[0]), (0, L[1]), (.55, L[2]), (.92, L[2]*1.05)]); q = -np.cos(np.linspace(.03, 1, 21)**.96*np.pi*.88); q = np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 21), q); q = np.linspace(-.985, .90, 21); bz = lambda a, b, c, t: a*(1-t)**2+b*2*t*(1-t)+c*t*t; tw = A([.2, .4, .6, .8, 1.])[:, None]
         def curves(z):
-            o = min(z['o'], 1.); a, b, c = s.lid({**z, 'o': max(z['o'], 1.)}, q); T = th(q)/1000; x = cx+W*q; lo1, up1 = np.c_[x, a-.0005], np.c_[x, a+T]; tip = A((cx+W*wx, cy+E.upper(1.)+wy)); e = np.c_[[cx+W*1.03], [s.lid({**z, 'o': max(z['o'], 1.)}, A([.975]))[0][0]-.0003]]; lo1 = np.concatenate([lo1, bz(lo1[-1:], e, tip, tw)]); up1 = np.concatenate([up1, bz(up1[-1:], up1[-1:]+A([[W*.10, -.0004]]), tip, tw)])
+            o = min(z['o'], 1.); a, b, c = s.lid({**z, 'o': max(z['o'], 1.)}, q); T = th(q)/1000; x = cx+W*q; lo1, up1 = np.c_[x, a-.0005], np.c_[x, a+T]; tip = A((cx+W*wx, cy+E.upper(1.)+wy)); e = np.c_[[cx+W*1.06], [s.lid({**z, 'o': max(z['o'], 1.)}, A([.975]))[0][0]+.0004]]; lo1 = np.concatenate([lo1, bz(lo1[-1:], e, tip, tw)]); up1 = np.concatenate([up1, bz(up1[-1:], up1[-1:]+A([[W*.16, -.0012]]), tip, tw)])
             hp = z['hap']; c0 = s.lid({**z, 'o': 0.}, q)[2]; lo0, up0 = np.c_[x, c0-T*(.86-.10*hp)], np.c_[x, c0+.0005+T*.10]; tip0 = A((cx+W*(wx+.03), cy+E.upper(1.)-.0026-.0016*hp)); e0 = np.c_[[cx+W*1.02], [cy+E.upper(1.)-.0012]]; lo0 = np.concatenate([lo0, bz(lo0[-1:], e0-A([[0, .0014]]), tip0, tw)]); up0 = np.concatenate([up0, bz(up0[-1:], e0, tip0, tw)]); return lo1*o+lo0*(1-o), up1*o+up0*(1-o), o
-        nq = len(q)+3; aa = np.r_[(q+1)/2, 1, 1.05, 1.1]
+        nq = len(q)+5; aa = np.r_[(q+1)/2, .97, .99, 1.02, 1.06, 1.1]
         def lash(z):
-            lo, up, o = curves(z); k = 1+.75*(1-o); f = np.r_[np.interp(q, [-1, -.7, .3, .9], [.3, .8, 1, 1]), .9, .6, .25]; zl = lambda p: s.zl(p[:, 0], p[:, 1], k); un = lo+np.c_[np.zeros(nq), np.full(nq, .0006*(2*o-1))]; return np.concatenate([np.c_[un, zl(un)-.0030], np.c_[lo, zl(lo)+.0019*f], np.c_[up, zl(up)+.0009*f]])
+            lo, up, o = curves(z); k = 1+.75*(1-o); f = np.r_[np.interp(q, [-1, -.7, .3, .9], [.3, .8, 1, 1]), 1., 1.05, 1.1, 1.15, 1.2]; zl = lambda p: s.zl(p[:, 0], p[:, 1], k); un = lo+np.c_[np.zeros(nq), np.full(nq, .0006*(2*o-1))]; return np.concatenate([np.c_[un, zl(un)-.0030], np.c_[lo, zl(lo)+.0019*f], np.c_[up, zl(up)+.0009*f]])
         add('lash', lash, quads(nq-1, 2), 'ink', np.concatenate([aa]*3))
         sp = st['spikes']; TS = A([0, .30, .58, .82, 1.]); NS = len(TS)*2-1
         def spikes(z):
@@ -222,13 +222,13 @@ class Rig:
             for u0, ln, lean, r0 in sp:
                 x0 = cx+W*u0; pick = lambda c, x: np.array([np.interp(x, c[:, 0], c[:, 0]), np.interp(x, c[:, 0], c[:, 1])]); L_ = ln/1000; r = r0/1000; res = []
                 for c, sy in ((up, 1.), (lo, -.72)):
-                    p0 = pick(c, x0)-A((0, sy*.0009)); d0 = A((lean+.75, .62*sy)); d0 /= np.hypot(*d0); d1 = A((lean, sy)); d1 /= np.hypot(*d1); p1 = p0+d0*L_*.55; p2 = p0+d0*L_*.42+d1*L_*.62; t = TS[:, None]; q = p0*(1-t)**2+p1*2*t*(1-t)+p2*t*t; g = np.gradient(q, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); m = np.c_[-g[:, 1], g[:, 0]]*sy; h = (r*(1-TS)**.85)[:, None]; res.append(np.concatenate([q[:-1]-m[:-1]*h[:-1], q[:-1]+m[:-1]*h[:-1], q[-1:]]))
-                pts = res[0]*o+res[1]*(1-o); tt = np.r_[TS[:-1], TS[:-1], 1.]; out.append(np.c_[pts, s.zl(pts[:, 0], pts[:, 1], k)+.0012+.0016*tt])
+                    p0 = pick(c, x0)-A((0, sy*.0017)); d0 = A((lean+.35, .55*sy)); d0 /= np.hypot(*d0); d1 = A((lean, sy)); d1 /= np.hypot(*d1); p1 = p0+d0*L_*.55; p2 = p0+d0*L_*.42+d1*L_*.62; t = TS[:, None]; q = p0*(1-t)**2+p1*2*t*(1-t)+p2*t*t; g = np.gradient(q, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); m = np.c_[-g[:, 1], g[:, 0]]*sy; h = (r*(1-TS)**.85)[:, None]; res.append(np.concatenate([q[:-1]-m[:-1]*h[:-1], q[:-1]+m[:-1]*h[:-1], q[-1:]]))
+                pts = res[0]*o+res[1]*(1-o); tt = np.r_[TS[:-1], TS[:-1], 1.]; out.append(np.c_[pts, s.zl(pts[:, 0], pts[:, 1], k)+.0021+.0012*tt])
             return np.concatenate(out)
-        if sp: n4 = len(TS)-1; tri = [t for i in range(n4-1) for t in ((i, n4+i, i+1), (n4+i, n4+i+1, i+1))]+[(n4-1, 2*n4-1, 2*n4)]; add('spike', spikes, np.concatenate([A([t[::-1] for t in tri])+NS*i for i in range(len(sp))]).astype(int), 'ink', np.concatenate([np.r_[TS[:-1], TS[:-1], 1.]*.18+.82*min(1, (u0+1)/2) for u0, *_ in sp]))
+        if sp: n4 = len(TS)-1; tri = [t for i in range(n4-1) for t in ((i, n4+i, i+1), (n4+i, n4+i+1, i+1))]+[(n4-1, 2*n4-1, 2*n4)]; add('spike', spikes, np.concatenate([A([t[::-1] for t in tri])+NS*i for i in range(len(sp))]).astype(int), 'ink', np.concatenate([np.r_[TS[:-1], TS[:-1], 1.]*(1.06-(u0+1)/2)+(u0+1)/2 for u0, *_ in sp]))
         # 下まつ毛
-        ql = np.linspace(.05, .985, 13); tl = np.interp(ql, [.05, .45, .85, 1], [.05, st['lo'][0], st['lo'][1], st['lo'][1]*.9])/1000
-        def lolash(z): _, b, _ = s.lid(z, ql); x = cx+W*ql; p, r = np.c_[x, b-tl], np.c_[x, b+.0003]; k = 1+.75*(1-min(z['o'], 1)); return np.concatenate([np.c_[p, s.zl(x, p[:, 1], k)+.0007], np.c_[r, s.zl(x, r[:, 1], k)+.0008]])
+        ql = np.linspace(.22, .985, 13); tl = np.interp(ql, [.22, .55, .88, 1], [0, st['lo'][0], st['lo'][1], st['lo'][1]*.9])/1000; tq_ = .0003*np.clip((ql-.22)/.3, 0, 1)          # 目じりの側だけ。目がしらまで引くと、目を線で囲った絵になる
+        def lolash(z): _, b, _ = s.lid(z, ql); x = cx+W*ql; p, r = np.c_[x, b-tl], np.c_[x, b+tq_]; k = 1+.75*(1-min(z['o'], 1)); return np.concatenate([np.c_[p, s.zl(x, p[:, 1], k)+.0007], np.c_[r, s.zl(x, r[:, 1], k)+.0008]])
         add('lolash', lolash, quads(12, 1), 'ink', np.concatenate([(ql+1)/2*.6+.55]*2))
         # 眉
         bp = fit(st['brow']['pts'], 13); bt = crv(np.c_[np.linspace(0, 1, 5), st['brow']['th']])(np.linspace(0, 1, 13))/1000; bt[0] *= .72

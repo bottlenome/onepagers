@@ -53,17 +53,18 @@ ${CEL}
 vec3 skinShade(vec3 s){ return s*mix(vec3(.80,.54,.54),vec3(.92,.715,.725),smoothstep(.10,.75,lum(s))); }
 vec3 iris(vec2 p, float side, float up, vec3 V, out float gl){
   // p: 目の中心からの位置(m)。奥まった面に描いたように、見る向きでずらす
-  vec2 gz=vec2(uGaze.x*side*.0046-.0018,uGaze.y*.0036+.0002); vec2 q=p-gz; vec2 par=V.xy/max(V.z,.35)*vec2(side,1.); vec2 qi=q+par*.0011; vec2 R=uEyeP.xy; vec2 g=qi/R; float r=length(g), y=g.y, px=fwidth(p.y)/R.y*1.1+1e-4; gl=0.;
-  // 上は濃い影、下へ向けて明るい。まん中は二色を合わせて濃くした色。段をつけて塗り重ねる
-  vec3 dk=uIris[0], lt=uIris[1], md=mix(dk,lt,.42); md=max(mix(vec3(lum(md)),md,1.45),0.); vec3 c=mix(lt*1.06,md,smoothstep(-1.02,-.28,y)); c=mix(c,mix(dk,md,.35),smoothstep(-.42,.10,y)); c=mix(c,dk*.40,smoothstep(.02,.44,y)); float an=atan(g.x,-g.y);
-  float ray=sin(an*29.+sin(an*9.)*2.2)*.5+.5, ry=sin(an*17.+1.7)*.5+.5; c*=1.+(ray*.65+ry*.35-.5)*.50*smoothstep(.40,.62,r)*smoothstep(.96,.80,r)*smoothstep(.35,-.35,y);
-  float cr=smoothstep(.90,.72,r)*smoothstep(.46,.70,length(g-vec2(0.,.10)))*smoothstep(-.10,-.50,y); c=mix(c,lt*1.18+.06,cr*.70);          // 下にたまる光
-  c=mix(c,dk*.34,smoothstep(.74,.90,r)*mix(.62,.95,smoothstep(-.8,.2,y))); c=mix(c,dk*mix(.42,.07,smoothstep(-.95,-.30,y)),smoothstep(.87,.98,r));          // ふち。下は細く明るく
-  vec2 gp=(qi+par*.0006)/R; float pr=.46*uGaze.z, pd=length(gp*vec2(1.14,.86)); c=mix(c,dk*.45,smoothstep(pr+.17,pr+.02,pd)*.75); c=mix(c,dk*.035,smoothstep(pr+px+.03,pr-px-.01,pd));
-  float sh=smoothstep(.0072,.0052,up); c*=mix(1.,.40,sh)*mix(1.,.72,smoothstep(.0110,.0040,up)); c+=mix(vec3(.10,.13,.20),lt*.30,.5)*smoothstep(.52,.80,r)*smoothstep(.92,.80,r)*smoothstep(.10,.45,y)*.55*(1.-uGaze.w);          // 上まぶたの落とす影と、その中の空の照り返し
-  vec2 h=(q-par*.0004)/R*vec2(side,1.); vec2 h1=h-vec2(-.33,.36); h1=mat2(.94,.34,-.34,.94)*h1; float a=smoothstep(px,-px,length(h1/vec2(.84,1.22))-.27), b=smoothstep(px,-px,length((h-vec2(.38,-.44))/vec2(1.,1.25))-.115), e=smoothstep(px,-px,length(h-vec2(-.52,-.10))-.062); gl=max(a,max(b*.85,e*.75))*(1.-uGaze.w);
+  vec2 gz=vec2(uGaze.x*side*.0046-.0016,uGaze.y*.0036+.0010); vec2 q=p-gz; vec2 par=V.xy/max(V.z,.35)*vec2(side,1.); vec2 qi=q+par*.0011; vec2 R=uEyeP.xy; vec2 g=qi/R; float r=length(g), y=g.y, px=fwidth(p.y)/R.y*1.1+1e-4; gl=0.;
+  // 上は暗く沈め、下は明るく光らせる。色はにごらせない。黒目は小さく、黒ではなく、ひとみの色を濃くした色で描く
+  vec3 dk=uIris[0], lt=uIris[1]; float ld=lum(dk), ll=lum(lt); dk=max(mix(vec3(ld),dk,1.9),ld*.10); lt=max(mix(vec3(ll),lt,2.5),ll*.16)*.55; vec3 md=mix(dk,lt,.42), dp=dk*.11;
+  float ya=y+.20*g.x*g.x, e1=.05+px; vec3 c=mix(lt,md,smoothstep(-.66,-.20,ya)); c=mix(c,mix(dk,dp,.22),smoothstep(-.30,.02,ya)); c=mix(c,dp,smoothstep(.06-e1,.06+e1,ya)*.90);          // 上の影は、ふちのある段で塗る
+  float an=atan(g.x,-g.y), ray=sin(an*23.+sin(an*7.)*1.8)*.5+.5; c*=1.+(smoothstep(.3,.7,ray)-.5)*.16*smoothstep(.40,.46,r)*smoothstep(.90,.84,r)*smoothstep(.05,-.20,y);
+  float cr=smoothstep(.83+px,.83-px-.02,r)*smoothstep(.80-px,.80+px+.03,length((g-vec2(0.,.30))*vec2(.90,1.))); c=mix(c,lt*1.50+vec3(.02,.03,.03),cr*.80);          // 下にたまる光(三日月)
+  c=mix(c,mix(dk*.50,dp*.6,smoothstep(-.75,.05,y)),smoothstep(.90-px,.93+px,r));          // ふち
+  vec2 gp=(qi+par*.0006)/R; float pr=.33*uGaze.z, pd=length((gp-vec2(0.,.02))*vec2(1.22,.86)); c=mix(c,dp*.45,smoothstep(pr+px+.012,pr-px-.012,pd)*.96);
+  float sh=smoothstep(.0060,.0052,up); c*=mix(1.,.55,sh);          // 上まぶたの落とす影
+  vec2 h=(q-par*.0004)/R*vec2(side,1.); vec2 h1=h-vec2(-.36,.40); h1=mat2(.90,.43,-.43,.90)*h1; float a=smoothstep(px,-px,length(h1/vec2(1.,1.18))-.205), b=smoothstep(px*1.5+.03,-px*1.5-.03,length((h-vec2(.36,-.40))/vec2(1.,1.2))-.10); gl=max(a,b*.55)*(1.-uGaze.w);
   c=mix(c,vec3(lum(c))*.75,uGaze.w*.6);
-  vec3 w=vec3(.93,.915,.93)*mix(vec3(1.),vec3(.95,.84,.84),smoothstep(.76,1.05,abs(p.x)/uEyeP.z)); w*=mix(vec3(1.),vec3(.66,.615,.735),smoothstep(.0066,.0054,up)); c=mix(w,c,smoothstep(1.+px,1.-px,r));
+  vec3 w=vec3(.965,.95,.955)*mix(vec3(1.),vec3(.97,.88,.88),smoothstep(.80,1.05,abs(p.x)/uEyeP.z)); w*=mix(vec3(1.),vec3(.70,.665,.80),smoothstep(.0061,.0050,up)); c=mix(w,c,smoothstep(1.+px,1.-px,r));
   float pu=fwidth(up)+1e-5, ls=smoothstep(uEyeP.w+pu,uEyeP.w-pu,up); gl*=1.-ls; return mix(c,uLine*uLine,ls); }          // 上のまつ毛の根もとは、目の玉の上まで厚みをもつ
 void main(){
   float dz=dissolve(vO); if(uPass>.5) return; int L=int(vL+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vW), V=normalize(vVo); float nv=sat(dot(n,v)); vec3 skin=lin(uPal[5]);
@@ -99,7 +100,7 @@ void main(){
     float md=sat(smoothstep(.97,.40,no.z)*mix(.62,.80,uEyeC.w)+smoothstep(-.12,-.70,no.y)*.45+so*.42+ns*.60)*(L==0?1.:.5); c*=mix(vec3(1.),vec3(.955,.785,.755),md);
     float rim=smoothstep(.60,.95,1.-nv)*smoothstep(-.2,.5,dot(n,celDir())); c+=s*rim*.12*(L==9?.8:1.);
   } else if(L==1){ float up=(vC.r*.04-.02)*uLids.x+uLids.z*(1.-uLids.x)-vUv.y; c=iris(vUv,sd,up,V,gl); if(uTear>.01){ float lo=vUv.y-(vC.g*.04-.02); float po=smoothstep(.0055,.0012,lo); c=mix(c,vec3(.95,.97,1.),po*.55*uTear); gl=max(gl,po*.25*uTear); } c*=mix(.86,1.,smoothstep(.2,.8,geo)); }
-  else if(L==2){ float a=vUv.x*10.; c=mix(uLine*uLine,mix(uLine,uPal[4]*uPal[4],.55)*vec3(1.05,.75,.75),smoothstep(.72,1.12,a)*.75); }
+  else if(L==2){ float a=vUv.x*10.; c=mix(uLine*uLine,mix(uLine,uPal[4]*uPal[4],.55)*vec3(1.05,.75,.75),smoothstep(.70,1.12,a)*.42); }
   else if(L==3) c=uBrowC*uBrowC; else if(L==4) c=vUv.x>.05?uLine*uLine*1.3:skin*vec3(.92,.62,.60); else if(L==5) c=mix(vec3(.30,.055,.06),vec3(.46,.12,.12),smoothstep(.02,.09,vUv.x)); else if(L==6) c=vec3(.88,.86,.86); else c=vec3(.72,.24,.24);
   if(L==1) pen=sat(1.12-1.35*lum(c)); else if(L==2||L==3) pen=1.;          // 紙になった時に残す墨。ひとみの濃淡を残さないと、にらんだ目になる
   if(uStone>.5) c=skin*(lum(c)/max(lum(skin),.001));          // 石像: 血の色を消し、彫った石の一色にする
