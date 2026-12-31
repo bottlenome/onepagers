@@ -169,6 +169,7 @@ export class Opening {
   // ---- 測った時間を見せる ----
   async close() {
     const { ui, g } = this, T = this.times, row = (t, v, lim) => el('p.opr', el('span', t), el('b', t2(v)), el('small', lim ? (v <= lim * 60 ? `${lim}分以内` : `${lim}分を過ぎた`) : '')); g.audio?.music?.('title', 2);
-    if (!ui.layers) return T; const i = await ui.ask('始まりの5分は、ここまでです', document.documentElement.dataset.opening === 'solo' ? ['もう一度'] : ['もう一度', '今のゲームを開く'], { sub: '名前と職業を決めてからの時間', body: el('div.ops', row('坂の上から叫び声が聞こえるまで', T.hook, 3), row('関守の剣が止まるまで', T.peak, 5), row('題名が出るまで', T.end)) }); if (i === 0) this.again(); else location.href = './index.html'; return T;
+    if (!ui.layers) return T; let i, t; do { t = this.wall ? this.wall() : g.real; i = await ui.ask('始まりの5分は、ここまでです', document.documentElement.dataset.opening === 'solo' ? ['もう一度'] : ['もう一度', '今のゲームを開く'], { sub: '名前と職業を決めてからの時間', body: el('div.ops', row('坂の上から叫び声が聞こえるまで', T.hook, 3), row('関守の剣が止まるまで', T.peak, 5), row('題名が出るまで', T.end)) }); } while ((this.wall ? this.wall() : g.real) - t < 1.5);          // 文を送る連打で、時間を見る前に閉じてしまわないように
+    if (i === 0) this.again(); else location.href = './index.html'; return T;
   }
 }
