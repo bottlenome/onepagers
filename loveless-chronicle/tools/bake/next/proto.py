@@ -8,7 +8,7 @@ FC.Head.neck = _neck
 import inspect, textwrap
 FC.KS[:] = [float(np.interp(k, [-1, 0, .12, .22, .32, .42, .52, .62, .70, .80, 1.], [-1, 0, .14, .265, .385, .492, .575, .662, .728, .812, 1.])) for k in FC.KS]          # プロの絵は、鼻と口がもっと下にある(目からあごを1として、鼻 .50、口 .67)
 _src = textwrap.dedent(inspect.getsource(FC.Head.base)); assert 'sx*np.abs(x)' in _src
-exec(_src.replace('sx*np.abs(x)', 'sx*(np.sqrt(x*x+.016**2)-.016)').replace('def base', 'def _base'), FC.__dict__); FC.Head.base = FC._base
+exec(_src.replace('sx*np.abs(x)', 'sx*(np.sqrt(x*x+.016**2)-.016) + P.get("jq", 5.2)*np.clip(cz-z-.016, 0, .07)**2').replace('def base', 'def _base'), FC.__dict__); FC.Head.base = FC._base
 _rel = FC.Head.relief; CK = dict(a=.0030, b=.0042, c=.0034)
 def _relief(s, x, y):          # 斜めから見た輪郭: ほお骨(目のすぐ下)をふくらませ、口の高さのほほを少しけずり、あご先のわきの角を丸く落とす
     d = _rel(s, x, y); ax = np.abs(x); k = (s.P['ey']-y)/s.P['U']; g = FC.g1; c = s.P.get('ck2', CK)
