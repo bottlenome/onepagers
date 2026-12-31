@@ -59,6 +59,9 @@ def fit(t, U, slope, cz=None, es=1., mk=None, **hd):          # 目からあご�
     e = dict(t['eye']); e['w'] = e['w']*es*.91; e['ir'] = tuple(v*es*1.05 for v in e['ir']); e['c'] = (e['c'][0]-.0010, e['c'][1]); M = h['mouth'] = dict(h.get('mouth') or BASE['mouth']); M['k'] = .665; h['wk'] = [(k_, v_*(1-.085*float(ss(.50, .72, np.float64(k_))*(1-ss(.93, 1.02, np.float64(k_)))))) for k_, v_ in h['wk']]; M['up'] *= .35; M['lo'] *= .40; M['under'] = M.get('under', BASE['mouth'].get('under', 0))*.4; e['up'] = [(a_, b*es) for a_, b in e['up']]; e['lo'] = [(a_, b*es) for a_, b in e['lo']]; d = (es-1)*.010; st = dict(t['st']); st['brow'] = dict(pts=[(x*(1+(es-1)*.6), y+d) for x, y in st['brow']['pts']], th=st['brow']['th']); return {**t, 'head': h, 'eye': e, 'st': st}
 T['jten'] = fit(T['jten'], .0785, .47, es=1.17, jr=.017); T['jnaga'] = fit(T['jnaga'], .0760, .45, es=1.26, jr=.016); T['jlady'] = fit(T['jlady'], .0762, .43, es=1.12, jr=.018); T['jmaru'] = fit(T['jmaru'], .0755, .44, es=1.12, jr=.017)
 T['jten'] = lid(T['jten'], .92, .95); T['jmaru'] = lid(T['jmaru'], .93, .94, .55); T['jlady'] = lid(T['jlady'], .93, .97, .6); T['jnaga'] = lid(T['jnaga'], .92, .98)
+for k_, d_ in dict(jten=.0012, jnaga=.0034, jlady=.0016, jmaru=.0008).items():
+    t_ = T[k_]; h_ = dict(t_['head']); h_['tip'] = h_.get('tip', BASE['tip'])-d_; a_ = h_['ala']; h_['ala'] = (a_[0], a_[1], a_[2]*.55, a_[3]*.3); st_ = dict(t_['st']); b_ = st_['brow']; x0 = b_['pts'][0][0]
+    st_['brow'] = dict(pts=[(x0+(x-x0)*.86, y) for x, y in b_['pts']], th=[v*(1.12 if k_ != 'jlady' else 1.) for v in b_['th']]); T[k_] = {**t_, 'head': h_, 'st': st_}
 F.TYPES.update(T)
 def shade(m, H):          # あごの下の影: 首の上のほうは、いつも影にする
     n = m['R'].P0.shape[0]; P = m['R'].P0; dn = H.neck(P); df = H.full(P); on = ss(.002, .008, df)*(1-ss(.0020, .0050, np.abs(dn)))          # 首の面(頭の立体から離れている所)
