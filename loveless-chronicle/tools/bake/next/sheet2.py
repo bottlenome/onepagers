@@ -18,7 +18,7 @@ class Surf:          # s: 横(0〜N-1) t: 根元0〜先1
     def at(q, s, t):          # s, t は同じ形の表
         s, t = np.broadcast_arrays(A(s), A(t)); shp = s.shape; s1 = s.ravel(); t1 = np.clip(t.ravel(), 0, 1)*(q.m-1); i = np.clip(t1.astype(int), 0, q.m-2); f = (t1-i)[:, None]; us, inv = np.unique(np.round(s1, 5), return_inverse=True); X = q.cs(np.clip(us, -.75, q.N-.25)); return (X[inv, i]*(1-f)+X[inv, i+1]*f).reshape(shp+(3,))
     def u(q, s): return np.interp(np.clip(s, 0, q.N-1), np.arange(q.N), q.U)+(np.minimum(s, 0)*q.wd[0]+np.maximum(s-q.N+1, 0)*q.wd[-1])
-def cut(h, S, clumps, n=14, per=4, th=.008, lay=.0030, tone=1., in_=0., split=.55, sub=.72, gl=.5, line=1., sharp=1.25, back=.0042, valley=.30, curl=0., out=0., edge=True, root=.02, tw=.7):
+def cut(h, S, clumps, n=14, per=4, th=.008, lay=.0030, tone=1., in_=0., split=.55, sub=.72, gl=.5, line=1., sharp=1.25, back=.0042, valley=.30, curl=0., out=0., edge=True, root=.02, tw=.7, on0=.10):
     """clumps: [(左s, 右s, 毛先の並び or 数, {上書き})…] 毛先: (幅の割合, 先の向き(束の中 -1〜1), 長さ)。split: 束どうしが離れだす所 sub: 毛先どうしが離れだす所 in_: 内側へ沈める(m)"""
     K = len(clumps); sp_ = [float(c[3].get('split', split)) if len(c) > 3 else split for c in clumps]
     for k, c in enumerate(clumps):
@@ -37,7 +37,7 @@ def cut(h, S, clumps, n=14, per=4, th=.008, lay=.0030, tone=1., in_=0., split=.5
             V = S.at(S_, np.broadcast_to(t, S_.shape)); o = outward(V.reshape(-1, 3)).reshape(V.shape)
             # 先が広がりすぎない: 幅を、離れだす所の幅でおさえる
             cen = S.at(mid, t); D = V-cen[None]; wd = np.linalg.norm(D, axis=-1); js = int(np.argmin(np.abs(t-min(sL, sR)))); cap_ = wd[:, js:js+1]*1.02+1e-6; lim = np.where(np.arange(n)[None] > js, np.minimum(wd, cap_), wd); V = cen[None]+D*(lim/np.maximum(wd, 1e-9))[..., None]
-            xc = np.clip((sc+(x[:, None]*hw)-cx)/(wv/2), -1, 1); on = ss(.10, .38, tau)[None]; end = (1-ss(.70, 1., tau))[None]; onk = ss(max(sL if tl else sR, .2)*.35, max(sp_[k], .2)*ln, t)[None]
+            xc = np.clip((sc+(x[:, None]*hw)-cx)/(wv/2), -1, 1); on = ss(on0, on0+.28, tau)[None]; end = (1-ss(.70, 1., tau))[None]; onk = ss(max(sL if tl else sR, .2)*.35, max(sp_[k], .2)*ln, t)[None]
             dome = th_*(1-np.abs(xc)**2.2)*on*end+th_*.35*(1-np.abs(x[:, None])**2.2)*ss(sb_*ln-.12, sb_*ln+.12, t)[None]*end-.55*th_*(np.abs(xc)**8)*on*end+lk*on*end-in_*ss(0, .2, tau)[None]+(h.r(.0012)+(.0012 if dir_ > 0 else -.0002))*ss(sb_*ln-.1, sb_*ln+.1, t)[None]*end+ou*ss(.55, 1., tau)[None]**1.6
             tgv = np.gradient(V, axis=1); bi = unit(np.cross(unit(tgv.reshape(-1, 3)), o.reshape(-1, 3))).reshape(V.shape); V = V+o*dome[..., None]+bi*(cu*np.sin(ss(.45, 1., tau)*np.pi)*.6-0*tau)[None, :, None]; Vm = V.copy(); Vm[:, 1:-1] = V[:, 1:-1]*.5+(V[:, :-2]+V[:, 2:])*.25; V = Vm
             nr = n; F = V.reshape(-1, 3); f = quads(nr-1, per); nf = norms(F, f); oo = outward(F)

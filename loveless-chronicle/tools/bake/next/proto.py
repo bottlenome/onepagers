@@ -9,7 +9,7 @@ import inspect, textwrap
 FC.KS[:] = [float(np.interp(k, [-1, 0, .12, .22, .32, .42, .52, .62, .70, .80, 1.], [-1, 0, .14, .265, .385, .492, .575, .662, .728, .812, 1.])) for k in FC.KS]          # プロの絵は、鼻と口がもっと下にある(目からあごを1として、鼻 .50、口 .67)
 _src = textwrap.dedent(inspect.getsource(FC.Head.base)); assert 'sx*np.abs(x)' in _src
 exec(_src.replace('sx*np.abs(x)', 'sx*(np.sqrt(x*x+.016**2)-.016)').replace('def base', 'def _base'), FC.__dict__); FC.Head.base = FC._base
-_rel = FC.Head.relief; CK = dict(a=.0030, b=.0020, c=.0034)
+_rel = FC.Head.relief; CK = dict(a=.0030, b=.0042, c=.0034)
 def _relief(s, x, y):          # 斜めから見た輪郭: ほお骨(目のすぐ下)をふくらませ、口の高さのほほを少しけずり、あご先のわきの角を丸く落とす
     d = _rel(s, x, y); ax = np.abs(x); k = (s.P['ey']-y)/s.P['U']; g = FC.g1; c = s.P.get('ck2', CK)
     return d + c['a']*g(ax, .050, .015)*g(k, .24, .16) - .0026*g(ax, .057, .012)*g(k, -.16, .15) - c['b']*g(ax, .045, .017)*g(k, .68, .17) - c['c']*ss(.002, .020, ax)*g(k, 1.06, .17)
@@ -53,11 +53,11 @@ L_ = F.TYPES['lady']; T['jlady'] = strong(dict(head=head(.0965, -.0075, 'naga', 
 T['jmaru'] = {**T['jmaru'], 'head': {**T['jmaru']['head'], 'U': .0835, 'chin': (0., .064, .40, .012), 'wk': [(k, w*(1+.10*float(ss(.55, .95, np.float64(k))))) for k, w in JAW['maru']], 'jr': .013}}
 T['jlady'] = {**T['jlady'], 'head': {**T['jlady']['head'], 'U': .0855, 'chin': (0., .065, .40, .02)}}; T['jten'] = {**T['jten'], 'head': {**T['jten']['head'], 'U': .0878, 'chin': (0., .066, .36, .04)}}
 slim = lambda wk, d: [(k, w*(1-d*float(ss(.35, .6, np.float64(k))*(1-ss(.8, 1., np.float64(k)))))) for k, w in wk]
-T['jnaga'] = {**T['jnaga'], 'head': {**T['jnaga']['head'], 'U': .0945, 'wk': slim(JAW['naga'], .11)}}
+T['jnaga'] = {**T['jnaga'], 'head': {**T['jnaga']['head'], 'U': .0945, 'wk': slim(JAW['naga'], .17)}}
 def fit(t, U, slope, cz=None, es=1., mk=None, **hd):          # 目からあごの長さ・あごの線の上がり方・目の大きさ
     h = dict(t['head']); h['U'] = U; c = h['chin']; h['chin'] = (-.0005, .060, slope, .22); h['jr'] = .014; a = h.get('ala') or BASE['ala']; h['ala'] = (a[0], h.get('ey', BASE['ey'])-.460*U, a[2], a[3]); h.update(hd)
-    e = dict(t['eye']); e['w'] = e['w']*es; e['ir'] = tuple(v*es*1.05 for v in e['ir']); e['c'] = (e['c'][0]-.0010, e['c'][1]); M = h['mouth'] = dict(h.get('mouth') or BASE['mouth']); M['k'] = .665; M['up'] *= .35; M['lo'] *= .40; M['under'] = M.get('under', BASE['mouth'].get('under', 0))*.4; e['up'] = [(a_, b*es) for a_, b in e['up']]; e['lo'] = [(a_, b*es) for a_, b in e['lo']]; d = (es-1)*.010; st = dict(t['st']); st['brow'] = dict(pts=[(x*(1+(es-1)*.6), y+d) for x, y in st['brow']['pts']], th=st['brow']['th']); return {**t, 'head': h, 'eye': e, 'st': st}
-T['jten'] = fit(T['jten'], .0785, .47, es=1.17, jr=.017); T['jnaga'] = fit(T['jnaga'], .0775, .45, es=1.13, jr=.016); T['jlady'] = fit(T['jlady'], .0762, .43, es=1.12, jr=.018); T['jmaru'] = fit(T['jmaru'], .0755, .44, es=1.12, jr=.017)
+    e = dict(t['eye']); e['w'] = e['w']*es*.91; e['ir'] = tuple(v*es*1.05 for v in e['ir']); e['c'] = (e['c'][0]-.0010, e['c'][1]); M = h['mouth'] = dict(h.get('mouth') or BASE['mouth']); M['k'] = .665; h['wk'] = [(k_, v_*(1-.085*float(ss(.50, .72, np.float64(k_))*(1-ss(.93, 1.02, np.float64(k_)))))) for k_, v_ in h['wk']]; M['up'] *= .35; M['lo'] *= .40; M['under'] = M.get('under', BASE['mouth'].get('under', 0))*.4; e['up'] = [(a_, b*es) for a_, b in e['up']]; e['lo'] = [(a_, b*es) for a_, b in e['lo']]; d = (es-1)*.010; st = dict(t['st']); st['brow'] = dict(pts=[(x*(1+(es-1)*.6), y+d) for x, y in st['brow']['pts']], th=st['brow']['th']); return {**t, 'head': h, 'eye': e, 'st': st}
+T['jten'] = fit(T['jten'], .0785, .47, es=1.17, jr=.017); T['jnaga'] = fit(T['jnaga'], .0760, .45, es=1.26, jr=.016); T['jlady'] = fit(T['jlady'], .0762, .43, es=1.12, jr=.018); T['jmaru'] = fit(T['jmaru'], .0755, .44, es=1.12, jr=.017)
 T['jten'] = lid(T['jten'], .92, .95); T['jmaru'] = lid(T['jmaru'], .93, .94, .55); T['jlady'] = lid(T['jlady'], .93, .97, .6); T['jnaga'] = lid(T['jnaga'], .92, .98)
 F.TYPES.update(T)
 def shade(m, H):          # あごの下の影: 首の上のほうは、いつも影にする
