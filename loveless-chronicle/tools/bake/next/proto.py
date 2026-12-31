@@ -9,7 +9,7 @@ import inspect, textwrap
 FC.KS[:] = [float(np.interp(k, [-1, 0, .12, .22, .32, .42, .52, .62, .70, .80, 1.], [-1, 0, .14, .265, .385, .492, .575, .662, .728, .812, 1.])) for k in FC.KS]          # プロの絵は、鼻と口がもっと下にある(目からあごを1として、鼻 .50、口 .67)
 _src = textwrap.dedent(inspect.getsource(FC.Head.base)); assert 'sx*np.abs(x)' in _src
 exec(_src.replace('sx*np.abs(x)', 'sx*(np.sqrt(x*x+.016**2)-.016)').replace('def base', 'def _base'), FC.__dict__); FC.Head.base = FC._base
-_rel = FC.Head.relief; CK = dict(a=.0015, b=.0015, c=.0090)
+_rel = FC.Head.relief; CK = dict(a=.0015, b=.0015, c=.0055)
 def _relief(s, x, y):          # 斜めから見た輪郭: ほお骨(目のすぐ下)をふくらませ、口の高さのほほを少しけずり、あご先のわきの角を丸く落とす
     d = _rel(s, x, y); ax = np.abs(x); k = (s.P['ey']-y)/s.P['U']; g = FC.g1; c = s.P.get('ck2', CK)
     return d + c['a']*g(ax, .050, .015)*g(k, .20, .15) - c['b']*g(ax, .045, .017)*g(k, .68, .17) - c['c']*ss(.002, .020, ax)*g(k, 1.06, .17)
@@ -67,7 +67,7 @@ def shade(m, H):          # あごの下の影: 首の上のほうは、いつ�
     m['col'][:n, 3] = al
     U = H.P['U']; ax = np.abs(P[:, 0]); y0 = H.P['ey']-1.0*U-.040+.42*ax          # 影の下のはし。まん中が低い
     s = on*ss(y0-.003, y0+.003, P[:, 1])*(P[:, 2] > -.045); m['col'][:n, 3] = np.minimum(m['col'][:n, 3], 1-.80*s)
-    V = np.asarray(m['v'], float); y = V[:n, 1]; q = on*(1-.13*ss(H.P['ey']-1.05*U, H.P['ey']-1.35*U, y)*(1-ss(-.150, -.185, y)))+(1-on); ax_ = -.020-.016*np.clip((-.060-y)/.155, 0, 1); V[:n, 0] *= q; V[:n, 2] = ax_+(V[:n, 2]-ax_)*q; m['v'] = V.astype(np.asarray(m['v']).dtype); return m          # 首を少し細くする(えりに入る所は元の太さ)
+    V = np.asarray(m['v'], float); y = V[:n, 1]; q = on*(1-.21*ss(H.P['ey']-1.05*U, H.P['ey']-1.35*U, y)*(1-ss(-.150, -.185, y)))+(1-on); ax_ = -.020-.016*np.clip((-.060-y)/.155, 0, 1); V[:n, 0] *= q; V[:n, 2] = ax_+(V[:n, 2]-ax_)*q; m['v'] = V.astype(np.asarray(m['v']).dtype); return m          # 首を少し細くする(えりに入る所は元の太さ)
 if __name__ == '__main__':
     import time
     for n in sys.argv[1:]: t0 = time.time(); a, e = n.split('_'); m = shade(F.build(a, e), F.headof(a)); s = F.write(os.environ.get('OUTDIR', '/tmp/claude-0/s/007426715279/scratchpad/fc/m/people')+f'/face_{n}.bin', m); print(n, len(m['v']), len(m['f']), s//1024, 'KB', round(time.time()-t0, 1), 's')
