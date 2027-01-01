@@ -15,9 +15,10 @@ window.startHead=async(cv,say)=>{
   h.root.scale.setScalar(s); h.U.sc.value=k; h.root.position.set(H[0]-J[0],H[1]-J[1],H[2]-J[2]-.012); hb.add(h.root); p.group.updateMatrixWorld(true);
   const eye=new T.Vector3().setFromMatrixPosition(h.root.matrixWorld), L=new T.Vector3(.5,.6,.6), up=e.env.update.bind(e.env), q=new T.Quaternion(); e.env.update=(dt,c)=>{ up(dt,c); GU.uSunDir.value.copy(L); };
   e.env.hour=10; e.env.frozen=true; e.env.setAir({grass:1},true); e.focus.set(0,1,0);
-  const V={yaw:8.5,pitch:0,y:eye.y,dx:0,span:.6,eye,k,still:matchMedia('(prefers-reduced-motion:reduce)').matches}; let W=0,Hh=0;
+  const base=h.root.position.clone(), V={tilt:0,at:0,yaw:8.5,pitch:0,y:eye.y,dx:0,span:.6,eye,k,still:matchMedia('(prefers-reduced-motion:reduce)').matches}; let W=0,Hh=0;
   V.size=(w,hh)=>{ W=w; Hh=hh; e.resize(w,hh,Math.min(2,devicePixelRatio||1)); };
-  V.draw=dt=>{ if(!W) return; if(!V.still) p.update(dt,{vx:0,vz:0}); const a=V.yaw*Math.PI/180,b=V.pitch*Math.PI/180,c=e.camera,d=9,fov=2*Math.atan(V.span/2/d); c.fov=fov*180/Math.PI; c.aspect=W/Hh; const r=[Math.cos(a),-Math.sin(a)]; c.position.set(Math.sin(a)*Math.cos(b)*d+r[0]*V.dx,V.y+Math.sin(b)*d,Math.cos(a)*Math.cos(b)*d+r[1]*V.dx); c.lookAt(r[0]*V.dx,V.y,r[1]*V.dx); c.updateProjectionMatrix();
-    h.U.lpx.value=1.15*V.span/d/Hh; L.set(.56+.78*Math.sin(a),.50,.62*Math.cos(a)+.06).normalize(); p.group.updateMatrixWorld(true); h.root.getWorldQuaternion(q).invert(); h.U.L.value.copy(L).applyQuaternion(q); e.render(dt); };
+  V.draw=dt=>{ if(!W) return; if(!V.still) p.update(dt,{vx:0,vz:0}); const a=V.yaw*Math.PI/180, t=V.tilt*Math.PI/180*Math.exp(-(((V.yaw-V.at)/16)**2)), dx=V.dx-Math.sin(t)*330*k*Math.cos(a),   /* t: 首のかしげ。絵と並べるときだけ */
+      b=V.pitch*Math.PI/180,c=e.camera,d=9,fov=2*Math.atan(V.span/2/d); c.fov=fov*180/Math.PI; c.aspect=W/Hh; const r=[Math.cos(a),-Math.sin(a)]; c.position.set(Math.sin(a)*Math.cos(b)*d+r[0]*dx,V.y+Math.sin(b)*d,Math.cos(a)*Math.cos(b)*d+r[1]*dx); c.lookAt(r[0]*dx,V.y,r[1]*dx); c.updateProjectionMatrix();
+    h.U.lpx.value=1.15*V.span/d/Hh; L.set(.56+.78*Math.sin(a),.50,.62*Math.cos(a)+.06).normalize(); { const n=-330*s; h.root.rotation.z=t; h.root.position.set(base.x+Math.sin(t)*n,base.y+n-Math.cos(t)*n,base.z); } p.group.updateMatrixWorld(true); h.root.getWorldQuaternion(q).invert(); h.U.L.value.copy(L).applyQuaternion(q); e.render(dt); };
   say(1); return V;
 };

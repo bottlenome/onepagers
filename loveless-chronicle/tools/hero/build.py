@@ -10,7 +10,7 @@ uvf=lambda p:np.stack([(p[:,0]-tex.X0)/(tex.X1-tex.X0),(p[:,1]-tex.Y0)/(tex.Y1-t
 PLAIN=A(.5,.97)
 # ---- 顔 ----  aux: (かげ 0..1, 線の太さ, 種類, 0)
 ys=np.unique(np.r_[np.linspace(-231,-205,9),np.linspace(-205,-60,40),np.linspace(-60,60,26),np.linspace(60,250,20)]); tt=np.linspace(-1,1,81); tt=90*np.sign(tt)*np.abs(tt)**1.15
-F=np.stack([faceP(tt,y) for y in ys]); nv,nu=F.shape[:2]; p=F.reshape(-1,3); f=grid(nu,nv); n=vnorm(p,f)
+F=np.stack([faceP(tt,y) for y in ys]); nv,nu=F.shape[:2]; p=F.reshape(-1,3); f=grid(nu,nv); n=vnorm(np.stack([faceP(tt,y,0.) for y in ys]).reshape(-1,3),f)
 on=n.reshape(nv,nu,3).copy(); on[:,0]=A(-1,0,0)+A(0,1,0)*np.clip((-60-ys)/260,-.0,.8)[:,None]*-1; on[:,-1]=on[:,0]*A(-1,1,1); on[0]+=A(0,-2.5,0); on=on.reshape(-1,3)
 sph=unit(p*A(1.15,.55,1.)-A(0,-10,-40)); skin.add(p,unit(n*.45+sph*.55),uvf(p),np.stack([0*p[:,0],1+.35*np.clip((-60-p[:,1])/60,0,1),0*p[:,0],0*p[:,0]],-1),f,on)
 q=np.concatenate([F[0],F[0]*A(.9,1,1)+A(0,5,-16)]); f=grid(nu,2); skin.add(q,np.tile(A(0,-1,0),(2*nu,1)),np.tile(PLAIN,(2*nu,1)),np.tile([1,1.3,1,0.],(2*nu,1)),f[:,::-1],np.concatenate([on[:nu],on[:nu]]))

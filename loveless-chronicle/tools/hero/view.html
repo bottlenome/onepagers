@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 const $=i=>document.getElementById(i), cv=$('cv');
 // 並べる絵の組: 名前, 絵の大きさ, 絵ごとの[向き, 顔のまん中のx, 目の高さ, 1pxの長さ]
 const KEYS=[['front','正面'],['quarter','斜め'],['side','横'],['back','後ろ']];
-const SETS=[{id:'',name:'もとの絵',w:832,h:1168,v:{front:[8.5,441,537,1],quarter:[25,437,523,1],side:[90,430,485,1.111],back:[180,412,493,1.04]}}];
+const SETS=[{id:'',name:'もとの絵',w:832,h:1168,v:{front:[8.5,441,537,1],quarter:[25,437,523,1,-5.6],side:[90,430,485,1.111],back:[180,412,493,1.04]}}];   // 向き, 目のまん中のpx(横,縦), 1pxの長さ, 首のかしげ
 const SIZES=[['face','顔',.50,.022],['bust','上半身',.95,-.13],['body','全身',1.98,-.71]];
 let V,set=SETS[0],pic=null,size='face',turn=false,zoom=1;
 $('pics').innerHTML=KEYS.map(([k,n])=>`<button id="p-${k}" aria-pressed="false"><img src="e/${k}.webp" alt=""><span>${n}</span></button>`).join('');
@@ -63,8 +63,8 @@ const frame=()=>{ if(!V) return; const r=cv.parentElement.getBoundingClientRect(
   if(pic){ const [,cx,ey,s]=set.v[pic], {w,h}=set; V.span=h*s*V.k*Math.max(1,w/h/A)/zoom; V.y=V.eye.y+(ey-h/2)*s*V.k; V.dx=(w/2-cx)*s*V.k; }
   else { const [, ,sp,dy]=SIZES.find(p=>p[0]===size); const need={face:.46,bust:.80,body:.95}[size]; V.span=Math.max(sp,need/A)/zoom; V.y=V.eye.y+dy; V.dx=0; } };
 const marks=()=>{ for(const [k] of KEYS) $('p-'+k).setAttribute('aria-pressed',k===pic); for(const q of SETS) $('e-'+q.id)?.setAttribute('aria-pressed',q===set); for(const [k] of SIZES) $('s-'+k).setAttribute('aria-pressed',!pic&&k===size); $('turn').setAttribute('aria-pressed',turn); };
-const fit=()=>{ if(!V) return; const r=cv.parentElement.getBoundingClientRect(); if(r.width&&r.height) V.size(Math.round(r.width),Math.round(r.height)); frame(); };
-const pick=k=>{ pic=k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${set.id}${k}.webp`; $('big').alt=set.full||set.name; $('name').textContent=set.full||set.name; if(V){ V.yaw=set.v[k][0]; V.pitch=0; } } marks(); fit(); };
+const fit=()=>{ if(!V) return; V.tilt=pic&&set.v[pic][4]||0; V.at=pic?set.v[pic][0]:0; const r=cv.parentElement.getBoundingClientRect(); if(r.width&&r.height) V.size(Math.round(r.width),Math.round(r.height)); frame(); };
+const pick=k=>{ pic=k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${set.id}${k}.webp`; $('big').alt=set.full||set.name; $('name').textContent=set.full||set.name; if(V){ V.yaw=V.at=set.v[k][0]; V.pitch=0; } } marks(); fit(); };
 for(const [k] of KEYS) $('p-'+k).onclick=()=>pick(pic===k?null:k);
 // ほかの絵の一覧があれば、組をえらぶボタンを出す
 fetch('e/list.json').then(r=>r.json()).then(l=>{ if(!l.length) return; SETS.push(...l); $('sets').innerHTML=SETS.map(q=>`<button id="e-${q.id}">${q.name}</button>`).join(''); for(const q of SETS) $('e-'+q.id).onclick=()=>{ set=q; for(const [k] of KEYS) $('p-'+k).firstChild.src=`e/${q.id}${k}.webp`; pick(pic||'front'); }; marks(); }).catch(()=>{});
