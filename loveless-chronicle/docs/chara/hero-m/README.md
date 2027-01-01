@@ -1,4 +1,12 @@
-# LOVELESS CHRONICLE　主人公・C案 設定資料
+# LOVELESS CHRONICLE　主人公の設定資料
+
+最初に選択されたCに加え、比較用にA・Bも同じ項目で制作した。各案のページに四面図、正面5表情、全身前後、色指定、自己採点を掲載している。
+
+| [A　藍色の跳ね髪](model-a/README.md) | [B　赤銅色の巻き髪](model-b/README.md) | [C　銀髪のセンターパート](#c案) |
+|:---:|:---:|:---:|
+| [![A](model-a/front.png)](model-a/README.md) | [![B](model-b/front.png)](model-b/README.md) | [![C](model/front.png)](#c案) |
+
+## C案
 
 18歳の男性戦士。銀髪を中央で分けて額を開き、横長の琥珀の目と直線的な眉を見せる。平常時の口は静かに閉じる。[採用時の胸像](c.png)は表情と衣装の参考。顔と髪を立体に起こすときは、下の四面図を基準にする。
 
