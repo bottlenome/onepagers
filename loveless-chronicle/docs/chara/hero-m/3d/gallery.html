@@ -16,7 +16,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
+      position: relative;
       top: 0;
       background: #faf7f1ee;
       padding: 14px 0;
@@ -61,35 +61,101 @@
       font-size: 17px;
       margin: 26px 0 14px;
     }
+
+    .choices {
+      display: flex;
+      position: sticky;
+      top: 0;
+      justify-content: center;
+      padding: 10px 0;
+      gap: 5px;
+      background: #faf7f1f5;
+      z-index: 1;
+    }
+    .choices label {
+      padding: 13px 17px;
+      border-radius: 9px;
+      cursor: pointer;
+      background: #eee8e2;
+    }
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #art:checked ~ .choices [for="art"],
+    #old:checked ~ .choices [for="old"],
+    #toon:checked ~ .choices [for="toon"] {
+      color: white;
+      background: #302e43;
+    }
+    #art:focus-visible ~ .choices [for="art"],
+    #old:focus-visible ~ .choices [for="old"],
+    #toon:focus-visible ~ .choices [for="toon"] {
+      outline: 2px solid #963f43;
+    }
+    .designs img {
+      display: none;
+      object-fit: contain;
+      background: #f5eee6;
+    }
+    #art:checked ~ .designs .art,
+    #old:checked ~ .designs .old,
+    #toon:checked ~ .designs .toon {
+      display: block;
+    }
+    p {
+      font-size: 13px;
+      line-height: 1.7;
+      text-align: center;
+      margin: 6px 0 18px;
+    }
   </style>
   <header>
     <h1>LOVELESS CHRONICLE</h1>
     <a href="./index.html">3Dで見る</a>
   </header>
-  <section>
-    <figure>
-      <img src="A.webp" alt="Aの笑顔" />
-      <figcaption>
-        A　藍色の跳ね髪
-        <a href="Hero-A.glb" download>GLB ↓</a>
-      </figcaption>
-    </figure>
-    <figure>
-      <img src="B.webp" alt="Bの笑顔" />
-      <figcaption>
-        B　赤銅の巻き髪
-        <a href="Hero-B.glb" download>GLB ↓</a>
-      </figcaption>
-    </figure>
-    <figure>
-      <img src="C.webp" alt="Cの通常顔" />
-      <figcaption>
-        C　銀の分け髪
-        <a href="Hero-C.glb" download>GLB ↓</a>
-      </figcaption>
-    </figure>
-  </section>
-  <h2>C　横顔・後ろ姿・全身</h2>
+  <main>
+    <input type="radio" name="render" id="art" />
+    <input type="radio" name="render" id="old" />
+    <input type="radio" name="render" id="toon" checked />
+    <div class="choices">
+      <label for="art">原画</label>
+      <label for="old">初版</label>
+      <label for="toon">トゥーン</label>
+    </div>
+    <p>初版とトゥーンは同じモデル・視点・表情です。</p>
+    <section class="designs">
+      <figure>
+        <img class="art" src="art-A.webp" alt="Aの原画" />
+        <img class="old" src="old-A.webp" alt="Aの初版" />
+        <img class="toon" src="A.webp" alt="Aの笑顔" />
+        <figcaption>
+          A　藍色の跳ね髪
+          <a href="Hero-A.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="art" src="art-B.webp" alt="Bの原画" />
+        <img class="old" src="old-B.webp" alt="Bの初版" />
+        <img class="toon" src="B.webp" alt="Bの笑顔" />
+        <figcaption>
+          B　赤銅の巻き髪
+          <a href="Hero-B.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="art" src="art-C.webp" alt="Cの原画" />
+        <img class="old" src="old-C.webp" alt="Cの初版" />
+        <img class="toon" src="C.webp" alt="Cの通常顔" />
+        <figcaption>
+          C　銀の分け髪
+          <a href="Hero-C.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <h2>C　横顔・後ろ姿・全身（トゥーン）</h2>
   <section>
     <figure><img src="side.webp" alt="Cの横顔" /></figure>
     <figure><img src="back.webp" alt="Cの後ろ姿" /></figure>

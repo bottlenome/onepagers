@@ -347,6 +347,50 @@
         min-width: 34px;
       }
     }
+    #style {
+      right: 3.4%;
+      top: 88px;
+    }
+    #gallery {
+      top: 155px;
+    }
+    .loading #style {
+      display: none;
+    }
+    @media (max-width: 650px) {
+      #gallery {
+        top: calc(14px + env(safe-area-inset-top));
+      }
+      #style {
+        top: calc(60px + env(safe-area-inset-top));
+        left: calc(50% + 6px);
+        right: auto;
+      }
+      #style button {
+        min-height: 40px;
+      }
+      #view {
+        right: calc(50% + 6px);
+        transform: none;
+      }
+      #style button,
+      #view button {
+        padding: 8px 9px;
+      }
+    }
+    @media (max-height: 550px) {
+      #style {
+        top: 6px;
+        left: calc(max(8px, env(safe-area-inset-left)) + 82px);
+        right: auto;
+      }
+      #gallery {
+        top: 8px;
+      }
+      #view {
+        right: max(8px, env(safe-area-inset-right));
+      }
+    }
   </style>
   <body class="loading">
     <canvas aria-label="主人公の3Dモデル"></canvas>
@@ -377,6 +421,10 @@
       <button>胸像</button>
       <button>全身</button>
     </section>
+    <section id="style" aria-label="描画の比較">
+      <button>初版</button>
+      <button>トゥーン</button>
+    </section>
     <section id="pose">
       <button>ふだん</button>
       <button>笑う</button>
@@ -398,7 +446,7 @@
       <span id="load">3Dを読み込み中…</span>
       <button id="retry" hidden>再試行</button>
     </div>
-    <a id="gallery" href="gallery.html">画像一覧</a>
+    <a id="gallery" href="gallery.html">画像比較</a>
     <noscript>
       <style>
         #status,
@@ -408,6 +456,6 @@
         }
       </style>
     </noscript>
-    <script type="module" src="viewer.js"></script>
+    <script type="module" src="viewer.js?toon=1"></script>
   </body>
 </html>
