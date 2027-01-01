@@ -1,0 +1,69 @@
+# 座標: 目の高さが y=0、前が +z、右手(見る人の右)が +x。正面の絵の 1px が 1
+import numpy as np
+from scipy.interpolate import PchipInterpolator as PC, CubicSpline
+from scipy.ndimage import gaussian_filter, map_coordinates
+A=lambda *a:np.array(a,float)
+unit=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
+def crv(t): k=sorted(t); f=PC([a for a,_ in k],[b for _,b in k],extrapolate=False); lo,hi=k[0],k[-1]; return lambda y:np.where(np.asarray(y)<=lo[0],lo[1],np.where(np.asarray(y)>=hi[0],hi[1],f(np.clip(y,lo[0],hi[0]))))
+# 見る向き: (回す角, 中心のpx, 目の高さのpx, 1pxの長さ)
+VIEW=dict(f=(8.5,441,537,1.),q=(25,437,523,1.),s=(90,430,485,1.111),b=(180,412,493,1.04))
+def ray(v,px,py):
+    a,cx,ey,s=VIEW[v]; a=np.radians(a); r=A(np.cos(a),0,-np.sin(a)); d=A(np.sin(a),0,np.cos(a)); return r*(px-cx)*s+A(0,(ey-py)*s,0),d
+# ---- 顔 ----
+P=crv([(250,186),(215,207),(187,220),(167,227),(117,238),(61,241),(25,236),(0,229),(-17,226),(-34,231),(-50,246),(-62,264),(-71,275),(-78,275),(-88,265),(-100,254),(-117,246),(-127,246),(-136,242),(-146,241),(-160,232),(-189,223),(-210,219),(-220,214),(-227,206),(-231,196)])   # まん中の線(横顔)
+B=crv([(250,186),(215,207),(187,220),(167,227),(117,238),(61,240),(25,233),(0,225),(-17,223),(-50,228),(-80,234),(-117,239),(-146,238),(-160,231),(-189,222),(-210,218),(-220,214),(-227,206),(-231,196)])            # 鼻と口をのぞいた線
+W=crv([(250,132),(187,148),(117,155),(61,157),(0,156),(-40,154),(-83,147),(-103,138),(-123,126),(-143,111),(-163,92),(-183,69),(-203,44),(-216,27),(-225,16),(-231,5)])
+ZW=crv([(250,10),(60,20),(0,25),(-83,40),(-103,46),(-123,54),(-143,66),(-163,83),(-183,108),(-203,142),(-216,172),(-225,188),(-231,194)])
+SG=crv([(30,16),(0,11),(-40,11),(-66,13),(-78,15),(-90,17),(-110,20),(-126,24),(-146,26),(-170,30)])
+def faceP(t,y):                 # t: -90..90 度
+    t=np.radians(t); w,zw,b,p=W(y),ZW(y),B(y),P(y); s,c=np.sin(t),np.clip(np.cos(t),0,1)
+    x=w*np.sign(s)*np.abs(s)**.84; z=zw+(b-zw)*c**.72
+    z=z+(p-b)*np.exp(-np.abs(x/SG(y))**1.7)
+    # 目のくぼみ、ほほ
+    z=z-9*np.exp(-((np.abs(x)-92)/42)**2-((y-2)/30)**2)*c**.5+5*np.exp(-((np.abs(x)-88)/40)**2-((y+72)/34)**2)*c**.5
+    return np.stack([x,np.broadcast_to(y,x.shape)*1.,z],-1)
+# ---- 髪の大きなかたまり ----
+def table(w,zf,zb,n=2.1,top=400,bot=-205,O=A(0,60,0),sm=3):
+    az=np.radians(np.arange(0,360,3)); el=np.radians(np.arange(-90,91,3)); a,e=np.meshgrid(az,el,indexing='ij'); d=np.stack([np.cos(e)*np.sin(a),np.sin(e),np.cos(e)*np.cos(a)],-1)
+    lo,hi=np.zeros(a.shape),np.full(a.shape,600.)
+    for _ in range(30):
+        m=(lo+hi)/2; p=O+d*m[...,None]; y=p[...,1]; f,b=zf(y),zb(y); c=(f+b)/2; r=np.where(p[...,2]>c,f-c,c-b); g=(np.abs(p[...,0])/np.maximum(w(y),1e-3))**n+(np.abs(p[...,2]-c)/np.maximum(r,1e-3))**n
+        i=(g<1)&(y<top)&(y>bot); lo=np.where(i,m,lo); hi=np.where(i,hi,m)
+    R=(lo+hi)/2; R[:,0]=R[:,0].mean(); R[:,-1]=R[:,-1].mean(); E=np.concatenate([np.roll(R[:,1:6][:,::-1],60,0),R,np.roll(R[:,-6:-1][:,::-1],60,0)],1); return gaussian_filter(E,sm/3,mode=('wrap','nearest'))[:,5:-5]
+O=A(0,60,0)
+SW=crv([(405,0),(392,62),(368,112),(337,152),(287,194),(237,222),(187,241),(137,253),(87,259),(37,254),(-13,236),(-63,206),(-113,165),(-163,100),(-205,40)])
+SF=crv([(405,-10),(392,45),(365,108),(328,165),(272,232),(205,282),(150,302),(94,308),(40,304),(-13,280),(-63,180),(-113,60),(-163,-40),(-205,-110)])
+SB=crv([(405,-20),(385,-78),(340,-142),(283,-199),(216,-245),(128,-280),(72,-287),(0,-282),(-60,-262),(-110,-235),(-163,-205),(-205,-170)])
+SHELL=table(SW,SF,SB)
+KW=crv([(268,0),(258,100),(250,139),(225,148),(187,155),(117,163),(0,163),(-83,150),(-150,110),(-205,90)]); KF=crv([(268,-10),(258,150),(250,194),(225,210),(187,228),(117,246),(61,250),(0,235),(-83,200),(-205,60)]); KB=crv([(268,-30),(252,-110),(200,-180),(117,-215),(0,-210),(-83,-170),(-150,-125),(-205,-105)])
+SKULL=table(KW,KF,KB,top=268,sm=1.5)
+def Rt(T,d):
+    a=np.degrees(np.arctan2(d[...,0],d[...,2]))%360/3; e=(np.degrees(np.arcsin(np.clip(d[...,1],-1,1)))+90)/3
+    Q=np.concatenate([T[-4:],T,T[:4]],0); return map_coordinates(Q,[a+4,e],order=3,mode='nearest')
+def lev(p): q=p-O; r=np.linalg.norm(q,axis=-1); return r-Rt(SHELL,q/np.maximum(r,1e-6)[...,None])
+def put(p,l): d=unit(p-O); return O+d*(Rt(SHELL,d)+l)[...,None]
+def snorm(p,h=4.):              # かたまりの面の向き
+    d=unit(p-O); u=unit(np.cross(d,np.broadcast_to(A(.01,1,.02),d.shape))); v=np.cross(u,d); k=.06; q=lambda e:put(O+e*100,0.)
+    return unit(np.cross(q(d+v*k)-q(d-v*k),q(d+u*k)-q(d-u*k)))*1.
+if (snorm(A(0,0,300)[None])[0]@A(0,0,1))<0: _s=snorm; snorm=lambda p:-_s(p)
+def hit(v,px,py,l=0.):          # 絵の上の点を、かたまりの面(+l)にのせる。外なら輪郭の奥行きに置く
+    o,d=ray(v,px,py); t=np.arange(520,-520,-4.); q=o+d*t[:,None]; f=lev(q)-l; i=np.nonzero(f<0)[0]
+    if len(i) and i[0]>0:
+        a,b=t[i[0]-1],t[i[0]]
+        for _ in range(12):
+            m=(a+b)/2
+            if lev((o+d*m)[None])[0]-l<0: b=m
+            else: a=m
+        return o+d*b
+    return o+d*t[np.argmin(f)]
+# ---- 網 ----
+class Mesh:
+    def __init__(s): s.P,s.N,s.U,s.X,s.F,s.n=[],[],[],[],[],0
+    def add(s,p,n,uv,x,f): s.P.append(p); s.N.append(n); s.U.append(uv); s.X.append(x); s.F.append(f+s.n); s.n+=len(p)
+    def get(s): return [np.concatenate(a) for a in (s.P,s.N,s.U,s.X,s.F)]
+def grid(nu,nv,close=False):    # 頂点は v*nu+u
+    u=np.arange(nu if close else nu-1); v=np.arange(nv-1); u,v=np.meshgrid(u,v); a=v*nu+u; b=v*nu+(u+1)%nu; c=a+nu; d=b+nu; return np.concatenate([np.stack([a,b,d],-1).reshape(-1,3),np.stack([a,d,c],-1).reshape(-1,3)])
+def vnorm(p,f):
+    n=np.zeros_like(p); g=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    for i in range(3): np.add.at(n,f[:,i],g)
+    return unit(n)
