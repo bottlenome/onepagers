@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LOVELESS CHRONICLE | 主人公の3Dモデル 画像一覧</title>
+  <style>
+    body {
+      margin: 0 auto;
+      background: #faf7f1;
+      color: #302e43;
+      font: 14px sans-serif;
+      max-width: 1140px;
+      padding: 0 14px 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      top: 0;
+      background: #faf7f1ee;
+      padding: 14px 0;
+    }
+    h1 {
+      font:
+        normal clamp(13px, 3vw, 24px) Georgia,
+        serif;
+      letter-spacing: 0.11em;
+    }
+    header a {
+      border-radius: 8px;
+      padding: 12px;
+      background: #302e43;
+      color: white;
+    }
+    a {
+      color: #923934;
+      text-decoration: none;
+    }
+    section {
+      display: grid;
+      gap: 20px 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    }
+    figure {
+      margin: 0;
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      aspect-ratio: 680/760;
+    }
+    .study img {
+      aspect-ratio: auto;
+      margin: 10px auto 20px;
+      max-width: 760px;
+    }
+    figcaption {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 4px;
+    }
+    h2 {
+      font-weight: normal;
+      font-size: 17px;
+      margin: 26px 0 14px;
+    }
+
+    .choices {
+      display: flex;
+      position: sticky;
+      top: 0;
+      justify-content: center;
+      padding: 10px 0;
+      gap: 5px;
+      background: #faf7f1f5;
+      z-index: 1;
+    }
+    .choices label {
+      padding: 13px 17px;
+      border-radius: 9px;
+      cursor: pointer;
+      background: #eee8e2;
+    }
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #art:checked ~ .choices [for="art"],
+    #old:checked ~ .choices [for="old"],
+    #toon:checked ~ .choices [for="toon"] {
+      color: white;
+      background: #302e43;
+    }
+    #art:focus-visible ~ .choices [for="art"],
+    #old:focus-visible ~ .choices [for="old"],
+    #toon:focus-visible ~ .choices [for="toon"] {
+      outline: 2px solid #963f43;
+    }
+    .designs img {
+      display: none;
+      object-fit: contain;
+      background: #f5eee6;
+    }
+    #art:checked ~ .designs .art,
+    #old:checked ~ .designs .old,
+    #toon:checked ~ .designs .toon {
+      display: block;
+    }
+    p {
+      font-size: 13px;
+      line-height: 1.7;
+      text-align: center;
+      margin: 6px 0 18px;
+    }
+  </style>
+  <header>
+    <h1>LOVELESS CHRONICLE</h1>
+    <a href="./index.html">3Dで見る</a>
+  </header>
+  <main>
+    <input type="radio" name="render" id="art" />
+    <input type="radio" name="render" id="old" />
+    <input type="radio" name="render" id="toon" checked />
+    <div class="choices">
+      <label for="art">原画</label>
+      <label for="old">修正前</label>
+      <label for="toon">修正後</label>
+    </div>
+    <p>修正前後を同じ視点・表情・トゥーン描画で比較できます。</p>
+    <section class="designs">
+      <figure>
+        <img class="art" src="art-A.webp" alt="Aの原画" />
+        <img class="old" src="old-A.webp" alt="Aの修正前" />
+        <img class="toon" src="A.webp" alt="Aの笑顔" />
+        <figcaption>
+          A　藍色の跳ね髪
+          <a href="Hero-A.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="art" src="art-B.webp" alt="Bの原画" />
+        <img class="old" src="old-B.webp" alt="Bの修正前" />
+        <img class="toon" src="B.webp" alt="Bの笑顔" />
+        <figcaption>
+          B　赤銅の巻き髪
+          <a href="Hero-B.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="art" src="art-C.webp" alt="Cの原画" />
+        <img class="old" src="old-C.webp" alt="Cの修正前" />
+        <img class="toon" src="C.webp" alt="Cの通常顔" />
+        <figcaption>
+          C　銀の分け髪
+          <a href="Hero-C.glb" download>GLB ↓</a>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <div class="study" id="review">
+    <h2>A　後ろ髪と目元の調整</h2>
+    <p>後ろ髪は左から修正前、一律に薄くした試作、襟足に厚みを残した採用案。画像をタップすると拡大できます。</p>
+    <a href="A-nape-study.webp">
+      <img src="A-nape-study.webp" alt="Aの後ろ髪を真後ろ・斜め後ろ・横から比較" />
+    </a>
+    <p>目頭は左が修正前、右が修正後。上下のまぶたが両端で合うようにしました。</p>
+    <a href="A-eyes-study.webp">
+      <img src="A-eyes-study.webp" alt="Aの目頭の交差を修正する前後の拡大図" />
+    </a>
+  </div>
+  <h2>C　横顔・後ろ姿・全身（トゥーン）</h2>
+  <section>
+    <figure><img src="side.webp" alt="Cの横顔" /></figure>
+    <figure><img src="back.webp" alt="Cの後ろ姿" /></figure>
+    <figure><img src="full.webp" alt="Cの全身" /></figure>
+  </section>
+</html>
