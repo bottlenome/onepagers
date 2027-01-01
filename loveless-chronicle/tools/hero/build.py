@@ -56,7 +56,7 @@ def lock(pts,w,th=.30,occ=0.,seg=30,m=12,free=None,ol=1.,root=14.):
     if (n.reshape(seg,m,3)[seg//3,m//4]@N[seg//3])<0: f=f[:,::-1]; n=-n
     f=np.concatenate([f,[[0,j,j+1] if 1 else 0 for j in range(1,m-1)]]); ids[0]+=1; sn_=snorm(p) if free is None else unit(p-free(p))
     k=np.clip((lev(p)-20)/80,0,1)[:,None]; sn_=unit(sn_*(1-k)+np.repeat(N,m,0)*k) if free is None else sn_
-    aux=np.stack([np.broadcast_to(np.asarray(occ,float),(seg,)).repeat(m) if np.ndim(occ)==0 else crv(list(zip(np.linspace(0,1,len(occ)),occ)))(u).repeat(m),olw.repeat(m),np.full(seg*m,ids[0]*1.),u.repeat(m)],-1); hair.add(p,n,np.zeros((len(p),2)),np.concatenate([aux,sn_],-1),f)
+    aux=np.stack([np.broadcast_to(np.asarray(occ,float),(seg,)).repeat(m) if np.ndim(occ)==0 else crv(list(zip(np.linspace(0,1,len(occ)),occ)))(u).repeat(m),olw.repeat(m),np.full(seg*m,ids[0]*1.),u.repeat(m)],-1); sd=-np.sign(S[seg//2]@A(.50,.45,.74)) or 1.; hair.add(p,n,np.stack([np.tile(cs,seg),np.tile(cs*sd,seg)],-1),np.concatenate([aux,sn_],-1),f)   # uv: 束の中の左右(-1..1)、光の反対がわほど大きい左右
     return p
 exec(open(os.path.join(HERE,'locks.py')).read())
 # ---- 書き出し ----
