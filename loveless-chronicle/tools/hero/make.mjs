@@ -4,6 +4,6 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../..')
 mkdirSync(join(out, 'models/people'), { recursive: true }); mkdirSync(join(out, 'e'), { recursive: true });
 execFileSync(py, [join(here, 'build.py'), out], { stdio: 'inherit' });
 for (const f of ['people/people.json', 'people/more.json', 'people/wear_warrior_A.bin', 'weapons.bin', 'props.bin']) cpSync(join(root, 'assets/models', f), join(out, 'models', f));
-for (const f of ['front', 'quarter', 'side', 'back']) cpSync(join(root, 'docs/chara/hero-m2/b', f + '.webp'), join(out, 'e', f + '.webp'));
+for (const f of ['front', 'quarter', 'side', 'back', 'smile', 'angry', 'surprise', 'pain']) cpSync(join(root, 'docs/chara/hero-m2/b', f + '.webp'), join(out, 'e', f + '.webp'));
 writeFileSync(join(out, 'e/list.json'), '[]'); if (more) cpSync(more, join(out, 'e'), { recursive: true });
 cpSync(join(here, 'view.html'), join(out, 'index.html')); buildSync({ entryPoints: [join(here, 'view.js')], bundle: true, format: 'iife', outfile: join(out, 'app.js'), loader: { '.css': 'text' }, logLevel: 'error' });

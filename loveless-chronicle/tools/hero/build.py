@@ -60,7 +60,7 @@ def lock(pts,w,th=.30,occ=0.,seg=30,m=12,free=None,ol=1.,root=14.):
     return p
 exec(open(os.path.join(HERE,'locks.py')).read())
 # ---- 書き出し ----
-tex.face(os.path.join(OUT,'face.png')); out={}; buf=b''
+tex.face(os.path.join(OUT,'face.png')); out={}; buf=b''; import expr; out['face']=expr.write(os.path.join(OUT,'x.bin'))
 for k,m in dict(skin=skin,hair=hair,ink=ink).items():
     P_,N_,U_,X_,F_=m.get(); d=dict(c=len(P_)); 
     for nm,a in (('p',P_.astype('<f4')),('n',N_.astype('<f4')),('u',U_.astype('<f4')),('x',X_.astype('<f4')),('f',F_.astype('<u4'))): d[nm]=[len(buf),a.size,a.shape[1]]; buf+=a.tobytes()
