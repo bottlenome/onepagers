@@ -11,6 +11,7 @@
 - 入口: `index.html`(`dist/` のプログラムと `assets/` の素材を読む。**1ファイル完結ではない**)
 - 技術: three.js(WebGL2)+ 自前のシェーダー。サーバー不要、GitHub Pages でそのまま動く
 - 遊べる環境: パソコン(キーボードとマウス、ゲームパッド)、スマートフォン・タブレット(タッチ、縦横どちらも)
+- 主人公の全身3D試作（ゲーム本編とは別）　[A・B・Cを回して見る](docs/chara/hero-m/3d/index.html) / [モデルと制作手順](tools/hero-abc/README.md)
 - 書類: [設計](docs/design.md) / [転職と編成の設計](docs/job-loop.md) / [元ネタの決まり](docs/loveless-world.md) / [前の物語(いま動いているもの)](docs/scenario.md) / 新しい物語(まだ入っていない): [年表](docs/plot.md)・[ストーリー](docs/story.md)・[台本](docs/script/1.md)・[台本の文体](docs/style.md) / [町と迷宮の名前](docs/places.md) / [開発の手引き](docs/development.md) / [顔の物差し](docs/face-check.md)
 
 ## 遊びの流れ
