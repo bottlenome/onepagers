@@ -300,7 +300,13 @@ def expression(e):
         def lids(t):
             a = clip(1 - t * t)
             mid = sl * t + np.array([0, 3, 12, 0, -9])[e] * t
-            return mid - h * a**0.72 - 8 * t, mid + h * a**0.69 + 6 * t
+            # Taper the tilt at both canthi so the eyelids meet without crossing.
+            taper = sqrt(a)
+            lower = mid - h * a**0.72 - 8 * t * taper
+            upper = mid + h * a**0.69 + 6 * t * taper
+            assert np.all(upper >= lower), (v, e, "crossed eyelids")
+            assert np.all(upper[a == 0] == lower[a == 0]), (v, e, "open eye corner")
+            return lower, upper
 
         def eye(t, k):
             bot, top = lids(t)
@@ -810,20 +816,27 @@ def hairmesh():
         "B": (298, 33, 245),
         "C": (496, 12, 226),
     }[v]
+    # Keep some depth at A's nape underneath the thinner outer locks.
+    tip_offsets = (0, 15, -12, 22, 0, -11, 24, -20, 0)
     for i in range(-limit, limit + 1):
         a = i * 0.36
         x, z = sin(a), -cos(a)
-        length = depth - abs(i) * fall + (32 if i == 0 else 0)
+        if v == "A":
+            length = depth - abs(i) * fall + tip_offsets[i + limit]
+            taper_point = (298 * x, -218, 304 * z - 77, 55)
+        else:
+            length = depth - abs(i) * fall + (32 if i == 0 else 0)
+            taper_point = ((240 if v == "C" else 298) * x, -218, 292 * z - 60, 84)
         lock(
             [
                 (225 * x, 333, 230 * z - 64, 5),
                 (360 * x, 138, 377 * z - 55, 112),
                 (352 * x, -60, (327 if v == "C" else 360) * z - 56, 101),
-                ((240 if v == "C" else 298) * x, -218, 292 * z - 60, 84),
+                taper_point,
                 (spread * x, -length, 248 * z - 45, 0),
             ],
             (x, 0.03, z),
-            0.61,
+            0.46 if v == "A" else 0.61,
             0.88,
         )
     if v == "C":
@@ -837,11 +850,11 @@ def hairmesh():
                         (s * 74, 483, -39, 7),
                         (104 + x, 408, -296 + 19 * i, 119),
                         (132 + x, 212, -448 + 63 * i, 133),
-                        (72 + 96 * i, -6, -434 + 74 * i, 104),
-                        (7 + 112 * i, -210 - 22 * i, -366 + 50 * i, 0),
+                        (57 + 93 * i, -6, -450 + 74 * i, 48),
+                        (7 + 112 * i, -293 - 12 * i + 16 * s, -383 + 54 * i, 0),
                     ],
                     (0.19 + 0.23 * i, 0.23, -1 + 0.14 * i),
-                    0.78,
+                    0.35,
                     1,
                     s,
                 )
