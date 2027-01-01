@@ -25,24 +25,25 @@ canvas:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;background:var(--ground)}
 #wait i{display:block;width:200px;height:6px;background:#bdbbb5}#wait b{display:block;height:100%;width:0;background:var(--red)}
 footer{background:var(--navy);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
-.row{display:flex;gap:6px}
+.row{display:flex;gap:6px}.row:empty{display:none}#sets button{white-space:nowrap}
 button{font:inherit;font-size:15px;min-height:44px;border:0;background:#454e74;color:#fff;padding:0 14px;cursor:pointer;border-radius:3px}
 button[aria-pressed=true]{background:var(--red)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pics button{padding:0;width:72px;background:var(--paper);color:var(--ink);font-size:13px;line-height:1.3;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-bottom:3px}
 .pics button[aria-pressed=true]{background:var(--red);color:#fff}
 .pics img{width:72px;height:62px;object-fit:cover;object-position:50% 12%;display:block}
-@media(max-width:600px){.pics{width:100%}.pics button{flex:1;width:auto}.pics img{width:100%}button{padding:0 11px}header p{font-size:13px}}
+@media(max-width:600px){.pics{width:100%}.pics button{flex:1;width:auto}.pics img{width:100%}button{padding:0 11px}#sets{width:100%}#sets button{flex:auto;padding:0 6px;font-size:13px}footer{gap:8px}header p{font-size:13px}}
 @media(max-aspect-ratio:3/4){.two main{flex-direction:column}}
 </style>
 </head>
 <body>
-<header><h1>主人公の頭の3D</h1><p>指かマウスで回せます。下の絵を押すと、もとの絵と並びます。</p></header>
+<header><h1>主人公の頭の3D</h1><p>指かマウスで回せます。下の絵を押すと、その絵と並びます。</p></header>
 <main>
-  <div class="half" id="pic"><img id="big" alt=""><span class="tag">もとの絵</span></div>
+  <div class="half" id="pic"><img id="big" alt=""><span class="tag" id="name">もとの絵</span></div>
   <div class="half" id="stage"><canvas id="cv"></canvas><span class="tag">3D</span><div id="wait" role="status"><span>読み込み中</span><i><b id="bar"></b></i></div></div>
 </main>
 <footer>
+  <div class="row" id="sets"></div>
   <div class="row pics" id="pics"></div>
   <div class="row" id="sizes"></div>
   <button id="turn" aria-pressed="false">回し続ける</button>
@@ -51,18 +52,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script>
 {
 const $=i=>document.getElementById(i), cv=$('cv');
-// 絵ごとの: 向き, 絵の中の顔のまん中のx, 目の高さ, 1pxの長さ(絵は832×1168)
-const PICS=[['front','正面',8.5,441,537,1],['quarter','斜め',25,437,523,1],['side','横',90,430,485,1.111],['back','後ろ',180,412,493,1.04]];
+// 並べる絵の組: 名前, 絵の大きさ, 絵ごとの[向き, 顔のまん中のx, 目の高さ, 1pxの長さ]
+const KEYS=[['front','正面'],['quarter','斜め'],['side','横'],['back','後ろ']];
+const SETS=[{id:'',name:'もとの絵',w:832,h:1168,v:{front:[8.5,441,537,1],quarter:[25,437,523,1],side:[90,430,485,1.111],back:[180,412,493,1.04]}}];
 const SIZES=[['face','顔',.50,.022],['bust','上半身',.95,-.13],['body','全身',1.98,-.71]];
-let V,pic=null,size='face',turn=false,zoom=1;
-$('pics').innerHTML=PICS.map(([k,n])=>`<button id="p-${k}" aria-pressed="false"><img src="e/${k}.webp" alt="">${n}</button>`).join('');
+let V,set=SETS[0],pic=null,size='face',turn=false,zoom=1;
+$('pics').innerHTML=KEYS.map(([k,n])=>`<button id="p-${k}" aria-pressed="false"><img src="e/${k}.webp" alt=""><span>${n}</span></button>`).join('');
 $('sizes').innerHTML=SIZES.map(([k,n])=>`<button id="s-${k}" aria-pressed="${k===size}">${n}</button>`).join('');
 const frame=()=>{ if(!V) return; const r=cv.parentElement.getBoundingClientRect(), A=r.width/r.height;
-  if(pic){ const [, ,,cx,ey,s]=PICS.find(p=>p[0]===pic), a=832/1168; V.span=1168*s*V.k*Math.max(1,a/A)/zoom; V.y=V.eye.y+(ey-584)*s*V.k; V.dx=(416-cx)*s*V.k; }
+  if(pic){ const [,cx,ey,s]=set.v[pic], {w,h}=set; V.span=h*s*V.k*Math.max(1,w/h/A)/zoom; V.y=V.eye.y+(ey-h/2)*s*V.k; V.dx=(w/2-cx)*s*V.k; }
   else { const [, ,sp,dy]=SIZES.find(p=>p[0]===size); const need={face:.46,bust:.80,body:.95}[size]; V.span=Math.max(sp,need/A)/zoom; V.y=V.eye.y+dy; V.dx=0; } };
-const marks=()=>{ for(const [k] of PICS) $('p-'+k).setAttribute('aria-pressed',k===pic); for(const [k] of SIZES) $('s-'+k).setAttribute('aria-pressed',!pic&&k===size); $('turn').setAttribute('aria-pressed',turn); };
+const marks=()=>{ for(const [k] of KEYS) $('p-'+k).setAttribute('aria-pressed',k===pic); for(const q of SETS) $('e-'+q.id)?.setAttribute('aria-pressed',q===set); for(const [k] of SIZES) $('s-'+k).setAttribute('aria-pressed',!pic&&k===size); $('turn').setAttribute('aria-pressed',turn); };
 const fit=()=>{ if(!V) return; const r=cv.parentElement.getBoundingClientRect(); if(r.width&&r.height) V.size(Math.round(r.width),Math.round(r.height)); frame(); };
-for(const [k,n,yaw] of PICS) $('p-'+k).onclick=()=>{ pic=pic===k?null:k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${k}.webp`; $('big').alt=`もとの絵(${n})`; if(V){ V.yaw=yaw; V.pitch=0; } } marks(); fit(); };
+const pick=k=>{ pic=k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${set.id}${k}.webp`; $('big').alt=set.full||set.name; $('name').textContent=set.full||set.name; if(V){ V.yaw=set.v[k][0]; V.pitch=0; } } marks(); fit(); };
+for(const [k] of KEYS) $('p-'+k).onclick=()=>pick(pic===k?null:k);
+// ほかの絵の一覧があれば、組をえらぶボタンを出す
+fetch('e/list.json').then(r=>r.json()).then(l=>{ if(!l.length) return; SETS.push(...l); $('sets').innerHTML=SETS.map(q=>`<button id="e-${q.id}">${q.name}</button>`).join(''); for(const q of SETS) $('e-'+q.id).onclick=()=>{ set=q; for(const [k] of KEYS) $('p-'+k).firstChild.src=`e/${q.id}${k}.webp`; pick(pic||'front'); }; marks(); }).catch(()=>{});
 for(const [k] of SIZES) $('s-'+k).onclick=()=>{ size=k; pic=null; zoom=1; document.body.classList.remove('two'); marks(); fit(); };
 $('turn').onclick=()=>{ turn=!turn; marks(); };
 const P=new Map(); let gap=0;
@@ -75,7 +80,7 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom=Math.min(4,Math.max(.5
 addEventListener('keydown',e=>{ if(!V) return; const d={ArrowLeft:-8,ArrowRight:8}[e.key]; if(d) V.yaw+=d; });
 const ro=new ResizeObserver(fit); ro.observe($('stage'));
 const fail=x=>{ $('wait').textContent='3Dを出せませんでした。別のブラウザで開いてみてください。('+String(x&&x.message||x).slice(0,120)+')'; };
-startHead(cv,f=>{ $('bar').style.width=Math.round(f*100)+'%'; }).then(v=>{ V=window.V_=v; if(pic) V.yaw=PICS.find(p=>p[0]===pic)[2]; fit(); let t=performance.now(); const loop=n=>{ const dt=Math.min(.05,(n-t)/1000); t=n; if(turn) V.yaw+=dt*30; V.draw(dt||.016); requestAnimationFrame(loop); }; V.draw(.016); $('wait').remove(); window.ready=1; requestAnimationFrame(loop); }).catch(x=>{ window.err=String(x.stack||x); fail(x); });
+startHead(cv,f=>{ $('bar').style.width=Math.round(f*100)+'%'; }).then(v=>{ V=window.V_=v; if(pic) V.yaw=set.v[pic][0]; fit(); let t=performance.now(); const loop=n=>{ const dt=Math.min(.05,(n-t)/1000); t=n; if(turn) V.yaw+=dt*30; V.draw(dt||.016); requestAnimationFrame(loop); }; V.draw(.016); $('wait').remove(); window.ready=1; requestAnimationFrame(loop); }).catch(x=>{ window.err=String(x.stack||x); fail(x); });
 }
 </script>
 </body>

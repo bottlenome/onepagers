@@ -155,7 +155,7 @@ node tools/script/draft.mjs apply 直し.json --dry           # 書き戻しの�
 | 衣装 | `outfits.py`(仕立ての道具は `tailor.py`、体の形は `form.py`) | `python people.py wear_mage` |
 | 人型の魔物の服とかぶりもの(盗賊・山賊頭・吸血鬼とその主・森の弓手・星図の魔術師・堕天使・妖精) | `foes.py`(翼や光の輪など、体から離れた物は `folkmon.py`) | `python people.py wear_vampire` |
 
-- 主人公の新しい頭の試しは `tools/hero/`。`node tools/hero/make.mjs 出力先` で、手で回して見られるページができる(numpy・scipy・Pillow が要る)。`geo.py` が顔とあたまの大きさ、`locks.py` が毛の束、`tex.py` が目・まゆ・口の絵、`head.js` が塗り方
+- 主人公の新しい頭の試しは `tools/hero/`。`node tools/hero/make.mjs 出力先` で、手で回して見られるページができる(numpy・scipy・Pillow が要る)。`geo.py` が顔とあたまの大きさ、`locks.py` が毛の束、`tex.py` が目・まゆ・口の絵、`head.js` が塗り方。髪かアゴを変えたら `python tools/hero/measure.py 出力先` で測る。合格の範囲は `docs/chara/hero-m2/criteria-3d.md`
 - **顔の形を変えたら、顔の物差しで測る。** `cd tools/bake && python facecheck.py`。20 項目の範囲と、その決め方、目で見る項目は `docs/face-check.md` にある。
 - **顔の下のふちは、体の首の中へ沈める。** 顔の型の `nin` は、体の首の太さを、頭の拡大(`person.js` の `HEAD_K`)で割ったものより少し細くする。太いと、首との境目に段が出る。
 - **髪の細かさは、前と後ろで分ける。** `hairs.py` の `fk` が前の房の細かさ。上げすぎると、`fallen_angel`(長い髪)と `bandit_chief`(たてがみ+ひげ)が面の上限を超える。
