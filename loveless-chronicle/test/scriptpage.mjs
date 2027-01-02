@@ -32,6 +32,7 @@ ok(r.done.length === 3 && !r.failed.length && !N.bad.length, '書き戻し ' + J
 ok(apply([{ id: A.id, was: 'ちがう文', now: 'x' }, { id: pick.id, was: pick.t, cut: true }], read, () => {}).failed.length === 2, '食いちがいを止めない');
 ok(!P.errs.length, '頁のまちがい ' + P.errs.join(' / ')); await P.close();
 // 保存先が無い時・スマートフォン
+const Z = await openPage({ noPics: true, hash: hashOf(S1) }); await Z.page.waitForTimeout(400); ok((await Z.page.textContent('.shot')).includes('読みこめませんでした') && await Z.page.locator('.ln').count() > 5, '絵が読めない時'); await Z.close();
 const Q = await openPage({ db: false, ctx: { viewport: { width: 390, height: 780 } } }); ok((await Q.page.textContent('#state')).includes('この端末に残ります'), '保存先が無い知らせ'); for (const h of [hashOf(S1), '#voices', '#changes']) { await Q.page.evaluate(x => { location.hash = x; }, h); await Q.page.waitForTimeout(250); ok(await Q.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '横にはみ出す ' + h); }
 ok(!Q.errs.length, 'スマートフォンのまちがい ' + Q.errs.join(' / ')); await Q.close();
 if (bad.length) { console.log('NG\n' + bad.join('\n')); process.exit(1); } console.log('OK 直し頁');

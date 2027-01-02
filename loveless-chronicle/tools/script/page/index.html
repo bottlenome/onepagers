@@ -97,7 +97,7 @@ i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const main = $('#main'), list = $('#list'), stateEl = $('#state'), hot = window.claude?.hot;
 const MARK = ['AIっぽい', 'この人は言わない', 'わかりにくい', '長い'];
-let D = null, SH = {}, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, view = 'scenes', cur = null, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
+let D = null, SH = new Set(), PIC = new Map(), L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, view = 'scenes', cur = null, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
 const KEY = 'lc-script-2', store = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, stash = () => store({ dirty, cur });
 
 // ---- 保存 ----
@@ -149,7 +149,13 @@ function openLine(id, focus = 1) { const p = open; if (p) tidy(p); open = id; if
 const sc = id => D.scenes.find(s => s.id === id), slug = id => 's-' + id.replace(/\./g, '-'), bySlug = h => D.scenes.find(s => slug(s.id) === h);
 // 絵のある行から次の絵の手前までを、ひと組にする
 function cuts(A) {
-  const C = []; for (const l of A) { if (SH[l.id] || !C.length) C.push([]); C.at(-1).push(l); } return C.map(c => { const f = SH[c[0].id], alt = c[0].k === 'act' ? c[0].t : '場面の絵'; return `<section class="cut">${f ? `<figure class="shot"><button data-do="big" aria-label="絵を大きくする、戻す"><img src="shots/${esc(f)}" alt="${esc(alt)}" width="800" height="450" loading="lazy" decoding="async"></button></figure>` : ''}<div>${c.map((l, i) => l.c ? `<div class="rep">${i ? '' : `<p class="when">${esc(l.c)}</p>`}${lineHtml(l)}</div>` : lineHtml(l)).join('')}</div></section>`; }).join('');
+  const C = []; for (const l of A) { if (SH.has(l.id) || !C.length) C.push([]); C.at(-1).push(l); } return C.map(c => { const id = c[0].id, src = PIC.get(cur)?.[id], alt = c[0].k === 'act' ? c[0].t : '場面の絵'; return `<section class="cut">${SH.has(id) ? `<figure class="shot"><button data-do="big" aria-label="絵を大きくする、戻す"><img data-pic="${esc(id)}"${src ? ` src="data:image/webp;base64,${src}"` : ''} alt="${esc(alt)}" width="800" height="450" decoding="async"></button></figure>` : ''}<div>${c.map((l, i) => l.c ? `<div class="rep">${i ? '' : `<p class="when">${esc(l.c)}</p>`}${lineHtml(l)}</div>` : lineHtml(l)).join('')}</div></section>`; }).join('');
+}
+// 絵は場面ごとに一つの束。開いた場面の分を読み、次の場面の分も先に読んでおく
+const WAIT = new Map(), load = s => { if (!WAIT.has(s)) WAIT.set(s, fetch(`shots/${s}.json`).then(r => r.ok ? r.json() : Promise.reject()).then(p => PIC.set(s, p)).catch(() => { WAIT.delete(s); })); return WAIT.get(s); };
+async function pics() {
+  const s = cur; if (!PIC.has(s)) { await load(s); if (cur !== s || view !== 'scenes') return; const p = PIC.get(s); for (const i of $$('.shot img', main)) if (p?.[i.dataset.pic]) i.src = 'data:image/webp;base64,' + p[i.dataset.pic]; else if (!p) i.closest('button').textContent = '絵を読みこめませんでした。開きなおすと、もう一度ためします'; }
+  const n = D.scenes[D.scenes.indexOf(sc(s)) + 1]; if (n && SH.size) load(n.id);
 }
 function drawScenes() {
   const s = sc(cur), A = D.lines.filter(l => l.s === cur), m = memo('scene.' + cur), i = D.scenes.indexOf(s);
@@ -157,7 +163,7 @@ function drawScenes() {
 <h2>${esc(s.title)}</h2><p class="sub">${esc(D.groups.find(g => g.id === s.group).title)} ・ ${esc(s.at)}。文を押すと書きかえられます。「任せる」を押した行は Claude が言い直します。</p>
 <div class="memo"><label for="m-scene">この場面への注文</label><textarea id="m-scene" data-memo="scene.${esc(cur)}" rows="1" placeholder="例: 会話を半分に。カンナはもっとぶっきらぼうに">${esc(m?.text)}</textarea><label class="tog"><input type="checkbox" id="m-all" data-all="scene.${esc(cur)}"${m?.all ? ' checked' : ''}>この場面の言い直しをまるごと任せる</label></div>
 ${cuts(A)}
-<div class="end"><button class="go" data-do="fine">${m?.ok ? '「よし」を取り消す' : 'この場面はよし。次へ'}</button>${i < D.scenes.length - 1 ? `<button data-do="next">次の場面 ${esc(D.scenes[i + 1].title)}</button>` : ''}</div>`;
+<div class="end"><button class="go" data-do="fine">${m?.ok ? '「よし」を取り消す' : 'この場面はよし。次へ'}</button>${i < D.scenes.length - 1 ? `<button data-do="next">次の場面 ${esc(D.scenes[i + 1].title)}</button>` : ''}</div>`; if (SH.size) pics();
 }
 function rows(A, h) { let last = ''; return A.map(l => (l.s !== last ? `<button class="scn" data-go="${esc(last = l.s)}">${esc(sc(l.s).title)}</button>` : '') + lineHtml(l, h)).join(''); }
 function drawVoices() {
@@ -224,7 +230,7 @@ const got = {}, same = (a, b) => JSON.stringify({ ...a, at: 0 }) === JSON.string
 async function start(d = {}) {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { } dirty = d.dirty || s?.dirty || {}; cur = d.cur || s?.cur || null; 
   try { D = await (await fetch('script.json')).json(); } catch { main.innerHTML = '<p class="note">台本を読みこめませんでした。頁を開きなおしてください。</p>'; stateEl.textContent = ''; return; }
-  SH = await fetch('shots.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  SH = new Set(await fetch('shots.json').then(r => r.ok ? r.json() : []).catch(() => []));
   L = new Map(D.lines.map(l => [l.id, l])); if (!sc(cur)) cur = D.scenes[0].id;
   list.innerHTML = D.groups.map(g => `<h3>${esc(g.title)}</h3>` + D.scenes.filter(x => x.group === g.id).map(x => `<a href="#${esc(slug(x.id))}" data-s="${esc(x.id)}">${esc(x.title)}<span></span></a>`).join('')).join('');
   status(); route(); if (d.open && L.has(d.open)) { openLine(d.open, 0); scrollTo(0, d.y || 0); }
