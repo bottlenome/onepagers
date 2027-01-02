@@ -1,9 +1,10 @@
 // 直し頁(tools/script/page)を、にせの保存先につないで開く
 import { createServer } from 'http'; import { readFileSync } from 'fs'; import { createRequire } from 'module';
 import { build } from '../../tools/script/draft.mjs';
+// 絵: o.shots(絵のフォルダ)があれば本物を、なければ、動きの行ごとに無地の絵を出す
 export async function openPage(o = {}) {
-  const html = readFileSync(new URL('../../tools/script/page/index.html', import.meta.url), 'utf8'), json = JSON.stringify(build().D);
-  const srv = createServer((q, r) => { const j = q.url.includes('script.json') ? json : null; r.setHeader('content-type', j ? 'application/json' : 'text/html; charset=utf-8'); r.end(j ?? html); }); await new Promise(r => srv.listen(0, r));
+  const html = readFileSync(new URL('../../tools/script/page/index.html', import.meta.url), 'utf8'), D = build().D, json = JSON.stringify(D), shots = o.shots ? readFileSync(o.shots + '/shots.json') : JSON.stringify(Object.fromEntries(D.lines.filter((l, i) => l.k === 'act' || l.s !== D.lines[i - 1]?.s).map(l => [l.id, l.id + '.webp'])));
+  const srv = createServer((q, r) => { const im = q.url.match(/^\/shots\/([\w.-]+)$/); if (im) { r.setHeader('content-type', o.shots ? 'image/webp' : 'image/svg+xml'); return r.end(o.shots ? readFileSync(o.shots + '/' + im[1]) : '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="#889"/></svg>'); } const j = q.url.includes('shots.json') ? shots : q.url.includes('script.json') ? json : null; r.setHeader('content-type', j ? 'application/json' : 'text/html; charset=utf-8'); r.end(j ?? html); }); await new Promise(r => srv.listen(0, r));
   const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1200, height: 860 }, ...o.ctx }), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errs.push(m.text()));
   if (o.db !== false) await page.addInitScript(seed => {
     const K = 'fake-db', load = () => JSON.parse(sessionStorage.getItem(K) || JSON.stringify(seed)), S = new Set(); let M = load(); const save = () => { sessionStorage.setItem(K, JSON.stringify(M)); for (const f of S) f(); };

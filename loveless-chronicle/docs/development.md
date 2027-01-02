@@ -68,7 +68,7 @@ src/
 | `node test/wild.mjs [--only=sheep,hen…\|cat\|scene]` | 野の生きものの居場所・過ごし方・逃げ方、町の猫をなでるまで、物語の場面で画の手前をふさがないこと |
 | `node test/hunt.mjs [--only=story,board,load]` | 「たおせ」と言われた相手が、目印の所にかならず出るか。物語の三体、依頼板のどの依頼でも、形の読みこみが失敗しても、止まっても |
 | `node test/script.mjs` | 台詞の抜き出しと書き戻しが、行き帰りで一字も変わらないか |
-| `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、台本(`docs/script/`)に戻るところまで。保存できない時・スマートフォンの幅も |
+| `node test/scriptpage.mjs` | 台詞の直し頁を実際に押して、直しが保存され、台本(`docs/script/`)に戻るところまで。保存できない時・スマートフォンの幅、絵と台詞の組、台詞が変わった場面の「よし」が外れることも |
 | `node test/sites.mjs` | 町と迷宮の場所の名、立てるか、門から歩いて行けるか、大きさ |
 | `node test/story.mjs [はじめ [おわり]]` | 物語を頭から終わりまで、本当に戦い・話しながら通す。`--shots` は、話し手の顔が画に入っているかも見る |
 | `node test/side.mjs [pick places quests town duels again guest jobs brave lair deep end]` | 寄り道: 花や宝箱にふれたあと歩けるか・依頼・宿・店・闘技場・影の試合・起こされてまた倒れたあとの挑みなおし・お城の闘技場・転職・無職で勝ちぬいて勇者になるまで・奥のボスがその場で湧きつづけるか(`lair --at=mine` で一か所だけ)・隠し章・結末のあと |
@@ -115,13 +115,17 @@ node test/reach.mjs --merge=a,b,c                   # まとめる
 ```sh
 node tools/script/draft.mjs build <出す所>/script.json     # 台本を、頁が読む形にする。文体の決まりから外れた所も知らせる
 node tools/script/draft.mjs apply 直し.json --dry           # 書き戻しの下見。--dry を外すと docs/script/ を書きかえる
+node tools/script/shots/shoot.mjs <絵のフォルダ> n1.1 n3     # 場面の絵を撮る(場面の番号、または章。--part 1/4 で手分け)
+node tools/script/shots/join.mjs <絵のフォルダ>              # 撮った絵の表 shots.json を作る。台本とずれた絵、絵のない場面を知らせる
 ```
+
+頁には、絵・動き・台詞をひと組にして並べる。絵は、いまのゲームの町・迷宮・人に台本どおりの位置と構えを取らせ、そのまま撮ったもの(800×450)。立ち位置・構え・顔つき・カメラは `tools/script/shots/scenes-1.js`〜`scenes-7.js` に、場面と「行の書き出し」で書く。**台詞や動きの書き出しを変えたら、その行の鍵も直して撮り直す**(鍵が台本にないと、撮る時に「台本にない」と出る)。家や城の中、塔の中はまだゲームに無いので、箱を組んだ仮の部屋(`rooms.js`)。顔や衣装が決まっていない人は、近い人の姿を仮に当てている(`people.js`)。絵は重いのでリポジトリには入れず、頁にだけ置く: `index.html`、`script.json`、`shots.json`、`shots/*.webp`。
 
 `直し.json` は `[{ id, was, now?, cut?, add?: [{ name, text }] }]`。`was` がいまの文と違う行と、選ぶ言葉を消す・足す直しは、書かずに「手で」と知らせる。
 
 1. 頁の保存先から `lines`(行ごとの直し)と `memos`(方針・話し方・場面への注文)を読む。`done` の付いた行は、もう入れたもの
 2. 書きかえた行(`now` `cut` `add`)はそのまま入れる。任された行(`ask`、`memos` の `all`)は、注文と、その人がすでに直した行をお手本に、`docs/style.md` の決まりで言い直す
-3. 頁に新しい `script.json` を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
+3. 変わった場面の絵を撮り直し、頁に新しい `script.json` `shots.json` と絵を入れ、入れた行に `done` を付ける。行の番号は文から作るので、直した行の番号は変わる
 
 いまゲームで動いている前の物語の文は、`node tools/script/script.mjs extract <出す先.json>` で抜き出し、`apply` で `src/` へ書き戻せる。
 

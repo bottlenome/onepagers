@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>台詞の直し</title>
-<meta name="claude:search" content="ゲーム LOVELESS CHRONICLE の新しい台本を読んで直す頁。場面ごとに台詞と動きが並び、行を押すとその場で書きかえられる。任せる印を付けると言い直しを頼める。場面への注文、人物の話し方、台本ぜんたいの方針も書ける。白い紙に黒の明朝、直しは朱色。台本の赤入れ、校正、シナリオ。">
+<meta name="claude:search" content="ゲーム LOVELESS CHRONICLE の新しい台本を読んで直す頁。場面ごとに、絵と動きと台詞がひと組で並び、行を押すとその場で書きかえられる。任せる印を付けると言い直しを頼める。場面への注文、人物の話し方、台本ぜんたいの方針も書ける。白い紙に黒の明朝、直しは朱色。台本の赤入れ、校正、シナリオ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
@@ -18,14 +18,14 @@ button{cursor:pointer;background:none;border:1px solid var(--rule);border-radius
 button:hover{border-color:var(--lil)}
 :focus-visible{outline:3px solid var(--lil);outline-offset:2px}
 [hidden]{display:none!important}
-.top{background:var(--band);color:#fff;padding:18px max(16px,calc(50vw - 604px)) 0}
+.top{background:var(--band);color:#fff;padding:18px max(16px,calc(50vw - 664px)) 0}
 .top h1{margin:0;font:700 26px/1.2 var(--min)}
 .top>div{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
 #state{font-size:14px;color:#d9cff0}#state.bad{position:fixed;z-index:9;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--red);color:light-dark(#fff,#1d0d0a);padding:10px 16px;border-radius:6px;font-weight:700}
-.nav{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;padding:8px max(16px,calc(50vw - 604px)) 0;display:flex;gap:4px;overflow-x:auto}
+.nav{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;padding:8px max(16px,calc(50vw - 664px)) 0;display:flex;gap:4px;overflow-x:auto}
 .nav a{flex:none;color:#d9cff0;text-decoration:none;padding:10px 14px 12px;border-radius:6px 6px 0 0;font-size:15px}
 .nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
-.wrap{max-width:1240px;margin:auto;padding:0 16px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+.wrap{max-width:1360px;margin:auto;padding:0 16px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
 #list{display:none}
 #pick{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;padding:16px 0 0}
 #pick button{padding:0}
@@ -37,7 +37,16 @@ h2{font:700 32px/1.2 var(--min);margin:28px 0 4px;text-wrap:balance}
 textarea,input[type=text],input[type=search]{width:100%;font-size:16px;line-height:1.6;padding:9px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)}
 textarea{resize:none;field-sizing:content;min-height:46px;overflow:hidden}
 .tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}.tog input{width:20px;height:20px;accent-color:var(--red)}
-.when{font-size:14px;color:var(--mut);margin:18px 0 2px;padding-left:calc(6.2em + 14px)}
+main{container-type:inline-size}
+.cut{display:grid;gap:10px 28px;padding:18px 0 22px;border-top:1px solid var(--rule)}
+.shot{margin:0;align-self:start}.shot button{display:block;width:100%;padding:0;border:0;min-height:0;border-radius:4px;overflow:hidden;background:var(--pale)}.shot img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.cut .ln{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;border:0;padding:3px 0;align-items:center}.cut .ln>div:nth-child(2){grid-column:1/-1;grid-row:2}.cut .ask{grid-column:2;grid-row:1;min-height:32px;min-width:0;border-color:transparent}.cut .ask[aria-pressed=true]{border-color:var(--red)}
+.cut .who{grid-column:1;grid-row:1;padding-top:0}.cut .who small{display:inline;margin-left:8px}
+.cut .act .who{display:none}.cut .act{grid-template-columns:minmax(0,1fr) auto}.cut .act>div:nth-child(2){grid-column:1;grid-row:1}.cut .act .tx{border-left:3px solid var(--rule);border-radius:0 4px 4px 0;margin-left:0;padding-left:12px}
+.cut .tx{min-height:40px;padding-block:3px}
+.cut .rep{border-left:1px solid var(--rule);margin-left:10px;padding-left:14px}
+@container (min-width:720px){.cut{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}.cut .shot{position:sticky;top:68px}.cut.big{grid-template-columns:minmax(0,1fr)}.cut.big .shot{position:static}}
+.when{font-size:14px;color:var(--mut);margin:12px 0 2px}
 .ln{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:0 14px;align-items:start;border-top:1px solid var(--rule);padding:7px 0}
 .who{font-size:14px;line-height:1.35;font-weight:700;padding-top:9px;overflow-wrap:anywhere}.who small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
 [data-n=カンナ] .who{color:light-dark(#a5512f,#eba07d)}
@@ -75,7 +84,7 @@ i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
 #list a:hover{background:var(--pale)}#list a[aria-current]{background:var(--lil);color:light-dark(#fff,#1a1326);font-weight:700}
 #list span{flex:none;font-size:13px;color:var(--red)}#list a[aria-current] span{color:inherit}#list .ok{color:var(--lil)}
 }
-@media(max-width:560px){.nav{gap:0;padding-inline:8px}.nav a{padding:10px 9px 12px;font-size:14px}.ln{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.who{grid-column:1/-1;padding-top:4px}.who small{display:inline;margin-left:8px}.when{padding-left:0}h2{font-size:27px}.addrow{grid-template-columns:minmax(0,1fr) 44px}.addrow select{grid-column:1/-1}}
+@media(max-width:560px){.cut{padding:0 0 18px;border:0}.shot{margin:0 -16px}.shot button{border-radius:0}.nav{gap:0;padding-inline:8px}.nav a{padding:10px 9px 12px;font-size:14px}.ln{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.who{grid-column:1/-1;padding-top:4px}.who small{display:inline;margin-left:8px}h2{font-size:27px}.addrow{grid-template-columns:minmax(0,1fr) 44px}.addrow select{grid-column:1/-1}}
 @media(prefers-reduced-motion:no-preference){.tx,button{transition:background .12s,border-color .12s}}
 </style>
 </head>
@@ -88,12 +97,14 @@ i.h{font-style:normal;background:light-dark(#ffd9cf,#6b2f24)}
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const main = $('#main'), list = $('#list'), stateEl = $('#state'), hot = window.claude?.hot;
 const MARK = ['AIっぽい', 'この人は言わない', 'わかりにくい', '長い'];
-let D = null, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, view = 'scenes', cur = null, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
+let D = null, SH = {}, L = new Map(), db = null, live = false, server = { lines: new Map(), memos: new Map(), drafts: new Map() }, dirty = {}, open = null, view = 'scenes', cur = null, busy = new Set(), timers = {}, fail = false, late = 0, slow = false;
 const KEY = 'lc-script-2', store = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, stash = () => store({ dirty, cur });
 
 // ---- 保存 ----
 const get = (c, id) => { const k = c + '/' + id; return k in dirty ? dirty[k] : server[c].get(id) || null; };
-const edit = id => { const e = get('lines', id); return e && !e.done ? e : null; }, memo = id => get('memos', id);
+const edit = id => { const e = get('lines', id); return e && !e.done ? e : null; }, sig = s => { let h = 5381; for (const l of D.lines) if (l.s === s) for (const c of l.id) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+// 「よし」は、その時の台詞に付く。台詞が変わった場面では外れる
+const memo = id => { const m = get('memos', id); return m?.ok && D && id.startsWith('scene.') && m.ok !== sig(id.slice(6)) ? { ...m, ok: null } : m; };
 const blank = (c, d) => c === 'lines' ? !(d.now != null || d.cut || d.ask || d.note || d.marks?.length || d.add?.length) : !(d.text || d.all || d.ok || d.pick || d.marks);
 function put(c, id, patch) {
   const base = c === 'lines' ? edit(id) || { was: L.get(id).t } : memo(id) || {}; const d = { ...base, ...patch, at: new Date().toISOString() }; for (const k in d) if (d[k] == null || d[k] === false || d[k] === '' || (typeof d[k] === 'object' && !Object.keys(d[k]).length)) delete d[k];
@@ -136,12 +147,16 @@ function openLine(id, focus = 1) { const p = open; if (p) tidy(p); open = id; if
 
 // ---- 頁 ----
 const sc = id => D.scenes.find(s => s.id === id), slug = id => 's-' + id.replace(/\./g, '-'), bySlug = h => D.scenes.find(s => slug(s.id) === h);
+// 絵のある行から次の絵の手前までを、ひと組にする
+function cuts(A) {
+  const C = []; for (const l of A) { if (SH[l.id] || !C.length) C.push([]); C.at(-1).push(l); } return C.map(c => { const f = SH[c[0].id], alt = c[0].k === 'act' ? c[0].t : '場面の絵'; return `<section class="cut">${f ? `<figure class="shot"><button data-do="big" aria-label="絵を大きくする、戻す"><img src="shots/${esc(f)}" alt="${esc(alt)}" width="800" height="450" loading="lazy" decoding="async"></button></figure>` : ''}<div>${c.map((l, i) => l.c ? `<div class="rep">${i ? '' : `<p class="when">${esc(l.c)}</p>`}${lineHtml(l)}</div>` : lineHtml(l)).join('')}</div></section>`; }).join('');
+}
 function drawScenes() {
-  const s = sc(cur), A = D.lines.filter(l => l.s === cur), m = memo('scene.' + cur), i = D.scenes.indexOf(s); let when = '';
+  const s = sc(cur), A = D.lines.filter(l => l.s === cur), m = memo('scene.' + cur), i = D.scenes.indexOf(s);
   main.innerHTML = `<div id="pick"><button data-do="prev" aria-label="前の場面">‹</button><select id="scene-sel" aria-label="場面">${D.groups.map(g => `<optgroup label="${esc(g.title)}">${D.scenes.filter(x => x.group === g.id).map(x => `<option value="${esc(x.id)}"${x.id === cur ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</optgroup>`).join('')}</select><button data-do="next" aria-label="次の場面">›</button></div>
 <h2>${esc(s.title)}</h2><p class="sub">${esc(D.groups.find(g => g.id === s.group).title)} ・ ${esc(s.at)}。文を押すと書きかえられます。「任せる」を押した行は Claude が言い直します。</p>
 <div class="memo"><label for="m-scene">この場面への注文</label><textarea id="m-scene" data-memo="scene.${esc(cur)}" rows="1" placeholder="例: 会話を半分に。カンナはもっとぶっきらぼうに">${esc(m?.text)}</textarea><label class="tog"><input type="checkbox" id="m-all" data-all="scene.${esc(cur)}"${m?.all ? ' checked' : ''}>この場面の言い直しをまるごと任せる</label></div>
-${A.map(l => { const w = (l.c || '') !== when ? (when = l.c || '') : null; return (w ? `<p class="when">${esc(w)}</p>` : '') + lineHtml(l); }).join('')}
+${cuts(A)}
 <div class="end"><button class="go" data-do="fine">${m?.ok ? '「よし」を取り消す' : 'この場面はよし。次へ'}</button>${i < D.scenes.length - 1 ? `<button data-do="next">次の場面 ${esc(D.scenes[i + 1].title)}</button>` : ''}</div>`;
 }
 function rows(A, h) { let last = ''; return A.map(l => (l.s !== last ? `<button class="scn" data-go="${esc(last = l.s)}">${esc(sc(l.s).title)}</button>` : '') + lineHtml(l, h)).join(''); }
@@ -169,6 +184,7 @@ document.addEventListener('click', ev => {
   const g = ev.target.closest('[data-go]'); if (g) return goScene(g.dataset.go); const b = ev.target.closest('[data-do]'); if (!b || !D) return; const row = b.closest('.ln'), id = row?.dataset.id, e = id && edit(id), i = D.scenes.findIndex(s => s.id === cur);
   switch (b.dataset.do) {
     case 'open': openLine(id); break;
+    case 'big': b.closest('.cut').classList.toggle('big'); break;
     case 'close': { openLine(null); redraw(id); $(`.ln[data-id="${CSS.escape(id)}"] .tx`)?.focus({ preventScroll: true }); break; }
     case 'ask': put('lines', id, { ask: !e?.ask }); if (open === id) b.setAttribute('aria-pressed', !!edit(id)?.ask); else redraw(id); break;
     case 'mark': { const m = b.dataset.m, M = new Set(e?.marks); M.has(m) ? M.delete(m) : M.add(m); const own = e?.now != null || e?.cut; put('lines', id, { marks: [...M], ask: M.size && !own ? true : e?.ask }); b.setAttribute('aria-pressed', M.has(m)); $('.ask', row).setAttribute('aria-pressed', !!edit(id)?.ask); break; }
@@ -180,7 +196,7 @@ document.addEventListener('click', ev => {
     case 'drop': put2(id); redraw(id); break;
     case 'prev': if (i > 0) goScene(D.scenes[i - 1].id); break;
     case 'next': if (i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); break;
-    case 'fine': { const was = memo('scene.' + cur)?.ok; put('memos', 'scene.' + cur, { ok: !was }); if (!was && i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); else draw(1); break; }
+    case 'fine': { const was = memo('scene.' + cur)?.ok; put('memos', 'scene.' + cur, { ok: was ? null : sig(cur) }); if (!was && i < D.scenes.length - 1) goScene(D.scenes[i + 1].id); else draw(1); break; }
     case 'copy': { const O = { lines: Object.fromEntries(edits().map(id => [id, edit(id)])), memos: {} }; for (const k of new Set([...server.memos.keys(), ...Object.keys(dirty).filter(k => k.startsWith('memos/')).map(k => k.slice(6))])) if (memo(k)) O.memos[k] = memo(k); navigator.clipboard.writeText(JSON.stringify(O)).then(() => { b.textContent = '写しました'; }, () => { b.textContent = '写せませんでした'; }); break; }
   }
 });
@@ -208,6 +224,7 @@ const got = {}, same = (a, b) => JSON.stringify({ ...a, at: 0 }) === JSON.string
 async function start(d = {}) {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { } dirty = d.dirty || s?.dirty || {}; cur = d.cur || s?.cur || null; 
   try { D = await (await fetch('script.json')).json(); } catch { main.innerHTML = '<p class="note">台本を読みこめませんでした。頁を開きなおしてください。</p>'; stateEl.textContent = ''; return; }
+  SH = await fetch('shots.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   L = new Map(D.lines.map(l => [l.id, l])); if (!sc(cur)) cur = D.scenes[0].id;
   list.innerHTML = D.groups.map(g => `<h3>${esc(g.title)}</h3>` + D.scenes.filter(x => x.group === g.id).map(x => `<a href="#${esc(slug(x.id))}" data-s="${esc(x.id)}">${esc(x.title)}<span></span></a>`).join('')).join('');
   status(); route(); if (d.open && L.has(d.open)) { openLine(d.open, 0); scrollTo(0, d.y || 0); }
