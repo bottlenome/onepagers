@@ -25,7 +25,7 @@ canvas:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;background:var(--ground)}
 #wait i{display:block;width:200px;height:6px;background:#bdbbb5}#wait b{display:block;height:100%;width:0;background:var(--red)}
 footer{background:var(--navy);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
-.row{display:flex;gap:6px}.row:empty{display:none}#sets button,#faces button,#who button{white-space:nowrap}.solo #pics{display:none}
+.row{display:flex;gap:6px}.row:empty{display:none}#sets button,#faces button,#who button{white-space:nowrap}.solo #pics,body:not(.two) #sets{display:none}
 button{font:inherit;font-size:15px;min-height:44px;border:0;background:#454e74;color:#fff;padding:0 14px;cursor:pointer;border-radius:3px}
 button[aria-pressed=true]{background:var(--red)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
