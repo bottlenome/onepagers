@@ -6,7 +6,7 @@ import { hex } from './materials.js';
 
 const HEAD_V = COMMON_V.replace('#define PI 3.14159265', '');
 // 光の強さ(場所ごと)と、段のある陰影の共通部分
-const CEL = /* glsl */`
+export const CEL = /* glsl */`
 uniform float uOut; float lineC(){ float d=length(vW-uCam); return min(1.,1.7/lineK(d,uOut*clamp(d*.30,.36,5.))); }          // 輪郭線の濃さ
 uniform vec4 uFlash; uniform float uDiss, uAlpha, uKeep; uniform vec4 uGhost; uniform vec4 uBase;   // uBase: 足もとの位置と背の高さ
 // 自分の体で自分に影を落とさないよう、体を包む筒の外まで光をさかのぼってから影を調べる

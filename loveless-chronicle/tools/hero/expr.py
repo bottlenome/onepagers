@@ -1,11 +1,15 @@
 # 表情: 目・まゆ・口の形を「x ごとの上の端と下の端」の表にする。head.js がこの表を混ぜて、その場で描く。
 # 形を混ぜても二重写しにならず、近づいても線がぼやけない。単位は geo.py と同じ
 import numpy as np
-from tex import sp
-from geo import crv
-N=288; EX=['calm','smile','angry','surprise','pain','closed']
-# 帯の並び(2つで1行): 0 白目 まつ毛 / 1 目じりの折れ 目頭の毛 / 2 下まつ毛 その枝 / 3 二重の線 まゆ / 4 光1 光2(ひとみの中心から) / 5 口の線 口の中 / 6 歯 舌 / 7 食いしばり 眉間
-RX=dict(eye=(0,170),hl=(-45,45),mouth=(-75,75)); ROW=[('eye','white'),('eye','lash'),('eye','hook'),('eye','prong'),('eye','under'),('eye','twig'),('eye','fold'),('eye','brow'),('hl','hl1'),('hl','hl2'),('mouth','lip'),('mouth','hole'),('mouth','teeth'),('mouth','tongue'),('mouth','clench'),('mouth','frown')]
+from scipy.interpolate import CubicSpline
+from geo import crv, K
+N=192; EX=['calm','smile','angry','surprise','pain','closed','glad','sad','talk','shout']
+def sp(pts,n=60,closed=False):
+    p=np.array(pts,float)
+    if closed: p=np.vstack([p,p[:1]])
+    t=np.r_[0,np.cumsum(np.sqrt(np.hypot(*(p[1:]-p[:-1]).T)))]; return CubicSpline(t,p,bc_type='periodic' if closed else 'natural')(np.linspace(0,t[-1],n))
+# 帯の並び(2つで1行): 0 白目 まつ毛 / 1 目じりの折れ 目頭の毛 / 2 下まつ毛 その枝 / 3 二重の線 まゆ / 4 光1 光2(ひとみの中心から) / 5 口の線 口の中 / 6 歯 舌 / 7 食いしばり 眉間 / 8 鼻の影 鼻の線 / 9 まぶたの上の陰 しわ
+RX=dict(eye=(0,170),hl=(-45,45),mouth=(-75,75),nose=(-20,20)); ROW=[('eye','white'),('eye','lash'),('eye','hook'),('eye','prong'),('eye','under'),('eye','twig'),('eye','fold'),('eye','brow'),('hl','hl1'),('hl','hl2'),('mouth','lip'),('mouth','hole'),('mouth','teeth'),('mouth','tongue'),('mouth','clench'),('mouth','frown'),('nose','nshade'),('nose','nline'),('eye','lid'),('eye','crease')]
 A=lambda p:np.array(p,float)
 def line(p,w,n=120):       # 太さの変わる線を、閉じた形にする
     q=sp(p,n); t=np.linspace(0,1,n); w=crv(list(zip(np.linspace(0,1,len(w)),w)))(t)/2; d=np.gradient(q,axis=0); d/=np.hypot(*d.T)[:,None]; m=np.stack([-d[:,1],d[:,0]],-1)*w[:,None]; return np.vstack([q+m,(q-m)[::-1]])
@@ -29,21 +33,36 @@ UP=[(41,5.5),(51,14),(64,20.5),(82,24),(104,24.5),(121,21),(133,13.5),(145,3)]; 
 TOP=[(50,2),(54,8.5),(66,12.5),(86,14.5),(104,14.5),(119,12),(128,6.5),(132,-.5)]; LOW=[(132,-.5),(129,-8),(119,-16),(102,-20),(84,-20.5),(66,-19),(54,-14),(49.5,-6),(50,2)]
 HOOK=([(143,3),(137,-4),(131,-12)],[3,4.5,0]); PRONG=([(38,3),(46,12),(58,19)],[0,2,2]); UNDER=([(60,-19.5),(74,-21.5),(92,-22.5),(108,-22),(121,-18.5)],[0,2,2.8,2.8,0]); TWIG=([(108,-22),(119,-24),(125,-24)],[0,1.4,0]); FOLD=([(43,25),(59,33),(82,37.5),(106,38),(124,34),(139,27)],[0,1.8,2.2,2.2,1.8,0])
 HL1=[(-26,11),(-17,13.5),(0,14),(-1.5,6.5),(-8.5,-1.5),(-15,1.5),(-24,1)]; HL2=[(9,13),(18,11.5),(17,4.5),(13,2.5),(8.5,7.5)]
+WING=line([(130,8),(141,15),(149,18)],[7,4,0])          # 目じりのまつ毛のはね
+def own(d):                # 人ごとの目とまゆの形へ
+    o={}; ex=lambda q:92+(q[:,0]-92)*K['ew']
+    for k,s in d.items():
+        if s is None or k in ('hl1','hl2'): o[k]=s if s is None else A(s)*K['ir']; continue
+        L=s if isinstance(s,list) else [s]
+        if k=='hook' and K['wing']: L=L+[WING]
+        R=[]
+        for q in L: q=A(q); R.append(np.stack([ex(q),q[:,1]+K['by']+K['ba']*(q[:,0]-60)/60 if k=='brow' else q[:,1]*K['eh']+K['et']*(q[:,0]-92)/50],-1))
+        o[k]=R
+    return o
 def eye(u,l,brow,bw,hl=(1,1,0,0),fold=None):   # u: 上まぶたの動かし方 (x,y)→y   l: 下まぶた
     U=lambda P:[(x,u(x,y)) for x,y in P]; L=lambda P:[(x,l(x,y)) for x,y in P]; H=lambda P:[(x*hl[0]+hl[2],y*hl[1]+hl[3]) for x,y in P]; M=lambda P:[(x,u(x,y) if y>0 else l(x,y)) for x,y in P]
-    return dict(white=np.vstack([sp(U(TOP)),sp(M(LOW))]),lash=np.vstack([sp(U(UP)),sp(M(DN),90)]),hook=line(M(HOOK[0]),HOOK[1]),prong=line(U(PRONG[0]),PRONG[1]),under=line(L(UNDER[0]),UNDER[1]),twig=line(L(TWIG[0]),TWIG[1]),fold=line([(x,(fold or u)(x,y)) for x,y in FOLD[0]],FOLD[1]),brow=line(brow,bw),hl1=cut(H(HL1)),hl2=cut(H(HL2)))
+    return own(dict(white=np.vstack([sp(U(TOP)),sp(M(LOW))]),lash=np.vstack([sp(U(UP)),sp(M(DN),90)]),hook=line(M(HOOK[0]),HOOK[1]),prong=line(U(PRONG[0]),PRONG[1]),under=line(L(UNDER[0]),UNDER[1]),twig=line(L(TWIG[0]),TWIG[1]),fold=line([(x,(fold or u)(x,y)) for x,y in FOLD[0]],FOLD[1]),brow=line(brow,A(bw)*K['bt']),hl1=cut(H(HL1)),hl2=cut(H(HL2))))
 BW=[.6,3.6,6.8,8.6,8.2,6.8,5,3.4,2,.8]; same=lambda x,y:y
 E={}
 E['calm']=eye(same,same,[(25,37),(43,42.5),(69,47.5),(98,51),(126,53),(149,51.5)],BW)
-E['smile']=eye(lambda x,y:y*.98+.5,lambda x,y:y*.87+1.,[(31,53),(48,58),(72,63),(103,65.5),(132,63.5),(156,55)],BW)
+E['smile']=eye(lambda x,y:y*.99+.5,lambda x,y:y*.70+2.*np.sin(np.pi*np.clip((x-50)/82,0,1)),[(31,53),(48,58),(72,63),(103,65.5),(132,63.5),(156,55)],BW)
 E['angry']=eye(lambda x,y:y*.85-1.5-6.5*np.clip((100-x)/55,0,1),lambda x,y:y*.97,[(13,28),(27,29),(42,33.5),(60,43),(82,51),(107,57),(130,60),(154,60)],[2,8.4,10.4,10,8.8,7.2,5.4,3.6,2,.8],(1,.86,0,-2.5))
 E['surprise']=eye(lambda x,y:y*1.42+3*np.sin(np.pi*np.clip((x-41)/104,0,1)),lambda x,y:y*1.38-2*np.sin(np.pi*np.clip((x-50)/82,0,1)),[(28,74),(48,81),(78,84.5),(108,84),(134,80),(155,73)],BW,(1.08,1.2,0,4),lambda x,y:y*1.1+10)
 # つらい: もとの絵のまゆは平らだが、不機嫌に見えるので、内側を上げた(作者の了解ずみ)
 E['pain']=eye(lambda x,y:np.where(y>0,np.minimum(y*.66,y-5*np.clip(y/12,0,1))-.5,y),lambda x,y:y*.9+.5,[(20,62),(33,61),(54,55.5),(84,49),(116,43.5),(148,35)],[2,7.4,9.2,9,8,6.6,5,3.4,1.8,.8],(1,.66,0,-2.),lambda x,y:y*.86)
 # 閉じた目: まつ毛が下まぶたの線まで下りて、下向きの弓なりになる
 CL=lambda x:-20+15*np.abs((x-88)/56)**2.1
-E['closed']=dict(E['calm'],white=None,lash=line([(x,CL(x)) for x in (40,52,66,82,98,114,130,147)],[0,4,6.2,7,7,6.4,5,0]),hook=None,prong=line([(44,CL(44)),(54,CL(54)+1.5),(64,CL(64)+1.5)],[0,1.5,1]),under=line([(66,-20),(80,-22),(92,-22.5),(106,-21.5),(118,-18)],[0,1,1,1,0]),twig=line([(108,-22),(118,-25),(124,-26)],[0,1.4,0]),fold=line([(50,6),(68,1),(90,-1),(110,0),(128,5)],[0,1.6,2,1.6,0]),brow=line([(25,35.5),(43,41),(69,46),(98,49.5),(126,51.5),(149,50)],BW))
-IR=dict(calm=(88,0,29,26.5),smile=(88,0,29,26.5),angry=(88,-1.5,28.5,26),surprise=(88,-1,29.5,30),pain=(88,-2,28.5,25.5),closed=(88,-8,29,26.5))   # ひとみ: 中心, 半径
+E['closed']=E['calm']|own(dict(white=None,lash=line([(x,CL(x)) for x in (40,52,66,82,98,114,130,147)],[0,4,6.2,7,7,6.4,5,0]),hook=None,prong=line([(44,CL(44)),(54,CL(54)+1.5),(64,CL(64)+1.5)],[0,1.5,1]),under=line([(66,-20),(80,-22),(92,-22.5),(106,-21.5),(118,-18)],[0,1,1,1,0]),twig=line([(108,-22),(118,-25),(124,-26)],[0,1.4,0]),fold=line([(50,6),(68,1),(90,-1),(110,0),(128,5)],[0,1.6,2,1.6,0]),brow=line([(25,35.5),(43,41),(69,46),(98,49.5),(126,51.5),(149,50)],A(BW)*K['bt'])))
+GL=lambda x:3-19*np.abs((x-90)/54)**2                    # うれしくて閉じた目: 上向きの弓なり
+E['glad']=E['smile']|own(dict(white=None,lash=line([(x,GL(x)) for x in (38,50,66,82,98,114,130,144)],[0,4.5,6.6,7.4,7.4,6.6,4.8,0]),hook=None,prong=None,under=None,twig=None,fold=line([(56,20),(74,26),(94,28),(114,25),(130,18)],[0,1.4,1.8,1.4,0])))
+E['sad']=eye(lambda x,y:np.where(y>0,y*.84-3*np.clip((x-70)/60,0,1),y),lambda x,y:y*.95,[(22,60),(36,59.5),(57,55),(86,50),(118,46),(148,40)],BW,(1,.9,0,-1),lambda x,y:y*.92)
+E['talk']=dict(E['calm'])
+IR=dict(calm=(88,0,29,26.5),smile=(88,0,29,26.5),angry=(88,-1.5,28.5,26),surprise=(88,-1,29.5,30),pain=(88,-2,28.5,25.5),closed=(88,-8,29,26.5),glad=(88,0,29,26.5),sad=(88,-1,28.5,26),talk=(88,0,29,26.5),shout=(88,-1.5,28.5,26))   # ひとみ: 中心, 半径
 # ---- 口 ----
 Y=-136.
 def mouth(hole,ink,teeth=None,tongue=None,clench=None,frown=None): h=sp(hole,160,True); return dict(hole=h,lip=grow(h,ink if np.isscalar(ink) else np.interp(np.linspace(0,1,160),np.linspace(0,1,len(ink)),ink)),teeth=teeth,tongue=tongue,clench=clench,frown=frown)
@@ -53,16 +72,28 @@ E['smile'].update(mouth([(-48,-133),(-30,-134.5),(0,-135.5),(30,-135.5),(49,-134
   sp([(-41,-136.5),(-20,-137),(0,-137.6),(20,-137.6),(42,-136.5),(34,-146),(18,-151),(0,-152.5),(-17,-151),(-33,-146)],120,True),sp([(-35,-164),(-22,-158.5),(-4,-156.5),(8,-157),(24,-159.5),(35,-164),(20,-173),(0,-176),(-20,-173)],120,True)))
 E['angry'].update(mouth(cut([(-47,-147),(-45,-139.5),(-36,-137.5),(0,-135),(25,-132.5),(37,-134),(44,-142),(48,-158),(46,-165.5),(38,-166),(0,-164),(-36,-165),(-45,-163),(-48,-156)],2),2.,
   cut([(-45,-147),(-43,-141),(-35,-139.5),(0,-137),(25,-134.5),(36,-136),(42,-143),(46,-157),(44,-163.5),(37,-164),(0,-162),(-35,-163),(-43,-161),(-46,-155)],2),None,[line([(-46,-151.5),(-36,-151.8),(-24,-151)],[2,1.4,0]),line([(22,-150.5),(34,-151.5),(45,-152)],[0,1.4,2])],[line([(-15,41),(-10,35),(-8,27)],[0,1.8,0]),line([(3,38),(5,31),(11,24)],[0,1.8,0])]))
+# 叫ぶ口: 上の歯が見える、下へ大きくあいた形
+E['shout']=E['angry']|{}
+E['shout'].update(mouth([(-31,-139),(-22,-132.5),(-6,-131),(10,-131.5),(25,-134),(33,-142),(36,-158),(31,-174),(17,-183),(0,-185),(-17,-183),(-30,-173),(-35,-157)],[2.4,1.8,1.4,1.4,1.8,2.2,2.,2.2],sp([(-28,-139),(-20,-134),(0,-133),(22,-135),(30,-142),(20,-145),(0,-146),(-18,-144.5)],120,True),sp([(-24,-172),(-14,-164),(0,-161.5),(14,-164),(26,-172),(16,-181),(0,-183.5),(-16,-181)],120,True),None,E['angry']['frown']))
+E['glad'].update({k:E['smile'][k] for k in ('lip','hole','teeth','tongue','clench','frown')})
+E['sad'].update(lip=line([(-36,-141.5),(-28,-138.5),(-12,-136),(6,-136),(24,-138),(35,-141.5)],[1.6,3,2.4,1.8,2.8,1.6]),hole=None,teeth=None,tongue=None,clench=None,frown=None)
+E['talk'].update(mouth([(-27,-134),(-12,-133),(4,-133),(20,-133.5),(28,-135),(23,-146),(11,-153),(-4,-154),(-18,-149)],1.5,sp([(-20,-134.5),(0,-134),(21,-135),(14,-139),(0,-140),(-13,-139)],80,True),sp([(-17,-150),(-4,-146.5),(12,-148),(9,-153.5),(-4,-154)],80,True)))
 E['surprise'].update(mouth([(-25,-134),(-14,-130),(4,-129.5),(17,-133),(24,-147),(25,-164),(19,-177),(3,-182),(-13,-181),(-24,-172),(-28,-153)],1.7,None,sp([(-26,-160),(-15,-152),(-1,-150),(12,-152),(24,-159),(19,-175),(3,-181.5),(-13,-180)],120,True)))
 E['pain'].update(mouth(cut([(-34,-154.5),(-31,-150),(0,-150.5),(22,-152),(28,-156),(28,-161),(23,-162.5),(0,-161),(-30,-160.5),(-34,-158.5)],2),2.,cut([(-31,-154.5),(-29,-151.5),(0,-152),(21,-153.5),(25,-156),(25,-160),(21,-161),(0,-159.5),(-28,-159),(-31,-157.5)],2),None,None,[line([(-9,60),(-6.5,53),(-7.5,45)],[0,1.6,0]),line([(8,58),(5.5,51),(7,43)],[0,1.6,0])]))
-MID=dict(hole=Y,teeth=Y-1,tongue=Y-2,clench=-151,frown=36,white=-20,hook=-8)
-JAW=dict(calm=0,smile=.45,angry=.45,surprise=1.,pain=.15,closed=0)      # あごの下がり
+MID=dict(hole=Y,teeth=Y-1,tongue=Y-2,clench=-151,frown=36,white=-20,hook=-8,under=-22,twig=-24,prong=10,crease=-100,nshade=-90,nline=-98,lid=30)
+JAW=dict(calm=0,smile=.45,angry=.45,surprise=1.,pain=.15,closed=0,glad=.45,sad=0,talk=.3,shout=.95)      # あごの下がり
+# 表情で動かないもの
+NS=[sp([(1,-74),(-7,-86),(-10.5,-96),(-5,-102),(1,-108),(1.5,-92)],60,True)]; NL=[line([(1.5,-88),(.5,-98),(2,-108)],[0,2.6,1.2])]; LID=[sp([(28,31),(42,38),(62,41),(54,32),(43,22),(35,9),(30,19)],60,True)]
+CR=[line([(42,-88),(52,-99),(61,-115)],[0,2.2,0])] if K['crease'] else None      # ほうれい線
+for k in EX: E[k].update(nshade=NS,nline=NL,lid=LID,crease=CR)
+MW=('lip','hole','teeth','tongue','clench')
 def table():
     T=np.zeros((len(EX),len(ROW),N,2)); 
     for i,k in enumerate(EX):
         for j,(r,n) in enumerate(ROW):
-            s=E[k][n]; b=none(MID[n]) if s is None else band(s,RX[r])
-            if n=='white' and s is None: x=np.linspace(*RX[r],N); b=np.stack([CL(x)+1,CL(x)-1],-1)
+            s=E[k][n]; s=[A(q)*[K['mw'],1] for q in (s if isinstance(s,list) else [s])] if s is not None and n in MW else s; b=none(MID[n]) if s is None else band(s,RX[r])
+            if n=='white' and s is None: x=np.linspace(*RX[r],N); c=(GL if k=='glad' else CL)(x)*K['eh']; b=np.stack([c+1,c-1],-1)
+            if n=='lash' and K['lash']!=1: b=b+np.stack([0*b[:,0],np.maximum(b[:,1]-b[:,0],0)*(K['lash']-1)],-1)
             T[i,j]=b+(150 if r=='mouth' and n!='frown' else 0)
     return T.reshape(len(EX),len(ROW)//2,2,N,2).transpose(0,1,3,2,4).reshape(len(EX),len(ROW)//2,N,4)   # 表情, 行, x, (下,上,下,上)
-def write(path): table().astype('<f4').tofile(path); return dict(n=N,rows=len(ROW)//2,names=EX,iris=[IR[k] for k in EX],jaw=[JAW[k] for k in EX])
+def info(): return dict(n=N,rows=len(ROW)//2,names=EX,iris=[[92+(IR[k][0]-92)*K['ew'],IR[k][1]*K['eh'],IR[k][2]*K['ir'],IR[k][3]*K['ir']] for k in EX],jaw=[JAW[k] for k in EX],side=round(.30/K['eh']**1.6,3))

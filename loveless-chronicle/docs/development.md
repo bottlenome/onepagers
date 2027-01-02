@@ -155,7 +155,7 @@ node tools/script/draft.mjs apply 直し.json --dry           # 書き戻しの�
 | 衣装 | `outfits.py`(仕立ての道具は `tailor.py`、体の形は `form.py`) | `python people.py wear_mage` |
 | 人型の魔物の服とかぶりもの(盗賊・山賊頭・吸血鬼とその主・森の弓手・星図の魔術師・堕天使・妖精) | `foes.py`(翼や光の輪など、体から離れた物は `folkmon.py`) | `python people.py wear_vampire` |
 
-- 主人公の新しい頭の試しは `tools/hero/`。`node tools/hero/make.mjs 出力先` で、手で回して見られるページができる(numpy・scipy・Pillow が要る)。`geo.py` が顔とあたまの大きさ、`locks.py` が毛の束、`expr.py` が目・まゆ・口の形と表情、`tex.py` が鼻の絵、`head.js` が塗り方と、まばたき。手引きは `tools/hero/README.md`。髪かアゴを変えたら `python tools/hero/measure.py 出力先` で測る。合格の範囲は `docs/chara/hero-m2/criteria-3d.md`
+- **アニメ風の塗りの頭**(始まりの5分の8人)は、上の表とは別の作り方をする。`python tools/hero/all.py` で `assets/models/people/` の `tface_*`(顔)と `thair_*`(髪)を作り直す(7秒ほど。numpy・scipy が要る)。顔のちがいは `tools/hero/people.py`、髪型は `hair_*.py`、目・まゆ・口と表情は `expr.py`。描くのは `src/gfx/toon.js`、動かすのは `src/anim/toon.js`。人の姿の表(`spec`)に `toon: { face, hair }` があると、この頭になる。手引きは `tools/hero/README.md`
 - **顔の形を変えたら、顔の物差しで測る。** `cd tools/bake && python facecheck.py`。20 項目の範囲と、その決め方、目で見る項目は `docs/face-check.md` にある。
 - **顔の下のふちは、体の首の中へ沈める。** 顔の型の `nin` は、体の首の太さを、頭の拡大(`person.js` の `HEAD_K`)で割ったものより少し細くする。太いと、首との境目に段が出る。
 - **髪の細かさは、前と後ろで分ける。** `hairs.py` の `fk` が前の房の細かさ。上げすぎると、`fallen_angel`(長い髪)と `bandit_chief`(たてがみ+ひげ)が面の上限を超える。

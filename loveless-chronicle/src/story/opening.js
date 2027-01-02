@@ -1,7 +1,7 @@
 // 始まりの5分(台本 docs/script/1.md の「荷車の仕事」と「関守」)。いまのゲームとは別の頁(opening.html)で試すためのもの
 // 記録は残さない。3分までに掴み(坂の上からカンナの叫び声)、5分までに山場(関守の剣が、顔の前で止まる)が来るかを、その場で測って最後に見せる
 import * as THREE from 'three';
-import { heroSpec, townsfolk, LOOK0 } from '../data/cast.js';
+import { heroSpec, TOONS, OPENERS } from '../data/cast.js';
 import { TIPS } from './steps.js';
 import { create } from '../ui/title.js';
 import { h as el } from '../ui/dom.js';
@@ -15,14 +15,13 @@ import { clamp, lerp, damp, wrapPi, rand, pick } from '../core/util.js';
 export { shape, rocks } from '../world/pass.js';
 
 const V = new THREE.Vector3(), hexL = h => new THREE.Color(h).toArray();
-const START = -25, STOP = 0, FELL = 53, TIP = .34, KANNA = { body: 'B', hair: 2, hc: 4, eye: 2, skin: 0, bare: 1 }, ARMS = { warrior: 'iron_sword', mage: 'magic_staff', priest: 'magic_staff', thief: 'dagger' };
+const START = -25, STOP = 0, FELL = 53, TIP = .34, { kanna: KANNA, hero: LOOK, five: FIVE, carrier: CARRIER } = OPENERS, ARMS = { warrior: 'iron_sword', mage: 'magic_staff', priest: 'magic_staff', thief: 'dagger' };
 const BIG = { warrior: ['over', 'fire'], thief: ['leap', 'wind'], mage: ['cast', 'fire'], priest: ['cast', 'light'] };          // カンナの大技: [動き, 色]
-const FIVE = [['warrior', { body: 'A', hair: 0, hc: 2 }, 'hold'], ['thief', { body: 'B', hair: 5, hc: 3 }, 'sad'], ['warrior', { body: 'A', hair: 3, hc: 1 }, 'cover'], ['thief', { body: 'A', hair: 1, hc: 3 }, 'hold'], ['priest', { body: 'B', hair: 0, hc: 2 }, 'sad']];
 const SEATS = [[-.30, .74, .50, Math.PI, 'sitg'], [.32, .74, .42, Math.PI - .25, 'sitg'], [-.31, .74, -.30, Math.PI + .2, 'sitg'], [.31, .74, -.38, Math.PI, 'sitg'], [0, .74, -.84, Math.PI, 'sitg']];
 const t2 = t => { t = Math.max(0, Math.round(t)); return `${Math.floor(t / 60)}分${String(t % 60).padStart(2, '0')}秒`; };
 
 export class Opening {
-  constructor(ui) { this.ui = ui; this.g = ui.g; this.D = this.g.director; this.S = this.D.S; this.S.nameOf = k => k === 'hero' ? this.st.p.name : this.S.actor(k)?.name || ''; this.times = {}; this.off = 0; this.bound = null; this.goal = null; this.tk = []; this.mist = new Mist(this.g); this.wall = typeof performance === 'undefined' ? null : () => performance.now() / 1000; }
+  constructor(ui) { TOONS.on = 1; this.ui = ui; this.g = ui.g; this.D = this.g.director; this.S = this.D.S; this.S.nameOf = k => k === 'hero' ? this.st.p.name : this.S.actor(k)?.name || ''; this.times = {}; this.off = 0; this.bound = null; this.goal = null; this.tk = []; this.mist = new Mist(this.g); this.wall = typeof performance === 'undefined' ? null : () => performance.now() / 1000; }
   get st() { return this.g.state; }
   clock() { return (this.wall ? this.wall() : this.g.real) - this.off; }
   mark(k) { this.times[k] ??= this.clock() - this.t0; }
@@ -30,17 +29,17 @@ export class Opening {
   async open() {
     const { g, D, ui } = this; await loadKit(); Object.assign(D, { noSave: true, busy: true, update: dt => this.update(dt), target: () => this.goal, onDown() {}, onKill() {}, barkAny() {}, begin: st => this.begin(st) }); D.sp.on = false; ui.questMarks = () => []; ui.openMenu = () => this.pause(); g.systems = () => this.hold_();
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) this.hid = this.wall(); else if (this.hid) { this.off += this.wall() - this.hid; this.hid = 0; } });
-    await ui.begin(ST.newState('……', 'warrior', { ...LOOK0 }, 'normal')); this.ready = this.cast();
+    await ui.begin(ST.newState('……', 'warrior', { ...LOOK }, 'normal')); this.ready = this.cast();
   }
   async begin(st) { const g = this.g; g.state = st; g.diffId = st.diff; await g.setHero(st.p); await g.setAllies([]); this.air(1); this.put(-24); }
   put(s, w = 0) { const g = this.g, [x, z] = at(s, w); g.world.leave?.(); g.hero.place(x, z, yawAt(s), g.world.floor(x, z)); g.hero.vx = g.hero.vz = 0; g.cam.snap(yawAt(s)); g.world.snapAir = true; g.eng.focus.copy(g.hero.pos); }
   // 山道の霧。k: 濃さ
   air(k = 1) { const g = this.g; g.world.airLock = true; Object.assign(g.env.air, { d: .015 * k, hf: .012, max: 1, k: .75, sun: 1.05, cloud: .8, sat: 1.02, amb: 1.55, tint: '#cfd6de', tintL: hexL('#cfd6de') }); g.env.setRift?.(0, true); g.env.hour = 8.4; g.env.frozen = true; }
-  async start() { await this.open(); await create(this.ui, { place: () => this.put(-24), yaw: yawAt(-24) + Math.PI - .5, head: ['主人公の名前と、始めの職業を決める。'], need: '名前を入れてください', sub: '職業は、あとで転職して変えられる。', ok: '始める' }); return this.play(); }
+  async start() { await this.open(); await create(this.ui, { place: () => this.put(-24), yaw: yawAt(-24) + Math.PI - .5, look: LOOK, head: ['主人公の名前と、始めの職業を決める。'], need: '名前を入れてください', sub: '職業は、あとで転職して変えられる。', ok: '始める' }); return this.play(); }
   async add(k, name, spec) { const n = await this.S.bring(k, null, { spec, name, yaw: 0 }); this.S.extra.delete(k); n.body.group.visible = false; return n; }
   // 名前と職業を決めているあいだに、出てくる人と魔物をそろえておく
   async cast() {
-    const g = this.g; this.carrier = await this.add('carrier', '荷運び', townsfolk(167)); this.five = []; for (let i = 0; i < 5; i++) { const [job, look, act] = FIVE[i]; this.five.push(await this.add('adv' + i, '冒険者', heroSpec(R.newHero('冒険者', job, look), i === 4 ? {} : { noWeapon: i > 1 }))); this.five[i].gait = act; }
+    const g = this.g; this.carrier = await this.add('carrier', '荷運び', CARRIER()); this.five = []; for (let i = 0; i < 5; i++) { const [job, look, act] = FIVE[i]; this.five.push(await this.add('adv' + i, '冒険者', heroSpec(R.newHero('冒険者', job, look), i === 4 ? {} : { noWeapon: i > 1 }))); this.five[i].gait = act; }
     const w = this.wolf = await this.D.sp.make('wolf', 1); w.maxHp = w.hp = Math.round(w.maxHp * 1.25); this.gate = await Gate.make(g); this.gate.scripted = () => { this.gate.wantX = this.gate.wantZ = 0; }; for (const job in ARMS) await lib.need(partsOf(this.kLook(job)));
   }
   kLook(job) { const p = R.newHero('カンナ', job, KANNA); p.eq.weapon = R.newEquip(ARMS[job]); return heroSpec(p); }

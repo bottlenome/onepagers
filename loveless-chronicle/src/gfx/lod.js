@@ -29,7 +29,7 @@ export class Detail {
     const b = new THREE.Sphere(s.center.clone(), r * 1.35 + .7); for (const m of M) { m.boundingSphere = b; m.frustumCulled = true; } const w = new THREE.Vector3(); body.group.updateMatrixWorld(true); M[0].getWorldScale(w); this.size = Math.min(6, Math.max(.4, r * w.y)); if (g.userData.far) { todo.push(this); CROWD.add(this); }
   }
   // d: 見かけの距離(望遠なら近く数える)。境目で行ったり来たりしないよう、戻るときは少し手前で
-  set(d) { if (!this.G?.[2]) return; const k = LOD.k * this.size, A = this.at, lv = d > A[1] * k ? 2 : d > A[0] * k ? 1 : 0; if (lv === this.lv || (lv < this.lv && d > A[this.lv - 1] * k * .9)) return; this.lv = lv; for (const m of this.M) m.geometry = this.G[lv]; this.body.group.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const g = o.userData.g0 || o.geometry; if (!g.userData.far) return; o.userData.g0 = g; o.geometry = lv ? coarse(g, lv - 1) : g; }); }
+  set(d) { const k = LOD.k * this.size; this.body.th?.far(d, k); if (!this.G?.[2]) return; const A = this.at, lv = d > A[1] * k ? 2 : d > A[0] * k ? 1 : 0; if (lv === this.lv || (lv < this.lv && d > A[this.lv - 1] * k * .9)) return; this.lv = lv; for (const m of this.M) m.geometry = this.G[lv]; this.body.group.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const g = o.userData.g0 || o.geometry; if (!g.userData.far) return; o.userData.g0 = g; o.geometry = lv ? coarse(g, lv - 1) : g; }); }
   shadow(on) { const g = this.G[on ? Math.max(1, this.lv) : this.lv]; if (g) this.M[0].geometry = g; }
   dispose() { CROWD.delete(this); const i = todo.indexOf(this); if (i >= 0) todo.splice(i, 1); }
 }

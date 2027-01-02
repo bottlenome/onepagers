@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>主人公の頭の3D</title>
-<meta name="claude:search" content="ゲームの主人公の頭を3Dにしたものを、手で回して見るページ。下の4枚の絵を押すと、3Dが同じ向きになり、もとの絵と並べて見比べられる。顔・上半身・全身の大きさも選べる。アニメ風の塗りの3Dモデルの確認用。">
+<title>始まりの5分の人の顔</title>
+<meta name="claude:search" content="ゲームの「始まりの5分」に出る8人(主人公・カンナ・荷運び・冒険者5人)の3Dの顔を、手で回して見るページ。表情と、顔・上半身・全身の大きさを選べる。主人公は、もとの絵と並べて見比べられる。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--ground:#dddcd8;--ink:#2a1b1c;--red:#a42a34;--navy:#2c3352;--paper:#fcfcfc}
@@ -25,24 +25,25 @@ canvas:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;background:var(--ground)}
 #wait i{display:block;width:200px;height:6px;background:#bdbbb5}#wait b{display:block;height:100%;width:0;background:var(--red)}
 footer{background:var(--navy);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
-.row{display:flex;gap:6px}.row:empty{display:none}#sets button,#faces button{white-space:nowrap}
+.row{display:flex;gap:6px}.row:empty{display:none}#sets button,#faces button,#who button{white-space:nowrap}.solo #pics{display:none}
 button{font:inherit;font-size:15px;min-height:44px;border:0;background:#454e74;color:#fff;padding:0 14px;cursor:pointer;border-radius:3px}
 button[aria-pressed=true]{background:var(--red)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pics button{padding:0;width:72px;background:var(--paper);color:var(--ink);font-size:13px;line-height:1.3;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-bottom:3px}
 .pics button[aria-pressed=true]{background:var(--red);color:#fff}
 .pics img{width:72px;height:62px;object-fit:cover;object-position:50% 12%;display:block}
-@media(max-width:600px){.pics{width:100%}.pics button{flex:1;width:auto}.pics img{width:100%}button{padding:0 11px}#sets,#faces{width:100%}#faces button{flex:auto;padding:0 4px}#sets button{flex:auto;padding:0 6px;font-size:13px}footer{gap:8px}header p{font-size:13px}}
+@media(max-width:600px){.pics{width:100%}.pics button{flex:1;width:auto}.pics img{width:100%}button{padding:0 11px}#sets,#faces,#who{width:100%;flex-wrap:wrap}#faces button,#who button{flex:auto;padding:0 6px;font-size:14px}#sets button{flex:auto;padding:0 6px;font-size:13px}footer{gap:8px}header p{font-size:13px}}
 @media(max-aspect-ratio:3/4){.two main{flex-direction:column}}
 </style>
 </head>
 <body>
-<header><h1>主人公の頭の3D</h1><p>指かマウスで回せます。下の絵を押すと、その絵と並びます。正面の絵と並べて表情を変えると、絵も同じ表情になります。</p></header>
+<header><h1>始まりの5分の人の顔</h1><p>指かマウスで回せます。主人公は、下の絵を押すと、もとの絵と並びます。</p></header>
 <main>
   <div class="half" id="pic"><img id="big" alt=""><span class="tag" id="name">もとの絵</span></div>
   <div class="half" id="stage"><canvas id="cv"></canvas><span class="tag">3D</span><div id="wait" role="status"><span>読み込み中</span><i><b id="bar"></b></i></div></div>
 </main>
 <footer>
+  <div class="row" id="who"></div>
   <div class="row" id="sets"></div>
   <div class="row pics" id="pics"></div>
   <div class="row" id="faces"></div>
@@ -58,8 +59,8 @@ const KEYS=[['front','正面'],['quarter','斜め'],['side','横'],['back','後�
 const SETS=[{id:'',name:'もとの絵',w:832,h:1168,v:{front:[8.5,441,537,1],quarter:[25,437,523,1,-5.6],side:[90,430,485,1.111],back:[180,412,493,1.04]}}];   // 向き, 目のまん中のpx(横,縦), 1pxの長さ, 首のかしげ
 const SIZES=[['face','顔',.50,.022],['bust','上半身',.95,-.13],['body','全身',1.98,-.71]];
 // 表情。正面の絵があるもの: 顔のまん中のx, 目の高さ, 1pxの長さ(絵は 832×1040)
-const FACES=[['calm','ふだん'],['smile','笑う',1],['angry','怒る',1],['surprise','驚く',1],['pain','つらい',1]], FV=[8.5,439,626,1/1.22], FH=1040;
-let V,face='calm',set=SETS[0],pic=null,size='face',turn=false,zoom=1;
+const FACES=[['neutral','ふだん'],['smile','ほほえむ','smile'],['joy','笑う'],['serious','まじめ'],['grit','怒る','angry'],['shout','叫ぶ'],['surprise','驚く','surprise'],['sad','悲しい'],['pain','つらい','pain']], FV=[8.5,439,626,1/1.22], FH=1040;
+let V,who='hero',face='neutral',set=SETS[0],pic=null,size='face',turn=false,zoom=1;
 $('pics').innerHTML=KEYS.map(([k,n])=>`<button id="p-${k}" aria-pressed="false"><img src="e/${k}.webp" alt=""><span>${n}</span></button>`).join('');
 $('faces').innerHTML=FACES.map(([k,n])=>`<button id="f-${k}" aria-pressed="${k===face}">${n}</button>`).join('');
 const drawn=()=>!set.id&&pic==='front'&&FACES.find(f=>f[0]===face)[2];   // 左に表情の絵を出すか
@@ -69,8 +70,8 @@ const frame=()=>{ if(!V) return; const r=cv.parentElement.getBoundingClientRect(
   else { const [, ,sp,dy]=SIZES.find(p=>p[0]===size); const need={face:.46,bust:.80,body:.95}[size]; V.span=Math.max(sp,need/A)/zoom; V.y=V.eye.y+dy; V.dx=0; } };
 const marks=()=>{ for(const [k] of KEYS) $('p-'+k).setAttribute('aria-pressed',k===pic); for(const q of SETS) $('e-'+q.id)?.setAttribute('aria-pressed',q===set); for(const [k] of FACES) $('f-'+k).setAttribute('aria-pressed',k===face); for(const [k] of SIZES) $('s-'+k).setAttribute('aria-pressed',!pic&&k===size); $('turn').setAttribute('aria-pressed',turn); };
 const fit=()=>{ if(!V) return; V.tilt=pic&&set.v[pic][4]||0; V.at=pic?set.v[pic][0]:0; const r=cv.parentElement.getBoundingClientRect(); if(r.width&&r.height) V.size(Math.round(r.width),Math.round(r.height)); frame(); };
-const pick=k=>{ pic=k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${drawn()?face:set.id+k}.webp`; $('big').alt=set.full||set.name; $('name').textContent=set.full||set.name; if(V){ V.yaw=V.at=set.v[k][0]; V.pitch=0; } } marks(); fit(); };
-for(const [k] of FACES) $('f-'+k).onclick=()=>{ const was=drawn(); face=k; V?.face.set(k); if(was||drawn()) $('big').src=`e/${drawn()?face:set.id+pic}.webp`; marks(); frame(); };
+const pick=k=>{ if(k&&who!=='hero'&&V){ pic=k; turnTo('hero').catch(fail); } pic=k; zoom=1; turn=false; document.body.classList.toggle('two',!!pic); if(pic){ $('big').src=`e/${drawn()||set.id+k}.webp`; $('big').alt=set.full||set.name; $('name').textContent=set.full||set.name; if(V){ V.yaw=V.at=set.v[k][0]; V.pitch=0; } } marks(); fit(); };
+for(const [k] of FACES) $('f-'+k).onclick=()=>{ const was=drawn(); face=k; V?.face(k); if(was||drawn()) $('big').src=`e/${drawn()||set.id+pic}.webp`; marks(); frame(); };
 for(const [k] of KEYS) $('p-'+k).onclick=()=>pick(pic===k?null:k);
 // ほかの絵の一覧があれば、組をえらぶボタンを出す
 fetch('e/list.json').then(r=>r.json()).then(l=>{ if(!l.length) return; SETS.push(...l); $('sets').innerHTML=SETS.map(q=>`<button id="e-${q.id}">${q.name}</button>`).join(''); for(const q of SETS) $('e-'+q.id).onclick=()=>{ set=q; for(const [k] of KEYS) $('p-'+k).firstChild.src=`e/${q.id}${k}.webp`; pick(pic||'front'); }; marks(); }).catch(()=>{});
@@ -86,7 +87,8 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom=Math.min(4,Math.max(.5
 addEventListener('keydown',e=>{ if(!V) return; const d={ArrowLeft:-8,ArrowRight:8}[e.key]; if(d) V.yaw+=d; });
 const ro=new ResizeObserver(fit); ro.observe($('stage'));
 const fail=x=>{ $('wait').textContent='3Dを出せませんでした。別のブラウザで開いてみてください。('+String(x&&x.message||x).slice(0,120)+')'; };
-startHead(cv,f=>{ $('bar').style.width=Math.round(f*100)+'%'; }).then(v=>{ V=window.V_=v; V.face.set(face,true); if(pic) V.yaw=set.v[pic][0]; fit(); let t=performance.now(); const loop=n=>{ const dt=Math.min(.05,(n-t)/1000); t=n; if(turn) V.yaw+=dt*30; V.draw(dt||.016); requestAnimationFrame(loop); }; V.draw(.016); $('wait').remove(); window.ready=1; requestAnimationFrame(loop); }).catch(x=>{ window.err=String(x.stack||x); fail(x); });
+const turnTo=async k=>{ who=k; if(k!=='hero'&&pic) pick(null); document.body.classList.toggle('solo',k!=='hero'); for(const [q] of V.people) $('w-'+q).setAttribute('aria-pressed',q===k); await V.who(k); fit(); };
+startHead(cv,f=>{ $('bar').style.width=Math.round(f*100)+'%'; }).then(v=>{ V=window.V_=v; $('who').innerHTML=V.people.map(([k,n])=>`<button id="w-${k}" aria-pressed="${k===who}">${n}</button>`).join(''); for(const [k] of V.people) $('w-'+k).onclick=()=>turnTo(k).catch(fail); V.face(face); if(pic) V.yaw=set.v[pic][0]; fit(); let t=performance.now(); const loop=n=>{ const dt=Math.min(.05,(n-t)/1000); t=n; if(turn) V.yaw+=dt*30; V.draw(dt||.016); requestAnimationFrame(loop); }; V.draw(.016); $('wait').remove(); window.ready=1; requestAnimationFrame(loop); }).catch(x=>{ window.err=String(x.stack||x); fail(x); });
 }
 </script>
 </body>

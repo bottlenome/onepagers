@@ -10,6 +10,7 @@ import * as R from './game/rules.js';
 import { warm } from './gfx/warm.js';
 import { decode, encode } from './data/guests.js';
 import { Opening, shape, rocks } from './story/opening.js';
+import { TOONS } from './data/cast.js';
 // 栞のリンク(#s=…)でひらいたとき。住所の欄からすぐ消し、中身を確かめてから棚に置く
 let gift = null; { const s = /^#s=(.+)$/.exec(location.hash)?.[1]; if (s) { history.replaceState(null, '', location.pathname + location.search); const q = decode(s); gift = q.bad ? { bad: q.bad } : { name: q.name, had: !ST.putShelf(encode(q)) }; } }
 const BASE = new URL('../assets/', import.meta.url).href, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), OPENING = 'opening' in document.documentElement.dataset;          // OPENING: 始まりの5分だけを試す頁(opening.html)
@@ -28,7 +29,7 @@ class Pace {
 }
 async function main() {
   const probe = document.createElement('canvas').getContext?.('webgl2'); if (!probe) return fail('このブラウザでは、WebGL2 が使えないため動きません。'); const rich = probe.getExtension('EXT_color_buffer_float') || probe.getExtension('EXT_color_buffer_half_float'); probe.getExtension('WEBGL_lose_context')?.loseContext(); if (!rich) return fail('この端末の描画のしくみでは、動きません。'); if (typeof DecompressionStream === 'undefined') return fail('このブラウザは古いため、動きません。新しいもの(Safari なら 16.4 以降)でひらいてください。'); const set = ST.settings(), cv = $('#cv'), audio = new AudioMan(BASE + 'audio/', { max: matchMedia('(pointer: coarse)').matches ? 2 : 3 }); for (const k of ['bgm', 'se', 'amb']) audio.v[k] = set[k];
-  await step(); const g = new Game(cv, { quality: pickQuality(set.quality), audio }); g.auto = true; const [w, h] = [innerWidth, innerHeight]; g.eng.resize(w, h, devicePixelRatio || 1); const kit = warm(g.eng); await step(); await Promise.all([lib.init(BASE + 'models/'), audio.load().catch(e => console.warn('audio', e)), Promise.race([document.fonts?.load?.('700 20px "LC Mincho"', '年代記').catch(() => 0), new Promise(r => setTimeout(r, 4000))])]); await step(); await g.world.load(BASE, step, OPENING ? shape : undefined); if (OPENING) rocks(g.eng.flora, (x, z) => g.world.floor(x, z));
+  if (OPENING) TOONS.on = 1; await step(); const g = new Game(cv, { quality: pickQuality(set.quality), audio }); g.auto = true; const [w, h] = [innerWidth, innerHeight]; g.eng.resize(w, h, devicePixelRatio || 1); const kit = warm(g.eng); await step(); await Promise.all([lib.init(BASE + 'models/'), audio.load().catch(e => console.warn('audio', e)), Promise.race([document.fonts?.load?.('700 20px "LC Mincho"', '年代記').catch(() => 0), new Promise(r => setTimeout(r, 4000))])]); await step(); await g.world.load(BASE, step, OPENING ? shape : undefined); if (OPENING) rocks(g.eng.flora, (x, z) => g.world.floor(x, z));
   const ui = new UI($('#ui'), g, audio); ui.onResize = (w, h) => g.eng.resize(w, h, devicePixelRatio || 1); const D = new Director(g, ui); g.menuTick = dt => ui.idle(dt); ui.title = null; const pace = new Pace(g.eng); let last = performance.now(), errs = 0, dead = false, live = true;
   ui.onQuality = q => { g.eng.setQuality(pickQuality(q)); Object.assign(pace, { base: g.eng.q.scale, k: 1, a: [], hold: 3, bad: 0, up: 0 }); };
   // 写真: 描いたその場で写しとる(描いた絵は次のコマまで残らない)
