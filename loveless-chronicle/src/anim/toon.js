@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { fetchGz, clamp, damp } from '../core/util.js';
 import { ToonLook } from '../gfx/toon.js';
 
-// 作ってある顔と髪(tools/hero/people.py と hairs.py の名)
-export const TOON = ['hero', 'kanna', 'woman', 'man', 'big'].map(k => 'tface_' + k).concat(['tied', 'pony', 'short', 'swept', 'bob'].map(k => 'thair_' + k));
+// 作ってある顔と髪(tools/hero/people.py と hair_*.py の名)
+export const TOON = ['hero', 'kanna', 'woman', 'big', 'vet', 'cat', 'boy', 'fox', 'nun'].map(k => 'tface_' + k).concat(['tied', 'pony', 'short', 'swept', 'bob', 'back', 'veil', 'long'].map(k => 'thair_' + k));
 const HEAD_AT = [2.8, 9];
 const SIZE = .00046;          // 絵の1px を何m にするか(目からあご先まで 231px = 10.6cm)
 const read = async url => { const buf = await fetchGz(url), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), T = { i2: Int16Array, u2: Uint16Array, i1: Int8Array, u1: Uint8Array }; return [h, k => { const [o, l, t] = h.at[k]; return new T[t](buf, 4 + n + o, l); }]; };
@@ -47,7 +47,7 @@ export class ToonHead {
       for (const r of ROWS[g]) for (let j = r * R, e = j + R; j < e; j++) { const b = j & 3; if ((r === 3 && b < 2) || (r === 7 && b > 1)) continue; M[j] += T[o + j] * v; }
       const r = g === 0 ? 3 : g === 1 ? 7 : 0; if (r) for (let j = r * R + (g ? 2 : 0), e = r * R + R; j < e; j += 4) { M[j] += T[o + j] * v; M[j + 1] += T[o + j + 1] * v; }
       if (g === 0) for (let c = 0; c < 4; c++) ir[c] += X.iris[i][c] * v; if (g === 2) jaw += X.jaw[i] * v; } }
-    M.set(T.subarray(8 * R, 10 * R), 8 * R); for (let i = 0; i < this.one; i++) this.half[i] = THREE.DataUtils.toHalfFloat(M[i]); this.tex.needsUpdate = true; this.u.uIr.value.set(...ir); this.u.uJaw.value = jaw;
+    M.set(T.subarray(8 * R, this.one), 8 * R); for (let i = 0; i < this.one; i++) this.half[i] = THREE.DataUtils.toHalfFloat(M[i]); this.tex.needsUpdate = true; this.u.uIr.value.set(...ir); this.u.uJaw.value = jaw;
   }
   // 首の下の端を、首の骨に合わせる。neck: 首の骨, rest: 仕立てた時の、首の骨から見た頭
   aim(neck, rest) { this.u.uNeckM.value.copy(M4.copy(this.root.matrixWorld).invert()).multiply(M5.copy(neck.matrixWorld).multiply(rest)); }

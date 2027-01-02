@@ -26,4 +26,4 @@ def zbuf(P,F):
         z=d[a]+u*(d[b]-d[a])+v*(d[c]-d[a]); s=Z[y0:y1+1,x0:x1+1]; s[w]=np.maximum(s[w],z[w])
     return Z
 def hair(path,M,I,skin,**head):
-    P,a=mesh(M,I); H=zbuf(M.get()[0],M.levels()[1]); sp=skin.get()[0]; f=skin.levels()[1]; f=f[(sp[f][:,:,2]>0).all(1)]; Z=zbuf(sp,f); m=((H>Z+3)&(Z>-1e8)).astype(float); m[Z<-1e8]=(H>-1e8)[Z<-1e8]; m=gaussian_filter(m,1.4)[:].reshape(N//2,2,N//2,2).mean((1,3)); a['sh']=np.round(m*255).astype('u1'); box(path,dict(v=len(P),q=Q,s=N//2)|head,a)
+    P,a=mesh(M,I); hf=M.levels()[1]; H=zbuf(M.get()[0],hf[M.get()[3][hf[:,0],2]!=252]); sp=skin.get()[0]; f=skin.levels()[1]; f=f[(sp[f][:,:,2]>0).all(1)]; Z=zbuf(sp,f); m=((H>Z+3)&(Z>-1e8)).astype(float); m[Z<-1e8]=(H>-1e8)[Z<-1e8]; m=gaussian_filter(m,1.4)[:].reshape(N//2,2,N//2,2).mean((1,3)); a['sh']=np.round(m*255).astype('u1'); box(path,dict(v=len(P),q=Q,s=N//2)|head,a)

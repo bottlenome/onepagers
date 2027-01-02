@@ -40,7 +40,7 @@ for s in (-1,1):
 for s in (-1,1): strokes(inkF,np.array([[s*135,-88,22],[s*134.5,-104,38],[s*127.5,-120,49],[s*120.5,-131,56]]),[2.6,2.4,1.6,0],unit(A(s,-.15,.2)),push=6.)
 # ---- 髪 ----  aux: (かげ, 線の太さ, 房の番号, 根もと→先)
 ids=[0]; RNG=np.random.default_rng(5)
-def lock(pts,w,th=.30,occ=0.,seg=20,m=8,free=None,ol=1.,root=14.):
+def lock(pts,w,th=.30,occ=0.,seg=20,m=8,free=None,ol=1.,root=14.,tag=0):
     pts=np.array(pts,float); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; t/=t[-1]; u=np.linspace(0,1,seg)**.92; C=CubicSpline(t,pts)(u); ww=np.maximum(crv(list(zip(t,w)))(u),.15); T=unit(np.gradient(C,axis=0))
     l=lev(C);
     if free is None and root>0: C=put(C,l-root*np.clip(1-u/.2,0,1)**2); l=lev(C); T=unit(np.gradient(C,axis=0))
@@ -56,7 +56,7 @@ def lock(pts,w,th=.30,occ=0.,seg=20,m=8,free=None,ol=1.,root=14.):
     if (n.reshape(seg,m,3)[seg//3,m//4]@N[seg//3])<0: f=f[:,::-1]; n=-n
     f=np.concatenate([f,[[0,j,j+1] if 1 else 0 for j in range(1,m-1)]]); ids[0]+=1; sn_=snorm(p) if free is None else unit(p-free(p))
     k=np.clip((lev(p)-20)/80,0,1)[:,None]; sn_=unit(sn_*(1-k)+np.repeat(N,m,0)*k) if free is None else sn_
-    aux=np.stack([np.broadcast_to(np.asarray(occ,float),(seg,)).repeat(m) if np.ndim(occ)==0 else crv(list(zip(np.linspace(0,1,len(occ)),occ)))(u).repeat(m),olw.repeat(m),np.full(seg*m,ids[0]*1.),u.repeat(m)],-1); sd=-np.sign(S[seg//2]@A(.50,.45,.74)) or 1.; hair.add(p,n,np.stack([np.tile(cs,seg),np.tile(cs*sd,seg)],-1),np.concatenate([aux,sn_],-1),f,nu=m)   # uv: 束の中の左右(-1..1)、光の反対がわほど大きい左右
+    aux=np.stack([np.broadcast_to(np.asarray(occ,float),(seg,)).repeat(m) if np.ndim(occ)==0 else crv(list(zip(np.linspace(0,1,len(occ)),occ)))(u).repeat(m),olw.repeat(m),np.full(seg*m,(tag or ids[0])*1.),u.repeat(m)],-1); sd=-np.sign(S[seg//2]@A(.50,.45,.74)) or 1.; hair.add(p,n,np.stack([np.tile(cs,seg),np.tile(cs*sd,seg)],-1),np.concatenate([aux,sn_],-1),f,nu=m)   # uv: 束の中の左右(-1..1)、光の反対がわほど大きい左右
     return p
 HEAD={}
 for f_ in ('hair.py','hair_'+HAIR+'.py'): exec(open(os.path.join(HERE,f_)).read())

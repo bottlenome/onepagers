@@ -5,14 +5,14 @@ export const EYES = [['#4a6ea8', '#a9cdf0', '空'], ['#6a4a28', '#d9a862', '琥�
 export const SKINS = [['#ffe3d3', '1'], ['#f5ccb0', '2'], ['#dba47c', '3'], ['#a6724e', '4'], ['#754c38', '5']];
 export const LOOK0 = { body: 'A', hair: 0, hc: 0, eye: 0, skin: 0 };
 // アニメ風の塗りの新しい頭(anim/toon.js)。いまは「始まりの5分」だけで使う(on を 1 にする)。作ってある髪型だけを選べる
-export const TOONS = { on: 0, hair: { A: [['tied', '結び髪'], ['swept', '流し髪'], ['short', '短髪']], B: [['bob', 'おかっぱ'], ['pony', '高結び'], ['tied', '結び髪'], ['short', '短髪']] }, hc: [...HAIRC, ['#7b5b52', '茶']], eye: [...EYES, ['#7a2f14', '#de7a34', '橙']] };
+export const TOONS = { on: 0, hair: { A: [['tied', '結び髪'], ['swept', '流し髪'], ['short', '短髪'], ['back', 'なで上げ'], ['veil', '長い前髪']], B: [['bob', 'おかっぱ'], ['pony', '高結び'], ['tied', '結び髪'], ['short', '短髪'], ['long', '長い髪']] }, hc: [...HAIRC, ['#7b5b52', '茶']], eye: [...EYES, ['#7a2f14', '#de7a34', '橙']] };
 export const hairsOf = k => TOONS.on ? TOONS.hair[k] : HAIRS[k], hairColors = () => TOONS.on ? TOONS.hc : HAIRC, eyeColors = () => TOONS.on ? TOONS.eye : EYES;
-// 「始まりの5分」に出る人の姿。who: 顔(hero kanna woman man big)
-export const OPENERS = { hero: { body: 'A', hair: 0, hc: 9, eye: 6, skin: 0 }, kanna: { body: 'B', hair: 1, hc: 4, eye: 2, skin: 0, bare: 1, who: 'kanna' }, carrier: () => ({ ...townsfolk(167), toon: { face: 'big', hair: 'short' } }), five: [['warrior', { body: 'A', hair: 2, hc: 2, eye: 5, who: 'man' }, 'hold'],
-  ['thief', { body: 'B', hair: 3, hc: 3, eye: 1 }, 'sad'],
-  ['warrior', { body: 'A', hair: 1, hc: 1, eye: 0, who: 'man' }, 'cover'],
-  ['thief', { body: 'A', hair: 1, hc: 3, eye: 1 }, 'hold'],
-  ['priest', { body: 'B', hair: 0, hc: 2, eye: 1 }, 'sad']] };
+// 「始まりの5分」に出る人の姿。who: 顔(tools/hero/people.py の名)。同じ顔を2人に使わない
+export const OPENERS = { hero: { body: 'A', hair: 0, hc: 9, eye: 6, skin: 0 }, kanna: { body: 'B', hair: 1, hc: 4, eye: 2, skin: 0, bare: 1, who: 'kanna' }, carrier: () => ({ ...townsfolk(167), toon: { face: 'big', hair: 'back' } }), five: [['warrior', { body: 'A', hair: 3, hc: 2, eye: 5, who: 'vet' }, 'hold'],
+  ['thief', { body: 'B', hair: 4, hc: 3, eye: 1, who: 'cat' }, 'sad'],
+  ['warrior', { body: 'A', hair: 1, hc: 1, eye: 0, who: 'boy' }, 'cover'],
+  ['thief', { body: 'A', hair: 4, hc: 3, eye: 1, who: 'fox' }, 'hold'],
+  ['priest', { body: 'B', hair: 0, hc: 2, eye: 1, who: 'nun' }, 'sad']] };
 // 職業の装い
 export const WEAR = { warrior: { outfit: 'warrior' }, mage: { outfit: 'mage', gear: ['hat_mage'] }, priest: { outfit: 'priest', gear: ['cap_priest'] }, thief: { outfit: 'thief', gear: ['bandana'] }, knight: { outfit: 'knight' }, archmage: { outfit: 'archmage' }, paladin: { outfit: 'paladin' }, ninja: { outfit: 'ninja', gear: ['mask'] }, sage: { outfit: 'sage', gear: ['circlet'] }, rune_knight: { outfit: 'rune_knight' }, jobless: { outfit: 'villager' }, hero: { outfit: 'brave' } };
 export const MODEL = { oathblade: 'legendary_sword', black_sword: 'cursed_sword', twin_bow: 'nerine_bow', dew_dagger: 'elf_dagger', clock_hand: 'phantom_blade', two_staff: 'demon_staff', century_sword: 'sion_sword', fang_sword: 'legendary_sword' }, SHIELD = { knight: 'shield_knight', paladin: 'shield_knight' };

@@ -1,6 +1,6 @@
 # 座標: 目の高さが y=0、前が +z、右手(見る人の右)が +x。正面の絵の 1px が 1
 import numpy as np, os
-from people import FACE; NAME=os.environ.get('FACE','hero'); K=dict(jaw=0,chin=0,cheek=0,len=1,nose=1,neck=1,wide=1,ew=1,eh=1,et=0,lash=1,wing=0,ir=1,by=0,bt=1,ba=0,mw=1,crease=0)|FACE[NAME]
+from people import FACE; NAME=os.environ.get('FACE','hero'); K=dict(jaw=0,chin=0,cheek=0,nose=1,neck=1,wide=1,vy=None,wc=None,pf=None,nb=None,gap=0,ew=1,eh=1,et=0,up=None,lo=None,eo=None,lash=1,ul=1,wing=0,fold=0,ir=1,iy=0,by=0,bt=1,ba=0,bl=1,bo=None,bp=None,nz='dot',mw=1,mc=0,ms=0,lip=0,skin=None)|FACE[NAME]
 from scipy.interpolate import PchipInterpolator as PC, CubicSpline
 from scipy.ndimage import gaussian_filter, map_coordinates
 A=lambda *a:np.array(a,float)
@@ -25,13 +25,18 @@ def faceP(t,y,eye=1.):          # t: -90..90 度。eye=0 は目のくぼみを�
     # 目のまわりは平たくする: 目頭を鼻すじより奥へ入れる。丸いままだと、斜めから見たとき奥の目が細くつぶれる
     z=z-eye*22*np.exp(-np.abs((np.abs(x)-54)/27)**2.4-((y-2)/40)**2)
     return np.stack([x,np.broadcast_to(y,x.shape)*1.,z],-1)
+VY=lambda:crv([(-30,-30),(-62,-30+(K['vy'][0]+30)*32/70*1.0),(-100,K['vy'][0]),(-136,K['vy'][1]),(-231,K['vy'][2])]) if K['vy'] else (lambda y:y)
+sm01=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
 def morph(p):                   # 人ごとの顔のちがいを、主人公の顔を動かして作る
     p=np.array(p,float); x,y,z=p[:,0],p[:,1].copy(),p[:,2]; g=lambda c,w:np.exp(-((y-c)/w)**2); f=np.clip((z+40)/80,0,1); fj=f*np.where(y<-130,np.clip((z-ZW(y)+34)/26,0,1),1)          # f: 耳より前だけ  fj: あごだけ(首は広げない)
-    p[:,2]=z-(1-K['nose'])*(P(y)-B(y))*np.exp(-np.abs(x/SG(y))**1.7)*(z>60)*((y<20)&(y>-118))
-    p[:,0]=x*(1+(K['wide']-1)*f)*(1+K['cheek']*g(-70,45)*f)*(1+K['jaw']*g(-165,48)*fj)*(1+K['chin']*np.clip((-y-185)/46,0,1)*fj*(y>-232))
+    dz=-(1-K['nose'])*(P(y)-B(y))*np.exp(-np.abs(x/SG(y))**1.7)*(z>60)*((y<20)&(y>-118))
+    if K['nb']: dz=dz+crv(K['nb'])(y)*np.exp(-np.abs(x/SG(y))**1.7)*(z>60)           # 鼻すじの形
+    if K['pf']: dz=dz+crv(K['pf'])(y)*np.exp(-(x/62)**2)*np.clip((z-60)/60,0,1)       # ひたい・あごの出入り
+    p[:,2]=z+dz
+    p[:,0]=x*(1+(K['wide']-1)*f)*(1+K['cheek']*g(-70,45)*f)*(1+K['jaw']*g(-165,48)*fj)*(1+K['chin']*sm01((-y-150)/81)*fj*(y>-232))*(1+(crv(K['wc'])(y)-1)*fj*(y>-232) if K['wc'] else 1)
     zs=np.clip((ZW(y)-8-p[:,2])/45,0,1); n=np.clip((-y-150+90*zs)/(90+25*zs),0,1)*(1-f*(1-zs)*np.clip((y+264)/32,0,1)); k=1+(K['neck']-1)*n*(3-2*n)*n; p[:,0]*=k; p[:,2]=np.where(n>0,8+(p[:,2]-8)*k,p[:,2])
     p[:,2]-=np.interp(-y,[212,250,285,305,350],[0,12,32,46,64])*(.3+.7*np.clip((p[:,2]+70)/130,0,1))          # 首の下は後ろへ: 服のえりの中におさめる
-    p[:,1]=np.where(y<-30,-30+(np.maximum(y,-231)+30)*((K['len']*231-30)/201)+np.minimum(y+231,0),y); return p
+    p[:,1]=np.where(y<-30,VY()(np.maximum(y,-231))+np.minimum(y+231,0),y); return p
 # ---- 髪の大きなかたまり ----
 def table(w,zf,zb,n=2.1,top=400,bot=-205,O=A(0,60,0),sm=3):
     az=np.radians(np.arange(0,360,3)); el=np.radians(np.arange(-90,91,3)); a,e=np.meshgrid(az,el,indexing='ij'); d=np.stack([np.cos(e)*np.sin(a),np.sin(e),np.cos(e)*np.cos(a)],-1)
@@ -47,7 +52,7 @@ SB=crv([(396,-20),(379,-90),(336,-158),(281,-212),(216,-250),(128,-276),(72,-276
 SHELL=table(SW,SF,SB)
 KW=crv([(268,0),(258,100),(250,139),(225,148),(187,155),(117,163),(0,163),(-83,150),(-150,110),(-205,90)]); KF=crv([(268,-10),(258,150),(250,194),(225,210),(187,228),(117,246),(61,250),(0,235),(-83,200),(-205,60)]); KB=crv([(268,-30),(252,-110),(200,-180),(117,-215),(0,-210),(-83,-170),(-150,-125),(-205,-105)])
 SKULL=table(KW,KF,KB,top=268,sm=1.5)
-def envelope(w,f,b): SHELL[:]=table(crv(w),crv(f),crv(b))          # 髪型ごとの、髪の大きなかたまり
+def envelope(w,f,b,bot=-205): SHELL[:]=table(crv(w),crv(f),crv(b),bot=bot)          # 髪型ごとの、髪の大きなかたまり
 def nape(b): SKULL[:]=table(KW,KF,crv(b),top=268,sm=1.5)          # えりあしが見える髪型: 地の頭の後ろを、首へつなぐ
 def Rt(T,d):
     a=np.degrees(np.arctan2(d[...,0],d[...,2]))%360/3; e=(np.degrees(np.arcsin(np.clip(d[...,1],-1,1)))+90)/3

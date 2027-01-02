@@ -32,3 +32,8 @@ def tie(c,t_,R=((-15,18),(-12,26),(4,28),(20,26),(23,18))):       # 結びひも
     t_=unit(t_); u_=unit(np.cross(t_,A(1,0,0))); v_=np.cross(t_,u_); a_=np.linspace(0,2*np.pi,24,endpoint=False); p=np.stack([c+t_*h+np.outer(np.cos(a_),u_)*r+np.outer(np.sin(a_),v_)*r for h,r in R]).reshape(-1,3); f=grid(24,len(R),True); n=vnorm(p,f)
     if (n[50]@(p[50]-c-t_*R[2][0]))<0: f=f[:,::-1]; n=-n
     hair.add(p,n,np.zeros((len(p),2)),np.concatenate([np.tile([0,1,-1,0.],(len(p),1)),n],-1),f,nu=24,steps=((2,1),(4,2)))
+def AY(a,y,l=0.):                                  # 前からの角度 a(度) と高さ y で決めた、面の上(+l)の点
+    a=np.radians(a); R=150.
+    for _ in range(14): q=put(A(np.sin(a)*R,y,np.cos(a)*R)[None],0.)[0]; R=max(np.hypot(q[0],q[2])*(1. if abs(q[1]-y)<1 else np.clip((q[1]-60)/(y-60) if abs(y-60)>30 else 1.,.5,2.)**-.5),4.)
+    return put(A(np.sin(a)*R,y,np.cos(a)*R)[None],float(l))[0]
+def OV(s,t,l=0.): t=np.radians(t); c=np.sqrt(1-s*s); return put(O+100*A(s,np.sin(t)*c,np.cos(t)*c)[None],float(l))[0]          # 左右の位置 s(-1..1)と、額から頭ごしに後ろへ回る角 t

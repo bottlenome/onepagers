@@ -56,7 +56,8 @@ void main(){ float dz=dissolve(vO); if(uPass>.5) return; vec3 K=place();
   if(vX.z>250.){ put(vec3(.17,.10,.11),K,dz); return; }
   vec2 q=onFace(vU); vec3 c=uSkinC; float op=0.; vec3 ink=vec3(.012,0.,0.), pen=vec3(.165,.102,.11), sk=uSkinC;
   if(vX.z<.5){ float a=abs(q.x)/170., y=q.y;
-    vec4 n0=CV((q.x+20.)/40.,8.), e9=CV(a,9.); c=mix(c,sk*vec3(.94,.906,.878),B(e9.xy,y)); c=mix(c,sk*vec3(.88,.728,.673),B(n0.xy,y)); c=mix(c,pen,B(n0.zw,y)); c=mix(c,sk*vec3(.72,.54,.48),B(e9.zw,y)*step(.15,a));
+    vec4 n0=CV((q.x+34.)/68.,8.), e9=CV(a,9.), m9=CV((q.x+170.)/340.,10.); c=mix(c,sk*vec3(.94,.906,.878),B(e9.xy,y)); c=mix(c,sk*vec3(.88,.728,.673),B(n0.xy,y)); c=mix(c,pen,B(n0.zw,y)); c=mix(c,sk*vec3(.72,.54,.48),B(e9.zw,y)*step(.15,a)); c=mix(c,sk*vec3(.74,.50,.45),B(m9.xy,y)); c=mix(c,sk*vec3(.80,.62,.56),B(m9.zw,y)*(1.-smoothstep(.02,.2,uJaw)));          // しわ・そばかす・傷・下くちびるの下
+   
     float y0=y; y=q.y/(1.+uSide*smoothstep(-115.,10.,vMc));          // 横顔の絵では、目は正面より縦に長い
     { // 目
       vec4 e0=CV(a,0.), e1=CV(a,1.), e2=CV(a,2.), e3=CV(a,3.); op=B(e0.xy,y); float R=uIr.w/26.5;
@@ -82,7 +83,7 @@ void main(){ if(uPass>.5) discard; vec2 q=onFace(vU); if(q.y<0.) discard; q.y-=u
 const HAIR_V = `#include <common>\nattribute vec4 aux; attribute vec3 sn;\n${VARY}varying vec3 vN,vM,vP; varying float vThin; ${VIEW} uniform vec4 uHatB; uniform vec2 uHatC; uniform vec3 uHatR;
 vec3 spin(vec3 p,vec3 r){ float a=length(r); if(a<1e-4) return p; vec3 k=r/a; return p*cos(a)+cross(k,p)*sin(a)+k*dot(k,p)*(1.-cos(a)); }
 void main(){ vX=vec4(aux.x/255.,aux.y/120.,aux.z,aux.w/255.); vec3 cp=camIn(); vK=vec4(0.); vMc=0.; vU=uv; vN=normal.xyz; vM=sn; vec3 q=position; vP=q;
-if(uHatB.w>0.){ vec3 o=vec3(0.,uHatC), d=(q-o)/uHatR; float e=length(d), k=smoothstep(-uHatB.z,0.,q.y-q.z*uHatB.y-uHatB.x); if(e>1.) q=mix(q,o+(q-o)/e,k); if(aux.z==254.&&k>.3) q=o; }          // かぶりもののふちより上の髪は、その中へ押しこむ
+if(uHatB.w>0.){ vec3 o=vec3(0.,uHatC), d=(q-o)/uHatR; float e=length(d), k=smoothstep(-uHatB.z,0.,q.y-q.z*uHatB.y-uHatB.x); if(e>1.) q=mix(q,o+(q-o)/e,k); if((aux.z==254.&&k>.3)||aux.z==252.) q=o; }          // かぶりもののふちより上の髪は、その中へ押しこむ
   if(aux.z>199.&&aux.z<250.){ vec3 o=uTailR*pow(vX.w,1.2); q=uTail+spin(q-uTail,o); vN=spin(vN,o); vM=spin(vM,o); }          // 結んだ髪の揺れ: 先ほど大きく
   ${TOV}
   #ifdef OUTLINE
