@@ -1,4 +1,4 @@
-# 3Dの頭をぐるっと回し、はみ出した毛とアゴ先を測る: python measure.py make.mjsの出力先 [見本.vrm ...] [--draw 絵の入ったフォルダ]
+# 3Dの頭をぐるっと回し、はみ出した毛とアゴ先と鼻を測る: python measure.py make.mjsの出力先 [見本.vrm ...] [--draw 絵の入ったフォルダ]
 import json, os, struct, sys; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import numpy as np
 from PIL import Image, ImageDraw
@@ -51,12 +51,21 @@ def stray(M):                                            # 太さ44より細く�
 def chin(F):                                             # アゴ先の角度(アゴ先から、目までの高さの5〜25%の所の両側の線)と、先の丸み(5%の所の幅)
     ys=np.nonzero(F.any(1))[0]; b=ys.max(); r=np.arange(int(b-.25*E0),int(b-.05*E0)+1); l=np.array([np.nonzero(F[y])[0][0] for y in r]); R=np.array([np.nonzero(F[y])[0][-1] for y in r])
     a=lambda e,s:np.degrees(np.arctan(s*np.polyfit(b-r,e,1)[0])); return a(l,-1)+a(R,1),(R[-1]-l[-1])/E0*100
+def nose(ms):                                            # 横顔の鼻: 目の間と口を結ぶ線からの鼻先の出(%)、鼻先の高さ
+    Y=np.arange(90,-231,-2.); z=np.full(len(Y),-np.inf)
+    for t in ms[0][ms[1]]:
+        if np.abs(t[:,0]).min()>25: continue
+        for a,b in ((0,1),(1,2),(2,0)):
+            if t[a,1]==t[b,1]: continue
+            k=(Y-t[a,1])/(t[b,1]-t[a,1]); z=np.maximum(z,np.where((k>=0)&(k<=1),t[a,2]+k*(t[b,2]-t[a,2]),-np.inf))
+    i=np.nonzero((Y<=40)&(Y>=-45))[0]; e=i[z[i].argmin()]; i=np.nonzero((Y<Y[e])&(Y>-118))[0]; n=i[z[i].argmax()]; H=E0+Y[n]; i=np.nonzero((Y<Y[n]-.25*H)&(Y>Y[n]-.55*H))[0]; l=i[z[i].argmax()]
+    return (z[n]-z[e]-(z[l]-z[e])*(Y[n]-Y[e])/(Y[l]-Y[e]))/E0*100,Y[n]
 def one(a):
     n,ms,y=a
     return y,stray(mask([ms['hair'],ms['head']],y))[:2],chin(mask([ms['face']],y)) if abs((y+180)%360-180)<=45 else None
 def run(n,ms,pool):
     V=pool.map(one,[(n,ms,y) for y in range(0,360,15)]); c=[len(v[1][0]) for v in V]; up=[sum(t[1]>-10 for t in v[1][0]) for v in V]; A=[v[1][1] for v in V]; C={v[0]:v[2] for v in V if v[2]}
-    print(f"{n:12s} 毛 {np.mean(c):4.1f}本(多い向き{max(c)}) 上か横 {np.mean(up):4.1f}本 量 {np.mean(A):4.1f}% | アゴ先 "+' '.join(f"{y if y<180 else y-360}度:{C[y][0]:.0f}°/{C[y][1]:.0f}" for y in (0,15,30,45)),flush=True)
+    print(f"{n:12s} 毛 {np.mean(c):4.1f}本(多い向き{max(c)}) 上か横 {np.mean(up):4.1f}本 量 {np.mean(A):4.1f}% | アゴ先 "+' '.join(f"{y if y<180 else y-360}度:{C[y][0]:.0f}°/{C[y][1]:.0f}" for y in (0,15,30,45))+' | 鼻 出{:.1f}% 高さ{:.0f}'.format(*nose(ms['face'])),flush=True)
 if __name__=='__main__':
     a=sys.argv[1:]; dr=a[a.index('--draw')+1] if '--draw' in a else None; a=[x for x in a if x not in ('--draw',dr)]
     with Pool(4) as pool:
